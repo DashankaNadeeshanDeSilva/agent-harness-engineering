@@ -1,6 +1,7 @@
 # Agent harness course: design
 
-Date: 2026-12-13. Status: draft for the owner's approval.
+Date: 2026-12-13. Status: approved by the owner on 2026-12-13. Changes made after approval are
+listed in section 17.
 Companion file: `docs/syllabus.md` (the 130 lessons).
 
 Statements marked **(my call)** are choices the author of this document made and the owner has
@@ -460,12 +461,12 @@ holds at the depth the owner wants.
 - Internal module structure of the engine and the harness.
 - The course's name. "Agent harness course" is a working title; the owner may name it at any time.
 
-## 15. Question for the owner
+## 15. Provider keys
 
-Which provider API keys do you have, and may the build spend a small amount recording real runs
-as fixtures and testing adapters live? The design works either way (section 9). With keys, lesson
-runs can be real recordings. Without them, runs are hand-written examples, labelled as such, and
-hosted adapters ship unverified until a key is available.
+Answered by the owner on 2026-12-13: there are no provider API keys at the moment. Until that
+changes, nothing in the build calls a model provider or spends money. The model's replies in every
+lesson run are hand-written fixtures, labelled as such in the course. Hosted adapters, when they
+are written, ship unverified against the live APIs and say so.
 
 ## 16. Open items for later
 
@@ -473,3 +474,24 @@ hosted adapters ship unverified until a key is available.
   (owner's decision 6).
 - Whether progress should move to storage that follows the learner across devices.
 - The "play your own trace" page (section 9).
+
+## 17. Changes after approval
+
+Made on 2026-12-13 while writing the first implementation plan. Each is flagged to the owner.
+
+1. **Phase 1 is built under two plans.** The first plan ends when one complete lesson (02.2) is
+   published, so the owner can judge the feel and the look before the other three slice lessons
+   are built. The second plan finishes the slice and is written after that review.
+2. **Harness stages share plumbing.** Section 9 says each stage is a complete snapshot in its own
+   folder. Refined: each stage folder holds all of that stage's teaching code and runs on its own,
+   and imports unchanging plumbing (message types, the scripted provider, the trace writer) from
+   `harness/shared/`. Copying that plumbing into eleven folders would make every fix an
+   eleven-file change and add nothing to read.
+3. **The inspector opens on the course's own neutral format.** Section 7.5 says no dialect is the
+   default. Made concrete: the first tab shows the event in the course's neutral vocabulary, and
+   the provider dialects follow as further tabs in alphabetical order. The last tab chosen is
+   remembered.
+4. **Lesson runs come from the harness.** Where a lesson's run is backed by harness code, the
+   stage plays the trace file the harness itself wrote from a fixture, and the lesson only groups
+   those events into steps and captions them. Token counts in such runs are computed by the
+   harness with a stated estimate of four characters per token.
