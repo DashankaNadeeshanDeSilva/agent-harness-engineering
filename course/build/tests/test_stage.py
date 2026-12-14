@@ -1,9 +1,10 @@
 import json
+import re
 from pathlib import Path
 
 import pytest
 
-from coursebuild.stage import StageError, compile_stage
+from coursebuild.stage import ORIGINS, RENDERERS, StageError, compile_stage
 
 ROOT = Path(__file__).resolve().parents[3]
 SLUGIFY = "harness/traces/v01_slugify.jsonl"           # 14 events
@@ -79,10 +80,10 @@ def test_inline_events_continue_the_seq_after_the_trace():
     assert st["steps"][-1]["events"] == [{"seq": 15, "type": "assistant.deliver", "text": "Again"}]
 
 
-def test_inline_only_stage_is_hand_written_and_numbered_from_one():
+def test_inline_only_stage_is_authored_and_numbered_from_one():
     steps = [step(f"s{i}", events=events) for i, events in enumerate(inline_events())]
     st = compile_stage(block(steps=steps), root=ROOT)
-    assert st["origin"] == "hand-written"         # even though the inline run.start says recorded
+    assert st["origin"] == "authored"             # even though the inline run.start says recorded
     assert [s["events"][0]["seq"] for s in st["steps"]] == [1, 2, 3, 4, 5, 6]
 
 
@@ -126,7 +127,7 @@ def test_unknown_renderer():
 
 
 def test_at_most_two_renderers():
-    rejects(block(renderers=["sequence", "window", "graph"], trace=SLUGIFY, steps=takes(*NINE)), "at most two renderers")
+    rejects(block(renderers=["sequence", "window", "window"], trace=SLUGIFY, steps=takes(*NINE)), "at most two renderers")
 
 
 def test_unknown_metric():
@@ -252,3 +253,117 @@ def test_step_id_must_match_the_pattern():
     steps = takes(*NINE)
     steps[0]["id"] = "Bad_Id"
     rejects(block(trace=SLUGIFY, steps=steps), "step 'Bad_Id': id: 'Bad_Id' does not match")
+
+
+# Strip Board plan Task 1: renderers the runtime lacks, the authored origin, compaction ids.
+
+def test_build_renderers_match_the_runtime_registry():
+    js = (ROOT / "course/src/lesson/stage.js").read_text(encoding="utf-8")
+    keys = re.search(r"export const RENDERERS = \{([^}]*)\}", js).group(1)
+    assert tuple(re.findall(r"(\w+)\s*:", keys)) == RENDERERS
+
+
+def test_a_renderer_the_runtime_lacks_is_refused():
+    for name in ("graph", "code"):
+        rejects(block(renderers=[name], trace=SLUGIFY, steps=takes(*NINE)),
+                f"unknown renderer '{name}': the course runtime has sequence, window")
+
+
+def test_origins_include_authored():
+    assert ORIGINS == ("hand-written", "recorded", "live", "authored")
+
+
+def test_inline_only_stage_is_authored():
+    st = compile_stage(block(steps=[step(f"s{i}", events=e) for i, e in enumerate(inline_events())]), root=ROOT, draft=True)
+    assert st["origin"] == "authored"
+
+
+def test_a_trace_stage_with_one_inline_step_is_authored():
+    extra = step("extra", events=[{"type": "assistant.deliver", "text": "Again"}])
+    assert compile_stage(block(trace=SLUGIFY, steps=[*takes(*NINE), extra]), root=ROOT, draft=True)["origin"] == "authored"
+
+
+def test_an_inline_variant_makes_the_stage_authored():
+    variant = {"id": "x", "label": "X", "steps": [step(f"v{i}", events=e) for i, e in enumerate(inline_events())]}
+    st = compile_stage(block(trace=SLUGIFY, steps=takes(*NINE), variants=[variant]), root=ROOT)
+    assert st["origin"] == "authored"
+
+
+def test_a_trace_variant_of_an_authored_stage_is_not_a_mismatch(tmp_path):
+    steps = [step(f"s{i}", events=e) for i, e in enumerate(inline_events())]
+    variant = {"id": "x", "label": "X", "trace": write_trace(tmp_path, recorded), "steps": takes(*NINE, prefix="v")}
+    assert compile_stage(block(steps=steps, variants=[variant]), root=ROOT)["origin"] == "authored"
+
+
+def test_a_trace_only_stage_keeps_the_trace_origin():
+    variant = {"id": "missing-file", "label": "The file is missing", "trace": MISSING,
+               "steps": takes(2, 1, 1, 2, 1, 3, 4, 2, 2, prefix="v")}
+    assert compile_stage(block(trace=SLUGIFY, steps=takes(*NINE), variants=[variant]), root=ROOT)["origin"] == "hand-written"
+
+
+def compact_stage(replaced, *, variant=False):
+    """An inline run of six steps: run.start (e1), user.message (e2), model.response (e3), context.compact (e4),
+    assistant.deliver (e5), run.end (e6). With variant=True the same run is a variant of the slugify stage."""
+    events = [
+        [{"type": "run.start", "system_tokens": 10, "tools_tokens": 0, "capacity": 1000, "origin": "hand-written"}],
+        [{"type": "user.message", "text": "Hi", "tokens": 1}],
+        [{"type": "model.response", "stop": "end", "text": "Hello", "tool_calls": [], "tokens_out": 2}],
+        [{"type": "context.compact", "replaced": replaced, "summary_tokens": 1}],
+        [{"type": "assistant.deliver", "text": "Hello"}],
+        [{"type": "run.end", "reason": "end", "turns": 1}],
+    ]
+    steps = [step(f"c{i}", events=e) for i, e in enumerate(events)]
+    if variant:
+        return block(trace=SLUGIFY, steps=takes(*NINE), variants=[{"id": "x", "label": "X", "steps": steps}])
+    return block(steps=steps)
+
+
+def test_compact_must_replace_blocks_in_the_window():
+    for replaced, missing in ((["e2", "e9"], "e9"), (["e1"], "e1"), (["e4"], "e4")):
+        rejects(compact_stage(replaced), f"context.compact e4 replaces '{missing}', which is not in the window at that point")
+    rejects(compact_stage([]), "context.compact e4 replaces nothing")
+    assert compile_stage(compact_stage(["e2", "e3"]), root=ROOT, draft=True)["steps"]
+
+
+def test_compact_in_a_variant_is_checked_too():
+    rejects(compact_stage(["e9"], variant=True),
+            "variant 'x': context.compact e4 replaces 'e9', which is not in the window at that point")
+
+
+def test_a_block_replaced_once_is_gone_for_a_later_compact():
+    events = [
+        [{"type": "run.start", "system_tokens": 0, "tools_tokens": 0, "capacity": 1000, "origin": "hand-written"}],
+        [{"type": "user.message", "text": "Hi", "tokens": 1}],
+        [{"type": "context.compact", "replaced": ["e2"], "summary_tokens": 1}],
+        [{"type": "context.compact", "replaced": ["e2"], "summary_tokens": 1}],
+        [{"type": "assistant.deliver", "text": "Hello"}],
+        [{"type": "run.end", "reason": "end", "turns": 1}],
+    ]
+    rejects(block(steps=[step(f"c{i}", events=e) for i, e in enumerate(events)]),
+            "context.compact e4 replaces 'e2', which is not in the window at that point")
+    events[3] = [{"type": "context.compact", "replaced": ["e3"], "summary_tokens": 1}]
+    assert compile_stage(block(steps=[step(f"c{i}", events=e) for i, e in enumerate(events)]), root=ROOT)["steps"]
+
+
+# Review of Task 1: the variant-origin check compares the traces' origins, whatever inline steps either run adds.
+
+def test_trace_origins_are_compared_even_when_the_variant_adds_an_inline_step(tmp_path):
+    extra = step("v-extra", events=[{"type": "assistant.deliver", "text": "Again"}])
+    variant = {"id": "x", "label": "X", "trace": write_trace(tmp_path, recorded),
+               "steps": [*takes(*NINE, prefix="v"), extra]}
+    rejects(block(trace=SLUGIFY, steps=takes(*NINE), variants=[variant]),
+            "variant 'x': its origin 'recorded' differs from the stage's 'hand-written'")
+
+
+def test_trace_origins_are_compared_even_when_the_stage_adds_an_inline_step(tmp_path):
+    extra = step("extra", events=[{"type": "assistant.deliver", "text": "Again"}])
+    variant = {"id": "x", "label": "X", "trace": write_trace(tmp_path, recorded), "steps": takes(*NINE, prefix="v")}
+    rejects(block(trace=SLUGIFY, steps=[*takes(*NINE), extra], variants=[variant]),
+            "variant 'x': its origin 'recorded' differs from the stage's 'hand-written'")
+
+
+def test_matching_trace_origins_with_an_inline_step_are_authored():
+    extra = step("v-extra", events=[{"type": "assistant.deliver", "text": "Again"}])
+    variant = {"id": "x", "label": "X", "trace": MISSING,
+               "steps": [*takes(2, 1, 1, 2, 1, 3, 4, 2, 2, prefix="v"), extra]}
+    assert compile_stage(block(trace=SLUGIFY, steps=takes(*NINE), variants=[variant]), root=ROOT)["origin"] == "authored"

@@ -15,10 +15,16 @@ import { createChanged } from '../panels/changed.js';
 import { createLedger } from '../panels/ledger.js';
 import { createInspector } from '../panels/inspector.js';
 
+// The build accepts exactly these names (RENDERERS in course/build/coursebuild/stage.py; a test holds them equal).
 export const RENDERERS = { sequence: createSequence, window: createWindow };
 
-const HAND_WRITTEN = 'Example run. The model\'s replies were written by hand. The harness steps are real output '
-  + 'from the companion code. Token counts are estimates at four characters per token.';
+// The note under the stage, by the run's origin. Recorded and live runs have none yet.
+export const ORIGIN_NOTES = {
+  'hand-written': 'Example run. The model\'s replies were written by hand. The harness steps are real output '
+    + 'from the companion code. Token counts are estimates at four characters per token.',
+  authored: 'Example run, written by hand for this lesson. Some or all of its steps did not come from the '
+    + 'companion code, and their numbers are examples.',
+};
 const REDUCED = '(prefers-reduced-motion: reduce)';
 
 // '1'..'9' -> a 0-based step index within count, else null.
@@ -105,7 +111,7 @@ export function createStage(el, { run, store, slug, initialStep = 1, controls = 
   const capHost = h('div', { class: 'stage-cap' });
   const metricsHost = h('div', { class: 'stage-metrics' });
   const changedHost = h('div', { class: 'stage-changed' });
-  const origin = h('p', { class: 'stage-origin', hidden: true }, HAND_WRITTEN);
+  const origin = h('p', { class: 'stage-origin', hidden: true });
   const caption = createCaption(capHost);
   const changed = createChanged(changedHost);
 
@@ -283,8 +289,13 @@ export function createStage(el, { run, store, slug, initialStep = 1, controls = 
     const sides = h('div', { class: 'stage-row', 'data-count': '0' });
     renderers = [];
     for (const name of current.renderers || []) {
-      const make = RENDERERS[name];
-      if (!make) continue;
+      const make = Object.hasOwn(RENDERERS, name) ? RENDERERS[name] : null;
+      if (!make) {
+        // A stage this version cannot draw says so, never an empty view; the rest still works.
+        views.append(h('p', { class: 'stage-error', 'data-stage-error': '', role: 'note' },
+          `This stage needs the renderer '${name}', which this version of the course does not have.`));
+        continue;
+      }
       const host = h('div', { class: 'stage-view', 'data-view-of': name });
       sides.append(host);
       renderers.push(make(host, current));
@@ -292,7 +303,10 @@ export function createStage(el, { run, store, slug, initialStep = 1, controls = 
     sides.setAttribute('data-count', String(renderers.length));
     views.append(sides);
     metrics = createMetrics(metricsHost, current.metricsDef);
-    origin.hidden = current.origin !== 'hand-written';
+    const note = Object.hasOwn(ORIGIN_NOTES, current.origin) ? ORIGIN_NOTES[current.origin] : null;
+    clear(origin);
+    if (note) origin.append(note);
+    origin.hidden = !note;
     drawDots();
     player = createPlayer({ steps: current.steps, onChange });
     const saved = store ? store.pref('speed', 1) : 1;

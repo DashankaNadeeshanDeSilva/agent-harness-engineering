@@ -24,9 +24,14 @@ Register it in `RENDERERS` in `course/src/lesson/stage.js`, today
 `{ sequence: createSequence, window: createWindow }`. Styles go in
 `course/src/styles/stage.css`, colours only through the tokens in `course/src/styles/tokens.css`.
 
-The compiled stage (`RENDERERS` in `course/build/coursebuild/stage.py`) accepts `sequence`,
-`window`, `graph` and `code`. A renderer under any other name (`timeline`, `chart`) changes a
-Shared Contract: ask before adding it.
+The build accepts exactly the renderers the runtime registers: `RENDERERS` in
+`course/build/coursebuild/stage.py`, today `("sequence", "window")`, equals the keys of `RENDERERS`
+in `stage.js`, and a test in `course/build/tests/test_stage.py` holds the two equal. Any other name
+is refused with `unknown renderer 'graph': the course runtime has sequence, window`. A new renderer
+goes into both lists in the same change. If a stage still names a renderer the runtime lacks,
+`createStage` shows one visible `[data-stage-error]` message per missing name in the view area,
+and the controls, caption and ledger keep working. A new renderer name (`graph`, `timeline`,
+`chart`) changes a Shared Contract: ask before adding it.
 
 ## The stage that hosts it
 

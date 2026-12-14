@@ -8,13 +8,13 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
 
 | Task | State | Worker / branch | Commit | Evidence | Open points |
 |---|---|---|---|---|---|
-| 1 Stage honesty fixes (a, c, d) | in review | ctx_530572274fca / s01-stage-honesty | | | |
-| 2 Bundler comment fix and minifier (b) | running | ctx_6207b87f18ab / s02-minifier | | | |
+| 1 Stage honesty fixes (a, c, d) | merged | ctx_530572274fca / s01-stage-honesty | 378ca23, ca12881 | tests red→green; make test 98/209/209 on the merge; worker browser check on 8801: [data-stage-error] shown, stage still steps; reviewer probed compaction against run.js windowAfter | review round 1 FINDINGS (1 should-fix), round 2 checked by coordinator from the diff |
+| 2 Bundler comment fix and minifier (b) | in review | ctx_6207b87f18ab / s02-minifier | | | |
 | 3 Lesson-done mark (e) | merged | ctx_0c3e899da14b / s03-lesson-done | 682a29e | tests red→green; make test 98/195/203 on the merge; worker browser check on 8803: done, reopened note, passed time unchanged | review CLEAN (round 1); no coordinator DevTools check (no layout change) |
 | 4 v0 on a tool-call reply (f) | merged | ctx_af1ab3797b50 / s04-v0-tool-call | 3da341f | tests red→green; make test 98/195/199; reviewer re-ran v0 with `--offer-read-file`: golden trace byte-identical; single-call region md5 unchanged | review CLEAN (round 1) |
 | 5 Stage-key rule | waiting | | | | |
 | 6 Tokens and typography | waiting | | | | |
-| 7 Board layout and flat rack | running | ctx_9b7ff1455b36 / s07-board-layout | | | |
+| 7 Board layout and flat rack | in review | ctx_9b7ff1455b36 / s07-board-layout | | | |
 | 8 Board renderer, switch to it | waiting | | | | |
 | 9 Controls, caption, Compare runs | waiting | | | | |
 | 10 Ledger and strip-back inspector | waiting | | | | |
@@ -54,6 +54,13 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
   Nits logged: no node test for the head Done mark in lesson.js (browser only); reopened note
   reuses `.chk-tally`; a lesson whose checks were all removed loses its head mark while home
   still shows it passed (plan's rule); note says "a check was added" even for a rename.
+- 2026-12-14: Task 1 review: one should-fix sent back (follow-up ctx_d5a3249eaac2): the
+  variant-origin check was skipped whenever either run had an inline step, so two traces of
+  different origins could share a stage. Fix (compare the traces' own origins whenever both runs
+  read a trace, 3 new tests) checked by the coordinator from the diff; merged. Nits logged:
+  `.stage-error` unstyled; a renderer that throws in `create` still breaks the whole stage
+  (pre-existing); `registry` option arrives in Task 8.
+- 2026-12-14: Task 5 started (depends on Task 1). Task 7 in review.
 
 # Build status: first lesson
 
