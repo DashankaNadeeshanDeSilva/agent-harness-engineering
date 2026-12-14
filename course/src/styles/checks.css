@@ -1,0 +1,46 @@
+/* ---- check ----
+   Each item is a strip of stock: an ink band "Q1" beside the prompt, then whole-row option
+   cards. After grading, each chosen or right option shows a drawn mark, a word and its
+   reason; the card's edge also differs (solid for chosen right, dashed for also right, a
+   shaded card for not right), so no verdict rests on colour. "Lesson done" is the one filled
+   ink band of the check. The predict item's flat racks keep their own styles. */
+.ck-list { display: grid; gap: 22px; margin-top: 18px; }
+.ck-status { display: grid; gap: 10px; }
+.ck-tally { margin: 0; font-size: 14px; line-height: 1.4; color: var(--muted); font-variation-settings: 'wdth' var(--wdth-chrome); font-variant-numeric: tabular-nums; }
+.ck-done { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; padding: 12px 16px; border-radius: 3px; background: var(--ink); color: var(--page); font: 600 24px/1.1 var(--font-display); }
+.ck-done[hidden] { display: none; }
+.ck-done .ck-mk { width: 18px; height: 18px; }
+.ck-done-t { flex-basis: 100%; font: 400 14px/1.4 var(--font-text); }
+
+.ck-item { margin: 0; padding: 0 0 14px; border-radius: 3px; background: var(--stock); box-shadow: 0 1px 0 var(--stock-edge), 0 10px 18px -14px var(--shadow); }
+.ck-set { min-width: 0; margin: 0; padding: 0; border: 0; }
+.ck-legend { display: flex; align-items: stretch; gap: 12px; width: 100%; padding: 0; }
+.ck-q { flex: none; display: grid; place-items: center; width: 50px; border-radius: 3px 0 0 0; background: var(--ink); color: var(--page); font: 600 20px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.ck-prompt { padding: 10px 14px 10px 0; max-width: 62ch; font: 600 17px/1.45 var(--font-text); }
+.ck-stage { display: grid; gap: 12px; margin: 12px 14px 0; }
+.ck-hint { margin: 10px 14px 0; font-size: 14px; line-height: 1.4; color: var(--muted); font-variation-settings: 'wdth' var(--wdth-chrome); }
+
+.ck-opts { display: grid; gap: 8px; margin: 10px 14px 0; padding: 0; list-style: none; }
+.ck-opt { display: grid; grid-template-columns: minmax(0, 1fr) auto; border-radius: 2px; background: var(--page); box-shadow: inset 0 0 0 1px var(--line); }
+.ck-opt label { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; min-height: 44px; padding: 10px 12px; font-size: 16px; line-height: 1.45; cursor: pointer; }
+.ck-opt input { width: 17px; height: 17px; margin: 4px 0 0; }
+.ck-opt:has(:disabled) label { cursor: default; }
+.ck-opt:has(:enabled) label:hover { background: var(--stock-back); }
+.ck-opt:has(:checked):not([data-fb]) { box-shadow: inset 0 0 0 2px var(--ink); }
+.ck-opt[data-fb="chosen-right"] { box-shadow: inset 0 0 0 2px var(--ink); }
+.ck-opt[data-fb="missed"] { box-shadow: none; outline: 2px dashed var(--ink); outline-offset: -2px; }
+.ck-opt[data-fb="chosen-wrong"] { background: var(--stock-back); box-shadow: inset 0 0 0 1px var(--ink); }
+.ck-verdict:not([hidden]) { display: contents; }
+.ck-word { align-self: center; display: inline-flex; align-items: center; gap: 5px; padding-right: 12px; font: 600 14px/1 var(--font-text); font-variation-settings: 'wdth' var(--wdth-chrome); white-space: nowrap; }
+.ck-why { grid-column: 1 / -1; padding: 0 12px 10px 39px; font-size: 15px; line-height: 1.5; }
+.ck-mk { flex: none; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.ck-row { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 14px 0; }
+.ck-go, .ck-again { min-height: 44px; padding: 0 16px; border: 1px solid var(--ink); border-radius: 2px; font: 600 15px/1 var(--font-text); font-variation-settings: 'wdth' var(--wdth-chrome); cursor: pointer; }
+.ck-go { background: var(--ink); color: var(--page); }
+.ck-go[aria-disabled="true"] { border-color: var(--line); background: var(--stock-back); color: var(--muted); cursor: default; }
+.ck-again { background: var(--stock); color: var(--ink); }
+.ck-result { max-width: 68ch; margin: 10px 14px 0; }
+.ck-result:empty { display: none; }
+.ck-result-t { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 600; }
+.ck-result-x { margin: 6px 0 0; font-size: 14px; line-height: 1.4; color: var(--muted); }
