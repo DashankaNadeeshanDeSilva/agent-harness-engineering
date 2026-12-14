@@ -24,7 +24,7 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
 | 14 Home, header and drawer | merged | ctx_da77f4a54aed / s14-home | 3339df9, 6068361 | tests red→green; coordinator DevTools: 1280 dark Continue to -s4, 02.2 current, bay 02 current; 400 light after fold: page 6,014 px (was ~20,300), only bay 02 open, fold buttons aria-expanded, state said once, no overflow | review round 1 FINDINGS (home.css) + coordinator's 400 px finding; round 2 by coordinator DevTools + diff |
 | 15 Rewrite 02.2 shorter | merged | ctx_d39cc1cca7cf / s15-rewrite-02-2 | 5ac8d2c, 5695d8f | length test red→green; 2,149 learner words (was 2,823); strict build ok; captions ≤ 2 lines at 600 px; coordinator read-through of all 9 captions against the trace | round 1 = Task 16 fact-check + coordinator read-through; round 2 coordinator diff check (Gemini claim matches brief L73/L76, source 17) |
 | 16 Fact-check 02.2 | done | coordinator's fresh web-enabled reader | (n/a) | 17 sources opened, ~80 claims; both Build-step commands and both fixtures re-run byte-identical; all six framework entries on their one linked page; 6 vendors alphabetical | FINDINGS: 1 should-fix + 4 nits, sent to Task 15 | | | |
-| 17 Finish: docs, checks, review, stop | running | ctx_461a5903fb25 / s17-finish (Steps 1-3); coordinator Steps 4-7 | | | |
+| 17 Finish: docs, checks, review, stop | stopped for owner | ctx_461a5903fb25 / s17-finish (Steps 1-3); coordinator Steps 4-7 | fb0f995 (+ carried fixes 13: check-ui focus, 12: d3f8a50) | make test 98/241/332; strict build: shell 193,442 / 200,000, 02-2 47,852, index 23,890; docs check 0; no glyphs; DevTools at true 1280x860 and 400x800, light/dark, reduced motion, rapid input, fit script [], key rule with real keys, bad links, requests localhost + Google Fonts only | owner: Space while pinned (code review); publishing to the artifact; GitHub release choices |
 
 ### Log
 
@@ -244,6 +244,14 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
   worker was right. Verified at a true 1280x860 (emulation 1152x774 at 0.9 zoom): every step of
   both runs keeps the caption on screen (tops 46...24 and 46...-94). Step 4's full pass is
   re-run at true sizes, including the 400x800 fit.
+- 2026-12-14: Step 4 coordinator DevTools pass at TRUE sizes (zoom compensated): 400x800 light
+  and dark, reduced motion: fit script [] on all 18 steps (largest span 540 of 560), rack and
+  ledger equal the snapshot, no overflow, 0 animations, rapid input exact at step 6; bad links
+  `#nope` and an unwritten slug go home, `-s99` clamps to 9; requests only localhost and
+  fonts.googleapis.com; 1280x860: real Space off screen scrolls (5018 to 5809, paused), on screen
+  Right then Space steps and plays without scrolling; pinned captions on screen at every step.
+  Step 6: `make test` 98/241/332, strict build passes. All 16 retained workers released; none
+  left. **Run stopped at Task 17 Step 7 for the owner.** Nothing published.
 
 # Build status: first lesson
 
