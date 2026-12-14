@@ -21,9 +21,9 @@ review and merge.
 | 12 Player, router, store, format | merged | ctx_e14fa58570c9 / t12-player-router-store | ed78877, 4ea2418 | make test-js red → 70 tests pass; 8 mutation breaks each caught; re-review all FIXED | choices where plan is silent listed in report |
 | 13 Visual system and shell | merged | ctx_44562e0c8e84 / t13-visual-shell | d964e74, 4920c09 | make test-js red → 103 pass; shell 49,904 of 200,000 B; browser check on 8713 light/dark, 1280/400: 130 entries, Core filter 64, routes never blank, failed-bundle Retry works, no overflow | impeccable full flow not run (needs PRODUCT.md, outside files); reduced motion not emulated |
 | 14 Stage and sequence renderer | merged | ctx_fac339f5fadc / t14-stage-sequence | 078241f, d93efba | 122 JS tests; reviewer drove the real stage headless: Step 7 loop and held ArrowRight leave exactly the current step, stale animations cancelled; worker's browser Steps 6-7 by DOM query | reduced motion and 400px not verified in a real browser; Space scope is an owner decision |
-| 15 Window renderer | waiting | | | | |
-| 16 Ledger and inspector | waiting | | | | |
-| 17 Lesson page, code view, what-if | waiting | | | | |
+| 15 Window renderer | running | ctx_ff68c9640703 / t15-window-renderer | | | |
+| 16 Ledger and inspector | running | ctx_72de18246aa5 / t16-ledger-inspector | | | |
+| 17 Lesson page, code view, what-if | running | ctx_acec3000267c / t17-lesson-page | | | |
 | 18 Checks and progress | waiting | | | | |
 | 19 Write lesson 02.2 | waiting | | | | |
 | 20 Fact-check, publish, hand over | waiting | | | | |
@@ -163,3 +163,5 @@ review and merge.
 - 2026-12-14: T14 re-review CLEAN (held Space, modifiers, history entries FIXED; Review Focus 1
   re-checked), merged; `make test` green (92, 191, 122 JS). Space-scope decision still with the
   owner; plan rule kept.
+- 2026-12-14: Wave 8 started from first-lesson 049b453: T15, T16, T17 in parallel. T15 and T16
+  both touch stage.js/stage.css; the second to finish rebases.
