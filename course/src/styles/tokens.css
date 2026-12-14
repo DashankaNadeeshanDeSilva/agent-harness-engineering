@@ -1,23 +1,135 @@
-/* Stub: only --bg and --ink. Task 13 replaces this file with the full visual system. */
+/* The course's visual system: a bench instrument. A white working ground, a graphite
+   faceplate for the header, hairline rules instead of boxes, and colour kept for the six
+   things that travel through a harness. Light palette here; the two dark blocks below are
+   identical copies (one for the system setting, one for data-theme="dark").
+   Colours are six-digit hex so the token test can compute contrast. */
 :root {
+  color-scheme: light;
+
   --bg: #ffffff;
-  --ink: #16181d;
+  --surface: #f4f4f1;
+  --soft: #e8e8e3;
+  --rule: #cfcfc7;
+  --ink: #15171a;
+  --muted: #565a61;
+  --accent: #2b3fd4;
+  --accent-ink: #ffffff;
+
+  --face: #1d2024;
+  --face-ink: #f2f2ee;
+  --face-muted: #a9adb4;
+  --face-rule: #3a3f46;
+  --face-core: #8f9cff;
+  --face-depth: #b9bec6;
+  --face-spec: #8d939b;
+
+
+  --k-user: #0b6f96;
+  --k-model: #962b80;
+  --k-toolcall: #9c5600;
+  --k-toolresult: #2a7a2f;
+  --k-system: #5a6370;
+  --k-error: #c42419;
+
+  --tier-core: #2b3fd4;
+  --tier-depth: #4d5560;
+  --tier-specialist: #7b8088;
+
+  --role-problem: #a3381c;
+  --role-technique: #2b3fd4;
+  --role-solution: #1f6e57;
+  --role-tradeoff: #7d5a00;
+  --role-insight: #6a3fa8;
+
+  --font-display: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+  --font-text: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Red Hat Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #121418;
-    --ink: #eceef2;
+    color-scheme: dark;
+
+    --bg: #111315;
+    --surface: #1a1d20;
+    --soft: #23272b;
+    --rule: #363b41;
+    --ink: #eeefeb;
+    --muted: #a4a9b0;
+    --accent: #8f9cff;
+    --accent-ink: #111315;
+
+    --face: #08090a;
+    --face-ink: #eeefeb;
+    --face-muted: #9da2a9;
+    --face-rule: #2c3035;
+    --face-core: #8f9cff;
+    --face-depth: #b9bec6;
+    --face-spec: #8d939b;
+
+
+    --k-user: #4fbde3;
+    --k-model: #e27fcf;
+    --k-toolcall: #eda04a;
+    --k-toolresult: #74c96f;
+    --k-system: #9ba5b3;
+    --k-error: #ff6d5e;
+
+    --tier-core: #8f9cff;
+    --tier-depth: #b2b8c0;
+    --tier-specialist: #7f858d;
+
+    --role-problem: #f08c6c;
+    --role-technique: #8f9cff;
+    --role-solution: #5fc9a6;
+    --role-tradeoff: #e0bb52;
+    --role-insight: #bb98f2;
+
+    --font-display: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+    --font-text: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+    --font-mono: "Red Hat Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   }
 }
 
 :root[data-theme="dark"] {
-  --bg: #121418;
-  --ink: #eceef2;
-}
+  color-scheme: dark;
 
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--ink);
+  --bg: #111315;
+  --surface: #1a1d20;
+  --soft: #23272b;
+  --rule: #363b41;
+  --ink: #eeefeb;
+  --muted: #a4a9b0;
+  --accent: #8f9cff;
+  --accent-ink: #111315;
+
+  --face: #08090a;
+  --face-ink: #eeefeb;
+  --face-muted: #9da2a9;
+  --face-rule: #2c3035;
+  --face-core: #8f9cff;
+  --face-depth: #b9bec6;
+  --face-spec: #8d939b;
+
+
+  --k-user: #4fbde3;
+  --k-model: #e27fcf;
+  --k-toolcall: #eda04a;
+  --k-toolresult: #74c96f;
+  --k-system: #9ba5b3;
+  --k-error: #ff6d5e;
+
+  --tier-core: #8f9cff;
+  --tier-depth: #b2b8c0;
+  --tier-specialist: #7f858d;
+
+  --role-problem: #f08c6c;
+  --role-technique: #8f9cff;
+  --role-solution: #5fc9a6;
+  --role-tradeoff: #e0bb52;
+  --role-insight: #bb98f2;
+
+  --font-display: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+  --font-text: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Red Hat Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }

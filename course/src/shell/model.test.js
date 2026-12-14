@@ -1,0 +1,64 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createStore } from '../core/store.js';
+import { homeModel, lessonBySlug } from './model.js';
+
+// The real course index, written by `make build`.
+const INDEX = JSON.parse(readFileSync(new URL('../../dist/data/index.json', import.meta.url), 'utf8'));
+
+function storeWith(fields) {
+  const text = JSON.stringify({ v: 1, passed: {}, checks: {}, last: null, prefs: {}, ...fields });
+  return createStore({ getItem: () => text, setItem() {} });
+}
+
+function lessons(m) {
+  return m.parts.flatMap((p) => p.modules.flatMap((mod) => mod.lessons));
+}
+
+test('homeModel', () => {
+  const m = homeModel(INDEX, storeWith({passed: {'02.2': 'x'}, last: {slug: 'from-one-call-to-a-loop', step: 4}}), 'core');
+  assert.deepEqual(m.progress, {corePassed: 1, coreTotal: 64, passed: 1, total: 130});
+  assert.equal(m.resume.slug, 'from-one-call-to-a-loop');
+  assert.equal(m.parts[0].modules[0].lessons.filter(l => l.shown).length, 4);     // module 01 has four core lessons
+  assert.equal(homeModel(INDEX, storeWith({}), 'all').resume, null);
+});
+
+test('homeModel keeps the index fields and adds passed and shown', () => {
+  const m = homeModel(INDEX, storeWith({passed: {'02.2': 'x'}}), 'all');
+  const all = lessons(m);
+  assert.equal(all.length, 130);
+  assert.ok(all.every((l) => l.shown));
+  const l = all.find((x) => x.id === '02.2');
+  assert.equal(l.passed, true);
+  assert.equal(l.slug, 'from-one-call-to-a-loop');
+  assert.equal(l.tier, 'core');
+  assert.equal(all.find((x) => x.id === '01.1').passed, false);
+  assert.deepEqual(m.parts.map((p) => p.n), [1, 2, 3, 4, 5, 6]);
+  assert.equal(m.parts[0].modules[0].id, '01');
+});
+
+test('homeModel filters by each tier, and an unknown tier shows all', () => {
+  const store = storeWith({});
+  const count = (tier) => lessons(homeModel(INDEX, store, tier)).filter((l) => l.shown).length;
+  assert.deepEqual(['all', 'core', 'depth', 'specialist', 'nope', undefined].map(count), [130, 64, 45, 21, 130, 130]);
+});
+
+test('resume gives the step and title, and is null for a lesson that is not available', () => {
+  const m = homeModel(INDEX, storeWith({last: {slug: 'from-one-call-to-a-loop', step: 4}}), 'all');
+  assert.deepEqual(m.resume, {slug: 'from-one-call-to-a-loop', step: 4, title: 'From one call to a loop'});
+  for (const slug of ['nope', 'tokens-and-the-context-window', '__proto__'])
+    assert.equal(homeModel(INDEX, storeWith({last: {slug, step: 1}}), 'all').resume, null, slug);
+});
+
+test('a passed lesson that is not core counts overall only', () => {
+  const depth = lessons(homeModel(INDEX, storeWith({}), 'depth')).find((l) => l.shown);
+  const m = homeModel(INDEX, storeWith({passed: {[depth.id]: 'x', 'not-a-lesson': 'x'}}), 'all');
+  assert.deepEqual(m.progress, {corePassed: 0, coreTotal: 64, passed: 1, total: 130});
+});
+
+test('lessonBySlug', () => {
+  assert.equal(lessonBySlug(INDEX, 'from-one-call-to-a-loop').id, '02.2');
+  for (const slug of ['nope', '', null, undefined, 'tokens-and-the-context-window'])
+    assert.equal(lessonBySlug(INDEX, slug), null, String(slug));
+});
