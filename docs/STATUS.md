@@ -23,7 +23,7 @@ review and merge.
 | 14 Stage and sequence renderer | fixing (merged; colour bug) | ctx_fac339f5fadc / t14-stage-sequence | 078241f, d93efba | 122 JS tests; reviewer drove the real stage headless: Step 7 loop and held ArrowRight leave exactly the current step, stale animations cancelled; worker's browser Steps 6-7 by DOM query | reduced motion and 400px not verified in a real browser; Space scope is an owner decision |
 | 15 Window renderer | merged | ctx_ff68c9640703 / t15-window-renderer | 49ee3f5, 992b466 | 136 JS tests; browser on 8715: both runs every step, chip = block sum, gauge ok, rapid input leaves step 6's blocks | reduced motion not verified in a real browser; 400px measured with CSS zoom |
 | 16 Ledger and inspector | fixing | ctx_72de18246aa5 / t16-ledger-inspector | 0eb36f4 | 140 JS tests; browser on 8716: Step 5, rapid input, held ArrowRight by DOM query, no console errors | 400px via iframe; remembered-tab pref not done (one tab); copies sequence kind names |
-| 17 Lesson page, code view, what-if | in review | ctx_acec3000267c / t17-lesson-page | 31a72ab | 135 JS tests; browser on 8717: Step 5 by DOM query incl. rapid input and page not scrolling with a code block | 16-row ledger check deferred (T16 not merged); 400px via iframe; reduced motion not verified |
+| 17 Lesson page, code view, what-if | fixing | ctx_acec3000267c / t17-lesson-page | 31a72ab | 135 JS tests; browser on 8717: Step 5 by DOM query incl. rapid input and page not scrolling with a code block | 16-row ledger check deferred (T16 not merged); 400px via iframe; reduced motion not verified |
 | 18 Checks and progress | waiting | | | | |
 | 19 Write lesson 02.2 | waiting | | | | |
 | 20 Fact-check, publish, hand over | waiting | | | | |
@@ -187,3 +187,10 @@ review and merge.
   relative` on `<tr>`; focusable narrow-width scroller. Logged for later: kind names and marks
   copied in three places (sequence, ledger, window) with no shared module; arrow keys vs a future
   provider tab list.
+- 2026-12-14: T17 review: head, sections, hot lines, no page scroll, what-if (16/12 rows), no
+  leaks, T13 behaviour intact, all confirmed in jsdom. **Coordinator decision (keyboard clash,
+  design 10.6):** focusable scrollers (code view, narrow ledger) lost their arrow keys to the
+  stage. Elements that need their own keys carry `data-own-keys`; the stage's `keyCommand`
+  ignores keys inside them (to T14's worker after its colour fix merges). T17 and T16 add the
+  attribute. This does not settle the owner's wider question on stage-key scope. T17 also: clean
+  up on a failed render.
