@@ -36,11 +36,13 @@
 .seq .seq-lane-l { font: 600 16px var(--font-display); letter-spacing: 0.01em; }
 .seq-life { stroke: var(--rule); stroke-width: 1; stroke-dasharray: 2 4; }
 
-.seq-row { --k: var(--ink); transition: opacity 0.18s ease-out; }
-.seq-line { stroke: var(--k); stroke-width: 1.5; }
-.seq-head, .seq-mark { fill: var(--k); }
-.seq-mark.hollow { fill: var(--surface); stroke: var(--k); stroke-width: 1.5; }
-.seq-mark.cross, .seq-mark.bar { fill: none; stroke: var(--k); stroke-width: 2; stroke-linecap: square; }
+/* No --k default on .seq-row: at equal specificity it would beat the .k-* roles above.
+   Ink is the fallback inside var() instead (stage-css.test.js guards this). */
+.seq-row { transition: opacity 0.18s ease-out; }
+.seq-line { stroke: var(--k, var(--ink)); stroke-width: 1.5; }
+.seq-head, .seq-mark { fill: var(--k, var(--ink)); }
+.seq-mark.hollow { fill: var(--surface); stroke: var(--k, var(--ink)); stroke-width: 1.5; }
+.seq-mark.cross, .seq-mark.bar { fill: none; stroke: var(--k, var(--ink)); stroke-width: 2; stroke-linecap: square; }
 
 .seq-row[data-state="future"] { opacity: 0.22; }
 .seq-row[data-state="future"] .seq-line { stroke-dasharray: 3 4; }
@@ -55,7 +57,7 @@
 .seq-step[data-state="now"] rect { fill: var(--ink); }
 .seq .seq-step[data-state="now"] text { fill: var(--bg); }
 
-.seq-dot { fill: var(--k); stroke: var(--surface); stroke-width: 2; opacity: 0; }
+.seq-dot { fill: var(--k, var(--ink)); stroke: var(--surface); stroke-width: 2; opacity: 0; }
 
 .seq-key {
   display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px;
