@@ -20,7 +20,7 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
 | 10 Ledger and strip-back inspector | merged | ctx_f3dddcce9b35 (follow-up ctx_6a5790dbae7c) / s10-ledger | 4cbaadb, 6489d0b | tests red→green; make test 98/239/297 on the merge; shell 181,883 B; coordinator DevTools 400 dark + reduced motion: every step of both runs ledger ids and board strips equal the snapshot, 0 animations; one ledger, none in Check; e3 opens with est. | review round 1: 1 should-fix closed by the rebase; round 2 by coordinator (tests, DevTools) |
 | 11 The board at 400 px | running | ctx_273488455264 / s11-narrow-board | | | |
 | 12 Lesson page | running | ctx_974dcf2dd64c / s12-lesson-page | | | |
-| 13 Checks in the strip language | in review | ctx_bd2ea20e8d93 / s13-checks | | | |
+| 13 Checks in the strip language | fixing | ctx_bd2ea20e8d93 / s13-checks | | | |
 | 14 Home, header and drawer | merged | ctx_da77f4a54aed / s14-home | 3339df9, 6068361 | tests red→green; coordinator DevTools: 1280 dark Continue to -s4, 02.2 current, bay 02 current; 400 light after fold: page 6,014 px (was ~20,300), only bay 02 open, fold buttons aria-expanded, state said once, no overflow | review round 1 FINDINGS (home.css) + coordinator's 400 px finding; round 2 by coordinator DevTools + diff |
 | 15 Rewrite 02.2 shorter | waiting | | | | |
 | 16 Fact-check 02.2 | waiting | | | | |
@@ -164,6 +164,10 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
   app.js across a same-URL navigation even with ignoreCache; always hard-reload after a rebuild
   and confirm a hook unique to the new build before trusting a check. Task 13 reported
   (06c3970, shell 182,107 B before Task 10); in review. Task 12 started.
+- 2026-12-14: Task 13 review: one should-fix sent back: focus moves to Try again only when the
+  submit button had focus (Enter on a radio, or Safari, drops focus to body). With it: restore
+  `accent-color` on inputs; one announcement per answer. Nits logged: `explain`'s wrong title is
+  unused and contradicts Try again; wrong unchosen options show no verdict (plan allows).
 
 # Build status: first lesson
 
