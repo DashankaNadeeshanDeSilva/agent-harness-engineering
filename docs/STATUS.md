@@ -11,7 +11,7 @@ review and merge.
 | 2 Research brief | fixing | ctx_ae72a56cb266 / t02-research-brief | ebe7152 | 28 sources (26 opened, 9 orgs); 6 frameworks from 6 vendors; no topic claim cites a not-opened source (author's script) | being fact-checked at the source by a web-capable read-only reviewer |
 | 3 Harness plumbing | merged | ctx_dca763cf35e7 / t03-harness-plumbing | 011899d | make test-harness red (import) → 69 passed | message_tokens estimates the concatenation; TraceWriter truncates on creation |
 | 4 Harness v0 | merged | ctx_2fee13b3d636 / t04-harness-v0 | 72701d8, 2639012 | test_v00 red → 5 passed; golden trace re-run byte-identical; tokens 28+6=34 | a `tool_call` reply fails run.end schema validation (no reason value; not mapped, as instructed) |
-| 5 Harness v1 | fixing | ctx_7825bcba1469 / t05-harness-v1 | a36d425 | test_v01 red → 18 passed (87 harness); traces 14 and 18 events, regenerate byte-identical; CLI summaries 3/2/end, 4/3/end | 9 design choices listed for review; README's v0 section unverified on its branch |
+| 5 Harness v1 | merged | ctx_7825bcba1469 / t05-harness-v1 | 27b0fe4, 6d39f10 | test_v01 red → 18 passed (92 harness after fixes); traces 14 and 18 events, regenerate byte-identical; CLI summaries 3/2/end, 4/3/end | 9 design choices listed for review; README's v0 section unverified on its branch |
 | 6 Syllabus and index | merged | ctx_6bfafe031c83 / t06-syllabus-index | c4708aa | make test-build red (import) → 11 passed; YAML cross-checked against syllabus.md (130 rows) | extra rule: ids must be quoted strings; course title taken from CLAUDE.md |
 | 7 Lesson parser | fixing | ctx_170ff0e8b50c / t07-lesson-parser | b94fa7d | make test-build red → 68 passed; 10 mutation breaks caught | 5 rules added beyond the plan's table, under review |
 | 8 Stage compiler | waiting | | | | |
@@ -103,3 +103,5 @@ review and merge.
   and `deliver` have no lines to point at in Task 9 and `stop` reads as dead code. The loop is
   still inside the region and Task 9's region test still holds. Also: a directory now gives
   `not a file: <path>` instead of the false `no such file`.
+- 2026-12-14: T5 re-review CLEAN (both FIXED; traces unchanged), merged; `make test` green
+  (92 harness, 11 build, 70 JS).
