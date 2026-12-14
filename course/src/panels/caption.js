@@ -1,5 +1,6 @@
-// The caption panel: the step's name, its role as a labelled tag, and the caption. A polite
-// live region, so a screen reader reads each new step without moving focus.
+// The caption: "4 / 9", the step's name, its role as a drawn shape and a word, and the
+// caption text. A polite live region, so a screen reader reads each new step without moving
+// focus. The shape repeats the word, so the role never rests on shape or colour alone.
 
 import { h, clear } from '../core/dom.js';
 import { fmtInt } from '../core/format.js';
@@ -13,19 +14,18 @@ const ROLE_LABEL = {
 };
 
 export function createCaption(el) {
-  const root = h('div', { class: 'cap', 'aria-live': 'polite', 'data-caption': '' });
+  const root = h('div', { class: 'caption', 'aria-live': 'polite', 'aria-atomic': 'true', 'data-caption': '' });
   el.append(root);
 
   function update(snap, count) {
-    const role = ROLE_LABEL[snap.role] ? snap.role : null;
-    const parts = [
-      h('p', { class: 'cap-meta' },
-        h('span', { class: 'cap-n' }, `Step ${fmtInt(snap.index + 1)} of ${fmtInt(count)}`),
-        role ? h('span', { class: 'role', 'data-role': role }, h('span', { class: 'vh' }, 'Role: '), ROLE_LABEL[role]) : null),
-      h('h3', { class: 'cap-name' }, snap.name),
-      snap.caption ? h('p', { class: 'cap-text' }, snap.caption) : null,
-    ];
-    clear(root).append(...parts.filter(Boolean));
+    const role = Object.hasOwn(ROLE_LABEL, snap.role) ? snap.role : null;
+    clear(root).append(
+      h('div', { class: 'cap-top' },
+        h('span', { class: 'cap-n' }, `${fmtInt(snap.index + 1)} / ${fmtInt(count)}`),
+        h('h3', { class: 'cap-name' }, snap.name),
+        role ? h('span', { class: 'role-tag' },
+          h('span', { class: 'rs', 'data-role': role, 'aria-hidden': 'true' }), ROLE_LABEL[role]) : null),
+      snap.caption ? h('p', { class: 'cap-text' }, snap.caption) : null);
   }
 
   function destroy() {
