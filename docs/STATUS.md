@@ -272,3 +272,16 @@ review and merge.
   owner, title unchanged; docs check exit 0; probe removed; `make test` green. SEARCH_DESCRIPTION
   now says one lesson is written. Left: docs/README.md still calls the runtime notes "probed by
   Task 1" (nit). **Run stopped at Task 20 Step 8 for the owner's review.** Second plan not started.
+- 2026-12-14: Redesign research (branch `redesign-research`, brief `docs/KICKOFF-redesign.md`):
+  reference analysis, component survey, three directions with working mock-ups (Machine Room,
+  Strip Board, Exploded Drawing) and a recommendation (Machine Room) in `research/design/`;
+  mock-ups in `design/mockups/`, shown to the owner as a private artifact (`design/mockups/
+  publish.json`). Owner confirmed: audience is engineers new to agents; light and dark equal,
+  following the system; course name and fonts fixed (`PRODUCT.md`).
+- 2026-12-14: **Owner decision: the Strip Board direction** (design B), over the recommended
+  Machine Room. A late Machine Room rework (station prominence) was cancelled and is not merged.
+  Consequences from `research/design/recommendation.md`: design 8.7 needs no change; the Shared
+  Contract gains a renderer name (`board`); the size budget needs minification or a separate
+  renderer file (production renderer about 24 KB JS + 13 KB CSS against 23.5 KB left). Still
+  open: size approach, lesson depth and length, the template for the other 129 lessons, stage-key
+  scope, the v0 tool-call question. Second plan not started.

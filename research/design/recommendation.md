@@ -1,5 +1,8 @@
 # Recommendation
 
+**Decision, 2026-12-14: the owner chose B, Strip Board.** The recommendation below is kept as
+written for the record; the constraint table's B column and the cost row for B now apply.
+
 For the owner, 2026-12-14. Inputs: `reference-analysis.md`, `component-survey.md`, `directions.md`
 and the three mock-ups under `design/mockups/` (recordings in `design/mockups/recordings/`).
 
