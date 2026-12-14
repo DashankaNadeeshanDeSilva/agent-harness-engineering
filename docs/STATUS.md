@@ -9,12 +9,12 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
 | Task | State | Worker / branch | Commit | Evidence | Open points |
 |---|---|---|---|---|---|
 | 1 Stage honesty fixes (a, c, d) | merged | ctx_530572274fca / s01-stage-honesty | 378ca23, ca12881 | tests red→green; make test 98/209/209 on the merge; worker browser check on 8801: [data-stage-error] shown, stage still steps; reviewer probed compaction against run.js windowAfter | review round 1 FINDINGS (1 should-fix), round 2 checked by coordinator from the diff |
-| 2 Bundler comment fix and minifier (b) | in review | ctx_6207b87f18ab / s02-minifier | | | |
+| 2 Bundler comment fix and minifier (b) | merged | ctx_6207b87f18ab / s02-minifier | 568e005 | tests red→green; make test 98/234/209 on the merge; shell 145,241 B minified (was 176,460+); node --check ok; reviewer: 30+ JS and CSS probes identical before/after, suite-on-minified test mutation-checked | review CLEAN (round 1) |
 | 3 Lesson-done mark (e) | merged | ctx_0c3e899da14b / s03-lesson-done | 682a29e | tests red→green; make test 98/195/203 on the merge; worker browser check on 8803: done, reopened note, passed time unchanged | review CLEAN (round 1); no coordinator DevTools check (no layout change) |
 | 4 v0 on a tool-call reply (f) | merged | ctx_af1ab3797b50 / s04-v0-tool-call | 3da341f | tests red→green; make test 98/195/199; reviewer re-ran v0 with `--offer-read-file`: golden trace byte-identical; single-call region md5 unchanged | review CLEAN (round 1) |
-| 5 Stage-key rule | waiting | | | | |
+| 5 Stage-key rule | in review | ctx_fe600d15aef5 / s05-stage-keys | | | |
 | 6 Tokens and typography | waiting | | | | |
-| 7 Board layout and flat rack | in review | ctx_9b7ff1455b36 / s07-board-layout | | | |
+| 7 Board layout and flat rack | merged | ctx_9b7ff1455b36 / s07-board-layout | 2e32922, 5a03c26 | tests red→green, 6 mutations caught; reviewer computed every step of both 02.2 runs: rack = window blocks, bundles sum to tokens_in, plates = metrics | review round 1 FINDINGS (2 should-fix), round 2 checked by coordinator from the diff |
 | 8 Board renderer, switch to it | waiting | | | | |
 | 9 Controls, caption, Compare runs | waiting | | | | |
 | 10 Ledger and strip-back inspector | waiting | | | | |
@@ -61,6 +61,23 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
   `.stage-error` unstyled; a renderer that throws in `create` still breaks the whole stage
   (pre-existing); `registry` option arrives in Task 8.
 - 2026-12-14: Task 5 started (depends on Task 1). Task 7 in review.
+- 2026-12-14: Task 2 review CLEAN, merged. Shell 145,241 of 200,000 B on the merge (budget is
+  measured on the minified files). Nits logged: **a regex literal straight after `)`
+  (`if (x) /a  b/.test(s)`) is read as division and silently changes behaviour; rule for every
+  later JS task: assign such a regex to a `const` first** (Task 17 puts it in add-renderer);
+  `o.in / 2` fails closed as "unterminated regex"; CSS: escaped newline in a string loses its
+  indent, `url(a/*b.png)` unquoted eats the file, unterminated CSS comment not reported; the
+  suite-on-minified test hides node output.
+- 2026-12-14: Task 7 review: two should-fix, settled by coordinator decisions (plan gaps):
+  (1) `bundleOf` returns `{slices, exact}`; an inexact bundle (recorded or authored traces) takes
+  leading blocks up to the first whose running total reaches `tokens_in`, and **Task 8 shows a
+  visible "slices not to scale" note when `reading.exact` is false**; (2) the lamp stays LOOP while
+  the slot reads an unanswered request; `run.end` forces STOP. Fix checked from the diff; merged.
+  Interface change for Task 8: `bundleOf(...)` is an object, `reading.slices`/`reading.exact`.
+  Nits logged: printer `args` joins values only (nested args print `[object Object]`);
+  `callBlock` and `max` untested; turn-limit test fakes its own `run.end`.
+- 2026-12-14: The chrome-devtools profile is held by a Chrome (pid 73701) started at 15:38 by
+  another session's chrome-devtools-mcp (pid 61085). Not stopped: asked the owner.
 
 # Build status: first lesson
 

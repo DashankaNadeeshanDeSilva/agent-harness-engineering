@@ -2,7 +2,8 @@
 
 The module rules keep the source easy to bundle without a JavaScript parser: imports are
 `import { a, b } from './relative.js';` only (on one line or several), exports are `export function`,
-`export const` or `export class` only. Files ending `.test.js` are skipped everywhere.
+`export const` or `export class` only. Files ending `.test.js` are skipped everywhere. Modules are read with
+their comments blanked to spaces, so code after a comment on the same line is seen and no comment is bundled.
 """
 
 from __future__ import annotations
@@ -11,6 +12,8 @@ import posixpath
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
+
+from .minify import blank_js_comments, minify_js
 
 TEST_SUFFIX = ".test.js"
 IDENTIFIER = re.compile(r"[A-Za-z_$][\w$]*")
@@ -40,17 +43,6 @@ class Module:
     spans: dict[int, int] = field(default_factory=dict)   # import first line index -> last line index
 
 
-def _is_comment(stripped: str, in_block: bool) -> tuple[bool, bool]:
-    """(this line is a comment line, a block comment is open after it)."""
-    if in_block:
-        return True, "*/" not in stripped
-    if stripped.startswith("//"):
-        return True, False
-    if stripped.startswith("/*"):
-        return True, "*/" not in stripped[2:]
-    return False, False
-
-
 def _parse_import(module: Module, first: int, text: str) -> None:
     def problem(message: str) -> None:
         module.problems.append(f"{module.path}: line {first + 1}: {message}")
@@ -73,14 +65,17 @@ def _parse_import(module: Module, first: int, text: str) -> None:
 
 def _parse(src: Path, path: Path) -> Module:
     rel = path.relative_to(src).as_posix()
-    module = Module(path=rel, lines=path.read_text(encoding="utf-8").replace("\r\n", "\n").split("\n"))
+    text = path.read_text(encoding="utf-8").replace("\r\n", "\n")
+    try:
+        text = blank_js_comments(text)
+    except ValueError as exc:
+        return Module(path=rel, lines=text.split("\n"), problems=[f"{rel}: {exc}"])
+    module = Module(path=rel, lines=text.split("\n"))
     lines = module.lines
-    in_block = False
     i = 0
     while i < len(lines):
         stripped = lines[i].strip()
-        comment, in_block = _is_comment(stripped, in_block)
-        if comment:
+        if not stripped:
             i += 1
             continue
         if DYNAMIC_IMPORT.search(stripped):
@@ -149,8 +144,9 @@ def _emit(module: Module, targets: dict[int, str]) -> str:
     return f"__m[{_js_string(module.path)}] = (function () {{\n{body}\nreturn {exports};\n}})();\n"
 
 
-def bundle_js(src: Path, entry: str = "main.js") -> str:
-    """The modules reachable from `entry`, each after what it imports, as one strict classic script.
+def bundle_js(src: Path, entry: str = "main.js", *, minify: bool = False) -> str:
+    """The modules reachable from `entry`, each after what it imports, as one strict classic script; with
+    minify, whitespace is stripped as `minify_js` does.
 
     Raises ValueError for a missing module, a name a module does not export, an import cycle, or a
     reachable module that breaks the module rules.
@@ -189,6 +185,7 @@ def bundle_js(src: Path, entry: str = "main.js") -> str:
     if not (src / entry).is_file():
         raise ValueError(f"{entry}: entry module not found in {src}")
     visit(entry)
-    return ("(function () { 'use strict'; const __m = {};\n"
-            + "".join(_emit(modules[p], targets[p]) for p in order)
-            + "})();\n")
+    script = ("(function () { 'use strict'; const __m = {};\n"
+              + "".join(_emit(modules[p], targets[p]) for p in order)
+              + "})();\n")
+    return minify_js(script) + "\n" if minify else script

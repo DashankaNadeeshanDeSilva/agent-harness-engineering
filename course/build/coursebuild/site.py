@@ -11,6 +11,7 @@ import yaml
 from .budgets import check_budgets
 from .bundle import bundle_js, lint_modules
 from .lesson import LessonError, parse_lesson
+from .minify import minify_css
 from .regions import RegionError
 from .stage import StageError, compile_lesson_stage
 from .syllabus import build_index, load_syllabus
@@ -93,7 +94,7 @@ def _lesson_bundle(lesson, stage, blocks, frameworks) -> dict:
     }
 
 
-def _styles(root: Path, problems: list[str]) -> bytes:
+def _styles(root: Path, problems: list[str], minify: bool) -> bytes:
     folder = root / STYLES
     if not (folder / TOKENS).is_file():
         problems.append(f"{STYLES}/{TOKENS}: not found; styles.css starts with it")
@@ -102,17 +103,18 @@ def _styles(root: Path, problems: list[str]) -> bytes:
     parts = []
     for path in [folder / TOKENS, *others]:
         text = path.read_text(encoding="utf-8").replace("\r\n", "\n")
-        parts.append(f"/* {path.name} */\n{text if text.endswith(chr(10)) else text + chr(10)}")
+        text = minify_css(text) + "\n" if minify else text
+        parts.append(text if text.endswith("\n") else text + "\n")
     return "".join(parts).encode("utf-8")
 
 
-def _script(root: Path, problems: list[str]) -> bytes:
+def _script(root: Path, problems: list[str], minify: bool) -> bytes:
     lint = lint_modules(root / SRC)
     if lint:
         problems.extend(f"{SRC}/{p}" for p in lint)
         return b""
     try:
-        return bundle_js(root / SRC).encode("utf-8")
+        return bundle_js(root / SRC, minify=minify).encode("utf-8")
     except ValueError as exc:
         problems.extend(f"{SRC}/{line}" for line in str(exc).splitlines())
         return b""
@@ -143,12 +145,13 @@ def _predict_problems(check_items: list[dict], stage) -> list[str]:
     return problems
 
 
-def build_site(root: Path, out: Path, *, strict: bool = False) -> dict:
+def build_site(root: Path, out: Path, *, strict: bool = False, minify: bool = True) -> dict:
     """Build the course from `root` into `out`; returns {"files": {relpath: size in bytes}, "lessons": [ids]}.
 
     Raises BuildError with every problem found across all lessons, the modules and the styles; nothing is
     written then. Budgets are checked on the written files, so an over-budget build leaves its files in
-    `out` and raises BuildError naming them. With strict, a lesson with draft: true is a problem.
+    `out` and raises BuildError naming them. With strict, a lesson with draft: true is a problem. With minify
+    (the default), app.js and styles.css lose their comments and whitespace; budgets are measured on them.
     """
     root, out = Path(root).resolve(), Path(out)
 
@@ -193,8 +196,8 @@ def build_site(root: Path, out: Path, *, strict: bool = False) -> dict:
         problems.extend(f"{where}: {p}" for p in _predict_problems(lesson.check_items, stage))
         built.append((lesson, stage, blocks))
 
-    script = _script(root, problems)
-    styles = _styles(root, problems)
+    script = _script(root, problems, minify)
+    styles = _styles(root, problems, minify)
     if problems:
         raise BuildError(problems)
 
