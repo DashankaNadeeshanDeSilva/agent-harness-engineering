@@ -14,7 +14,11 @@ import { h } from '../core/dom.js';
 import { fmtInt, fmtMetric } from '../core/format.js';
 import {
   CODE, KIND_NAME, indexRun, boardState, blockText, bundleOf, activeStations, plateMetrics, lampText,
+  RACK_MAX, rackView, rackMoreText, slotScale, sliceHeights, stackHeight, tickMarks, metricDelta,
 } from './board.layout.js';
+
+// Below this width the board is flattened and the rack shows fewer strips (board.css agrees).
+const NARROW = '(max-width: 620px)';
 
 // The same curve as --ease in tokens.css: Web Animations take a timing function, not var().
 const EASE = 'cubic-bezier(0.16, 1, 0.3, 1)';
@@ -56,10 +60,10 @@ function face(tag, b, attrs) {
 export function slotText(st) {
   const r = st.reading;
   if (r) {
-    return { slot: 'reading', label: `reading ${fmtInt(r.tokens)}`, sub: `${plural(r.slices.length, 'strip')} copied`,
+    return { slot: 'reading', label: `reading ${fmtInt(r.tokens)} est.`, sub: `${plural(r.slices.length, 'strip')} copied`,
       note: r.exact ? null : 'slices not to scale' };
   }
-  const sub = st.lastRead !== null ? `last read ${fmtInt(st.lastRead)}` : 'nothing sent yet';
+  const sub = st.lastRead !== null ? `last read ${fmtInt(st.lastRead)} est.` : 'nothing sent yet';
   return { slot: 'empty', label: 'empty', sub, note: null };
 }
 
@@ -100,7 +104,9 @@ export function createBoard(el, run) {
   const pad = h('section', { class: 'bd-station bd-pad', 'data-station': 'you', 'aria-label': 'You' },
     plate('You', 'asks, reads the answer'), padSurface);
 
-  const rack = h('ol', { class: 'bd-rack', 'aria-label': 'Context window, kept by the harness: one strip per block' });
+  // The rack takes focus when the strip that held it leaves, so focus never falls to the page.
+  const more = h('li', { class: 'bd-more', 'data-rack-more': '', hidden: true });
+  const rack = h('ol', { class: 'bd-rack', tabindex: '-1', 'aria-label': 'Context window, kept by the harness: one strip per block' }, more);
   const foot = h('div', { class: 'bd-rack-foot' });
   const rackCol = h('section', { class: 'bd-station bd-rack-col', 'data-station': 'window', 'aria-label': 'Context window' },
     plate('Context window', 'kept by the harness', ...metricsFor('window', id => (id === 'window_tokens' ? 'tokens est.' : defLabel(id)))),
@@ -194,14 +200,24 @@ export function createBoard(el, run) {
     s.fields.replaceChildren(...rows.map(([k, v]) => h('div', null, h('dt', null, k), h('dd', null, v))));
   }
 
-  function syncRack(blocks) {
+  // The rack shows the newest strips up to its cap; a row above them counts the rest.
+  const narrow = typeof matchMedia === 'function' ? matchMedia(NARROW) : null;
+
+  function syncRack(all) {
+    const view = rackView(all, narrow && narrow.matches ? RACK_MAX.narrow : RACK_MAX.wide);
+    const blocks = view.shown;
+    more.textContent = rackMoreText(view.hidden);
+    more.hidden = !view.hidden;
     const keep = new Set(blocks.map(b => b.id));
+    let lost = false;
     for (const [id, s] of strips) {
       if (keep.has(id)) continue;
+      if (typeof document !== 'undefined' && s.li.contains(document.activeElement)) lost = true;
       s.li.remove();
       strips.delete(id);
       if (flipped === id) flipped = null;
     }
+    if (lost) rack.focus({ preventScroll: true });
     blocks.forEach((b, i) => {
       let s = strips.get(b.id);
       if (!s) {
@@ -210,29 +226,28 @@ export function createBoard(el, run) {
       }
       fillFields(s, b);
       s.li.toggleAttribute('data-new', b.isNew);
-      if (rack.children[i] !== s.li) rack.insertBefore(s.li, rack.children[i] || null);
+      // The first child is the row of hidden strips.
+      if (rack.children[i + 1] !== s.li) rack.insertBefore(s.li, rack.children[i + 1] || null);
     });
-    // Focus inside a strip that left stays nowhere; a turned-over strip that remains stays over.
+    // Focus in a strip that left went to the rack above; a turned-over strip that remains stays over.
     setFlip(flipped, null);
   }
 
   // ---- slot: the copied bundle, scaled to the run's largest window ----
-  function scale() {
-    return Math.max(60, well.clientHeight - 14) / (ix.max * 1.08);
-  }
+  const scale = () => slotScale(well.clientHeight, ix.max);
 
   function slicesInto(target, blocks, k) {
-    target.replaceChildren(...blocks.map(b => h('span', {
-      class: 'bd-slice', 'data-kind': b.kind, 'data-slice': b.id,
-      style: `height:${Math.max(2, b.tokens * k).toFixed(1)}px`,
+    const hs = sliceHeights(blocks, k);
+    target.replaceChildren(...blocks.map((b, i) => h('span', {
+      class: 'bd-slice', 'data-kind': b.kind, 'data-slice': b.id, style: `height:${hs[i]}px`,
     })));
   }
 
   function renderSlot(st) {
     const k = scale();
     slicesInto(bundle, st.reading ? st.reading.slices : [], k);
-    ticks.replaceChildren(...st.ticks.map(n => h('span', { class: 'bd-tick', style: `bottom:${(7 + n * k).toFixed(1)}px` },
-      h('span', { class: 'bd-tick-l' }, fmtInt(n)))));
+    ticks.replaceChildren(...tickMarks(st.blocks, st.ticks, k).map(m => h('span', { class: 'bd-tick', style: `bottom:${m.bottom}px` },
+      h('span', { class: 'bd-tick-l' }, m.label))));
   }
 
   // The bundle's heights follow the well, which changes with the layout, not the step.
@@ -241,6 +256,14 @@ export function createBoard(el, run) {
     sizer = new ResizeObserver(() => { if (state) renderSlot(state); });
     sizer.observe(well);
   }
+
+  // Crossing the narrow width changes the cap: the current step is set again, with no motion.
+  const onNarrow = () => {
+    if (!state) return;
+    cancelAll();
+    setState(state);
+  };
+  if (narrow) narrow.addEventListener('change', onNarrow);
 
   // ---- final state ----
   function setMetrics(snap, animate) {
@@ -252,8 +275,7 @@ export function createBoard(el, run) {
       m.value.textContent = text;
       const changed = snap.changedMetrics.includes(id);
       m.node.toggleAttribute('data-changed', changed);
-      const d = typeof val === 'number' ? val - (before[id] || 0) : 0;
-      m.delta.textContent = changed && m.format === 'int' ? `${d >= 0 ? '+' : ''}${fmtInt(d)}` : '';
+      m.delta.textContent = metricDelta(val, before[id], m.format, changed);
       if (!animate || !old || old === text) continue;
       // The old value, struck through, fades in one beat; it is never a hook.
       const was = h('span', { class: 'bd-was', 'aria-hidden': 'true' }, old);
@@ -395,7 +417,7 @@ export function createBoard(el, run) {
           g.style.cssText = `left:0;top:${p.y - r0.y}px;width:${p.w}px;height:${p.h}px;opacity:1`;
           group.append(g);
         }
-        const th = Math.max(6, req.tokens * k);
+        const th = Math.max(6, stackHeight(bundleOf(st.blocks, req.tokens).slices, k));
         const dx = bp.x - r0.x;
         const dy = bp.y + bp.h - th - r0.y;
         const sc = `scale(${(bp.w / r0.w).toFixed(3)},${(th / gh).toFixed(3)})`;
@@ -478,6 +500,7 @@ export function createBoard(el, run) {
     destroy() {
       cancelAll();
       if (sizer) sizer.disconnect();
+      if (narrow) narrow.removeEventListener('change', onNarrow);
       view.remove();
       strips.clear();
     },
