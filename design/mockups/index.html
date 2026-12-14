@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent harness course: three design directions</title>
+<meta name="claude:search" content="A viewer for three design mock-ups of an animated course on AI agent harnesses. Pick a direction (an isometric machine room, a control board of printed strips, or an exploded technical drawing) and step through the same lesson in each. Each mock-up is a working page with a home view and a lesson stage you can play, step and scrub.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef0f2,#121417);--ink:light-dark(#16191d,#e8ebee);--muted:light-dark(#545c66,#a3abb5);--rule:light-dark(#c9ced4,#2c3138);--panel:light-dark(#ffffff,#1b1e23);--on:light-dark(#16191d,#e8ebee);--on-ink:light-dark(#ffffff,#121417);--mark:light-dark(#ffe27a,#6b5a12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 "Instrument Sans",Arial,sans-serif;display:flex;flex-direction:column;overflow-x:clip}
+header{padding:20px clamp(16px,3vw,32px) 14px;border-bottom:1px solid var(--rule);display:grid;gap:12px;grid-template-columns:minmax(0,1fr) auto;align-items:end}
+h1{font:600 clamp(30px,3.6vw,44px)/1.05 "Barlow Condensed","Arial Narrow",sans-serif;margin:0;text-wrap:balance}
+.lead{margin:6px 0 0;color:var(--muted);max-width:68ch;font-variation-settings:"wdth" 87.5}
+.controls{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
+.seg{display:flex;border:1px solid var(--on);border-radius:6px;overflow:hidden}
+.seg button{appearance:none;border:0;background:transparent;color:var(--ink);font:600 15px/1 "Instrument Sans",sans-serif;font-variation-settings:"wdth" 87.5;padding:0 16px;min-height:44px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--on)}
+.seg button[aria-pressed=true]{background:var(--on);color:var(--on-ink)}
+.seg button:focus-visible{outline:3px solid var(--mark);outline-offset:-3px}
+.about{padding:10px clamp(16px,3vw,32px);display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;border-bottom:1px solid var(--rule);background:var(--panel)}
+.about b{font:600 20px/1.2 "Barlow Condensed",sans-serif}
+.about span{color:var(--muted);font-variation-settings:"wdth" 87.5}
+.about em{font-style:normal;background:var(--mark);color:var(--ink);padding:0 6px;border-radius:3px;font-weight:600;font-variation-settings:"wdth" 87.5}
+main{flex:1;display:flex;min-height:640px}
+iframe{flex:1;width:100%;border:0;background:var(--bg)}
+footer{padding:8px clamp(16px,3vw,32px);color:var(--muted);font-size:13px;border-top:1px solid var(--rule);font-variation-settings:"wdth" 87.5}
+@media(max-width:760px){header{grid-template-columns:minmax(0,1fr)}.controls{justify-content:flex-start}.seg button{padding:0 11px}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Three ways the course could look</h1>
+    <p class="lead">Each mock-up steps through lesson 02.2 from the lesson's real run data. Pick a direction, then step, play or scrub the stage.</p>
+  </div>
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Direction" id="dirs"></div>
+    <div class="seg" role="group" aria-label="Page" id="views">
+      <button type="button" data-view="lesson" aria-pressed="true">Lesson</button>
+      <button type="button" data-view="index" aria-pressed="false">Home</button>
+    </div>
+  </div>
+</header>
+<div class="about" id="about" aria-live="polite"></div>
+<main><iframe id="view" title="Mock-up"></iframe></main>
+<footer>Mock-ups, not the course. Home-page progress is sample data. Every card, strip and plate on the stages comes from the lesson's compiled run; token counts are estimates at four characters per token.</footer>
+<script>
+{
+  const DIRS = [
+    { id: 'machine-room', name: 'Machine Room', rec: true,
+      text: 'An isometric room: the model is a booth that goes dark after every reply, and the window rides to it as a growing stack.' },
+    { id: 'strip-board', name: 'Strip Board',
+      text: 'A control board at an angle: every message is a printed, labelled strip; the model reads a copied bundle, then wipes.' },
+    { id: 'exploded-drawing', name: 'Exploded Drawing',
+      text: 'The window as an assembly of plates that explodes and collapses, with callouts, a parts list and the model drawn in section.' }
+  ];
+  const dirs = document.getElementById('dirs');
+  const views = document.getElementById('views');
+  const about = document.getElementById('about');
+  const frame = document.getElementById('view');
+  let view = 'lesson';
+
+  dirs.innerHTML = DIRS.map(d => `<button type="button" data-dir="${d.id}" aria-pressed="false">${d.name}</button>`).join('');
+
+  const current = () => DIRS.find(d => '#' + d.id === location.hash) || DIRS[0];
+  const theme = () => document.documentElement.getAttribute('data-theme');
+
+  function render() {
+    const d = current();
+    for (const b of dirs.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.dir === d.id));
+    for (const b of views.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.view === view));
+    about.innerHTML = `<b>${d.name}</b>${d.rec ? ' <em>Recommended</em>' : ''}<span>${d.text}</span>`;
+    const t = theme();
+    const src = `${d.id}/${view}.html${t === 'dark' || t === 'light' ? '?theme=' + t : ''}`;
+    if (frame.getAttribute('src') !== src) frame.setAttribute('src', src);
+  }
+
+  dirs.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (location.hash !== '#' + b.dataset.dir) location.hash = b.dataset.dir; else render();
+  });
+  views.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    view = b.dataset.view; render();
+  });
+  addEventListener('hashchange', render);
+  new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  render();
+}
+</script>
+</body>
+</html>
