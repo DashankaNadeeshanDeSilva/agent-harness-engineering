@@ -15,7 +15,7 @@ from jsonschema.exceptions import best_match
 from .regions import build_code_block, extract_region, resolve_stage_code
 
 # Exactly the keys of RENDERERS in course/src/lesson/stage.js: the build accepts only what the runtime can draw.
-RENDERERS = ("sequence", "window")
+RENDERERS = ("board",)
 # A trace's run.start origin, or "authored" when any step of the stage or of a variant gives inline events.
 ORIGINS = ("hand-written", "recorded", "live", "authored")
 ROLES = ("problem", "technique", "solution", "trade-off", "insight")

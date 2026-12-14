@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { RENDERERS, ORIGIN_NOTES, KEYS_MIN_VISIBLE, stepFromKey, keyCommand, keysLive, shouldAnimate, createStage } from './stage.js';
 import { compileRun } from '../core/run.js';
-import { createSequence } from '../renderers/sequence.js';
+import { createBoard } from '../renderers/board.js';
 
 test('stepFromKey', () => {
   assert.deepEqual(['1', '9', '0', 'a'].map(k => stepFromKey(k, 9)), [0, 8, null, null]);
@@ -13,8 +13,9 @@ test('stepFromKey takes one digit only', () => {
   assert.deepEqual(['12', '', ' ', '5'].map(k => stepFromKey(k, 9)), [null, null, null, 4]);
 });
 
-test('the registry holds the sequence renderer', () => {
-  assert.equal(RENDERERS.sequence, createSequence);
+test('the registry holds only the board', () => {
+  assert.deepEqual(Object.keys(RENDERERS), ['board']);
+  assert.equal(RENDERERS.board, createBoard);
 });
 
 const BUTTON = { tagName: 'BUTTON' };
@@ -326,14 +327,72 @@ test('a renderer the runtime lacks shows a visible message; the ones it has stil
   }
 });
 
-test('the sequence view mounts beside the message for graph', () => {
+test('the board view mounts beside the message for graph', () => {
+  const registry = { board: () => ({ apply() {}, destroy() {} }) };
   withFakeDocument(() => {
     const host = new FakeElement('div');
-    const stage = createStage(host, { run: runWith(['sequence', 'graph']), store: STORE, slug: 'x', route: false });
+    const stage = createStage(host, { run: runWith(['board', 'graph']), store: STORE, slug: 'x', route: false, registry });
     const views = findAll(host, (n) => n.getAttribute('data-view-of') !== null);
-    assert.deepEqual(views.map((n) => n.getAttribute('data-view-of')), ['sequence']);
+    assert.deepEqual(views.map((n) => n.getAttribute('data-view-of')), ['board']);
     assert.equal(errorsIn(host).length, 1);
     assert.match(textOf(errorsIn(host)[0]), /'graph'/);
+    stage.destroy();
+  });
+});
+
+// A renderer that records what the stage gives it, for tests of the stage alone.
+function stubRenderer() {
+  const calls = [];
+  let destroyed = 0;
+  const make = (el, run) => {
+    calls.push({ type: 'create', el, run });
+    return { apply(prev, snap, opts) { calls.push({ type: 'apply', prev, snap, opts }); }, destroy() { destroyed++; } };
+  };
+  return { make, calls, destroyed: () => destroyed };
+}
+
+test('createStage mounts what the registry gives it', () => {
+  const stub = stubRenderer();
+  withFakeDocument(() => {
+    const host = new FakeElement('div');
+    const run = runWith(['board']);
+    const stage = createStage(host, { run, store: STORE, slug: 'x', route: false, registry: { board: stub.make } });
+    const [create, first] = stub.calls;
+    assert.equal(create.type, 'create');
+    assert.equal(create.run, run);
+    assert.equal(create.el.getAttribute('data-view-of'), 'board');
+    assert.equal(first.type, 'apply');
+    assert.equal(first.prev, null);
+    assert.equal(first.snap, run.steps[0]);
+    assert.equal(first.opts.animate, false);
+    stage.destroy();
+    assert.equal(stub.destroyed(), 1);
+  });
+});
+
+test('a registry given to createStage replaces the runtime one: a name only RENDERERS has is a message', () => {
+  const stub = stubRenderer();
+  withFakeDocument(() => {
+    const host = new FakeElement('div');
+    const stage = createStage(host, { run: runWith(['board']), store: STORE, slug: 'x', route: false, registry: { other: stub.make } });
+    assert.equal(stub.calls.length, 0);
+    assert.match(textOf(errorsIn(host)[0]), /'board'/);
+    stage.destroy();
+  });
+});
+
+test('the run getter gives the Run on screen, and follows setRun', () => {
+  const stub = stubRenderer();
+  withFakeDocument(() => {
+    const host = new FakeElement('div');
+    const a = runWith(['board']);
+    const b = runWith(['board']);
+    const stage = createStage(host, { run: a, store: STORE, slug: 'x', route: false, registry: { board: stub.make } });
+    assert.equal(stage.run, a);
+    stage.goto(2);
+    stage.setRun(b);
+    assert.equal(stage.run, b);
+    assert.equal(stub.calls.filter((c) => c.type === 'apply').at(-1).snap, b.steps[1]);
     stage.destroy();
   });
 });

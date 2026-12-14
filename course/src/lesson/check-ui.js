@@ -5,14 +5,15 @@
 // store.markCheck. When every item is right for the first time the lesson is passed:
 // store.markPassed, then onPassed. "Lesson done" shows only while every current item is
 // done; a lesson passed before a check was added shows a note instead, keeps its passed
-// record, and calls onPassed (not markPassed) once its new item is answered. A predict item shows a small stage of its own, with no
-// controls and no route, frozen on the step before the one asked about; a right answer
-// plays that step. Every result is told in words and a drawn mark, never by colour alone.
+// record, and calls onPassed (not markPassed) once its new item is answered. A predict item shows
+// the context window as a flat rack, frozen after the step before the one asked about; a right
+// answer adds a second rack at that step. Every result is told in words and a drawn mark, never
+// by colour alone.
 
 import { h, svg, clear } from '../core/dom.js';
 import { fmtInt } from '../core/format.js';
 import { compileRun } from '../core/run.js';
-import { createStage } from './stage.js';
+import { createFlatRack } from '../panels/rack.js';
 import { grade, explain, predictSteps, passesNow, lessonStatus } from './checks.js';
 
 let ids = 0;
@@ -29,8 +30,18 @@ function mark(kind) {
 
 const TAGS = { 'chosen-right': 'Right', 'chosen-wrong': 'Not right', missed: 'Missed' };
 
-function revealText(steps) {
-  return `The run at step ${fmtInt(steps.reveal)}, the step you predicted.`;
+function rackAt(run, n, title) {
+  return createFlatRack(run.steps[n - 1], { title, job: 'The context window, kept by the harness' });
+}
+
+function frozenRack(run, steps) {
+  const n = steps.freezeAt;
+  return rackAt(run, n, `The run, stopped after step ${fmtInt(n)}: ${run.steps[n - 1].name}`);
+}
+
+function revealRack(run, steps) {
+  const n = steps.reveal;
+  return rackAt(run, n, `Step ${fmtInt(n)}, the step you predicted: ${run.steps[n - 1].name}`);
 }
 
 function doneSet(store, lessonId) {
@@ -40,7 +51,6 @@ function doneSet(store, lessonId) {
 export function createChecks(el, { items, stage: stageDef, store, lessonId, onPassed } = {}) {
   const list = Array.isArray(items) ? items : [];
   const uid = `chk${++ids}`;
-  const cleanups = [];
 
   const tally = h('p', { class: 'chk-tally', 'data-check-tally': '' });
   const doneNote = h('p', { class: 'chk-passed', 'data-lesson-done': '', hidden: true },
@@ -89,21 +99,15 @@ export function createChecks(el, { items, stage: stageDef, store, lessonId, onPa
     const multiple = item.multiple === true;
     const already = doneSet(store, lessonId).has(item.id);
 
-    // ---- the predict item's small stage ----
-    let mini = null;
+    // ---- the predict item's racks ----
+    let run = null;
     let steps = null;
-    let stageLabel = null;
     const stageHost = item.kind === 'predict' ? h('div', { class: 'chk-stage', 'data-check-stage': '' }) : null;
     if (stageHost && stageDef && Array.isArray(stageDef.steps) && stageDef.steps.length) {
-      const run = compileRun(stageDef);
+      run = compileRun(stageDef);
       steps = predictSteps(run, item);   // the build has checked `before`
-      stageLabel = h('p', { class: 'chk-stage-l' },
-        already ? revealText(steps) : `The run so far, stopped after step ${fmtInt(steps.freezeAt)}.`);
-      stageHost.append(stageLabel);
-      mini = createStage(stageHost, {
-        run, store, initialStep: already ? steps.reveal : steps.freezeAt, controls: false, route: false,
-      });
-      cleanups.push(() => mini.destroy());
+      stageHost.append(frozenRack(run, steps));
+      if (already) stageHost.append(revealRack(run, steps));
     }
 
     // ---- prompt and options ----
@@ -180,15 +184,12 @@ export function createChecks(el, { items, stage: stageDef, store, lessonId, onPa
         showFeedback(explain(item, picked));
         return;
       }
-      const reveal = mini && steps ? `The stage above now plays step ${fmtInt(steps.reveal)}.` : null;
+      const reveal = run && steps ? `The window at step ${fmtInt(steps.reveal)} is shown above.` : null;
       showFeedback(explain(item, picked), reveal);
       settle();
       const was = currentStatus();
       if (store) store.markCheck(lessonId, item.id);
-      if (mini && steps) {
-        stageLabel.textContent = revealText(steps);
-        mini.goto(steps.reveal, { animate: true });
-      }
+      if (run && steps) stageHost.append(revealRack(run, steps));
       passIfDone(was);
     }
     form.addEventListener('submit', onSubmit);
@@ -214,7 +215,6 @@ export function createChecks(el, { items, stage: stageDef, store, lessonId, onPa
   }
 
   function destroy() {
-    while (cleanups.length) cleanups.pop()();
     root.remove();
   }
 

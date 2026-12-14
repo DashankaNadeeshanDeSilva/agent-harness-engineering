@@ -157,7 +157,8 @@ def build_site(root: Path, out: Path, *, strict: bool = False, minify: bool = Tr
     Raises BuildError with every problem found across all lessons, the modules and the styles; nothing is
     written then. Budgets are checked on the written files, so an over-budget build leaves its files in
     `out` and raises BuildError naming them. With strict, a lesson with draft: true is a problem. With minify
-    (the default), app.js and styles.css lose their comments and whitespace; budgets are measured on them.
+    (the default), app.js and styles.css lose their comments and whitespace; budgets are measured on them, and
+    only on them: an unminified build is never checked against the budgets.
     """
     root, out = Path(root).resolve(), Path(out)
 
@@ -217,7 +218,7 @@ def build_site(root: Path, out: Path, *, strict: bool = False, minify: bool = Tr
         files[_bundle_name(lesson.id)] = _json(_lesson_bundle(lesson, stage, blocks, frameworks))
 
     _write(out, files)
-    over = check_budgets(out)
+    over = check_budgets(out) if minify else []     # budgets are measured on the minified build
     if over:
         raise BuildError(over)
     return {"files": {name: len(content) for name, content in files.items()},

@@ -15,13 +15,13 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
 | 5 Stage-key rule | merged | ctx_fe600d15aef5 / s05-stage-keys | edabdda, 4179f54 | tests red→green; make test 98/234/253; worker real-key browser check on 8805: Space off screen scrolls (4749→6381, step 1), on screen steps/plays without scrolling, own-keys scrollers keep arrows, Space on Next presses once | review round 1 FINDINGS (1 should-fix), round 2 from the diff; coordinator DevTools check PASS (see log) |
 | 6 Tokens and typography | merged | ctx_48367d84ebae / s06-tokens | 31fda06 | tests red→green (16 JS + fonts + glyph); make test 98/236/258; worker browser check on 8806: light/dark follow the system, all six font faces load, no glyphs, no overflow; reviewer computed contrast of every token pair in both schemes | review CLEAN of blockers; 2 should-fix deferred by coordinator to Tasks 8 and 14 (files they replace) |
 | 7 Board layout and flat rack | merged | ctx_9b7ff1455b36 / s07-board-layout | 2e32922, 5a03c26 | tests red→green, 6 mutations caught; reviewer computed every step of both 02.2 runs: rack = window blocks, bundles sum to tokens_in, plates = metrics | review round 1 FINDINGS (2 should-fix), round 2 checked by coordinator from the diff |
-| 8 Board renderer, switch to it | in review | ctx_19f689ab7bb9 / s08-board | | | |
+| 8 Board renderer, switch to it | merged | ctx_19f689ab7bb9 / s08-board | 616e7d9 | tests red→green; strict build ok; coordinator DevTools (port 8908): snapshot equality after rapid input, 0 animations under reduced motion, light/dark 1280/400; reviewer traced state-first in apply() | review round 1: 1 should-fix (predict flat racks unstyled) covered by Task 9's flat-rack styles, checked at Task 9 rebase |
 | 9 Controls, caption, Compare runs | in review | ctx_d00678e97242 / s09-stage-controls | | | |
 | 10 Ledger and strip-back inspector | in review | ctx_f3dddcce9b35 / s10-ledger | | | |
 | 11 The board at 400 px | waiting | | | | |
 | 12 Lesson page | waiting | | | | |
 | 13 Checks in the strip language | waiting | | | | |
-| 14 Home, header and drawer | fixing | ctx_da77f4a54aed / s14-home | | | |
+| 14 Home, header and drawer | merged | ctx_da77f4a54aed / s14-home | 3339df9, 6068361 | tests red→green; coordinator DevTools: 1280 dark Continue to -s4, 02.2 current, bay 02 current; 400 light after fold: page 6,014 px (was ~20,300), only bay 02 open, fold buttons aria-expanded, state said once, no overflow | review round 1 FINDINGS (home.css) + coordinator's 400 px finding; round 2 by coordinator DevTools + diff |
 | 15 Rewrite 02.2 shorter | waiting | | | | |
 | 16 Fact-check 02.2 | waiting | | | | |
 | 17 Finish: docs, checks, review, stop | waiting | | | | |
@@ -143,6 +143,13 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
 - 2026-12-14: Answered Task 14: folding the map alone gives 0.71 of the 400 px page (the list is
   ~11,400 px of 20,278); chose option B: below 620 px the plain list also folds by module (button
   with aria-expanded and counts, current or Start module open, tier filter still applies).
+- 2026-12-14: Task 14 merged after the coordinator's round-2 check. Task 8 merged; shell 180,654
+  of 200,000 B on strip-board (Tasks 9 and 10 still to come: watch the budget). Task 8 nits, for
+  Task 11 (which edits board.js): the slot's "reading N", "last read N" and tick labels lack
+  "est."; slot scale, tick positions and "+N" are computed in board.js without tests (ticks a
+  few px off the slices); focus falls to body when a focused strip leaves the rack on step back.
+  Other nits: a flipped strip resets on a run switch; if `play()` throws, caption and ledger are
+  not updated; verify-in-browser still lists removed hooks (Task 17).
 
 # Build status: first lesson
 

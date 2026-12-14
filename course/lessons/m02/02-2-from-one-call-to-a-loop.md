@@ -100,7 +100,7 @@ v1. Simon Willison defines an agent as "something that runs tools in a loop to a
 ## Watch it run
 
 ```stage
-renderers: [sequence, window]
+renderers: [board]
 metrics: [model_calls, tool_calls, window_tokens]
 trace: harness/traces/v01_slugify.jsonl
 steps:

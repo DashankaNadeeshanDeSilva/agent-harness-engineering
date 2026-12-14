@@ -17,7 +17,7 @@ def step(id, **fields):
 
 
 def block(**fields):
-    return {"renderers": ["sequence", "window"], "metrics": ["model_calls", "tool_calls", "window_tokens"],
+    return {"renderers": ["board"], "metrics": ["model_calls", "tool_calls", "window_tokens"],
             **fields}
 
 
@@ -54,7 +54,7 @@ def test_take_consumes_the_trace_in_order():
 def test_compiled_stage_has_every_contract_field_with_defaults():
     st = compile_stage(block(trace=SLUGIFY, steps=takes(*NINE)), root=ROOT)
     assert list(st) == ["renderers", "origin", "metrics", "steps", "variants"]
-    assert st["renderers"] == ["sequence", "window"] and st["variants"] == []
+    assert st["renderers"] == ["board"] and st["variants"] == []
     first = st["steps"][0]
     assert list(first) == ["id", "name", "role", "caption", "events", "labels", "values", "changed", "code"]
     assert (first["labels"], first["values"], first["changed"], first["code"]) == ({}, {}, None, {})
@@ -123,11 +123,11 @@ def test_step_count_and_draft():
 
 
 def test_unknown_renderer():
-    rejects(block(renderers=["sequence", "chart3d"], trace=SLUGIFY, steps=takes(*NINE)), "unknown renderer 'chart3d'")
+    rejects(block(renderers=["board", "chart3d"], trace=SLUGIFY, steps=takes(*NINE)), "unknown renderer 'chart3d'")
 
 
 def test_at_most_two_renderers():
-    rejects(block(renderers=["sequence", "window", "window"], trace=SLUGIFY, steps=takes(*NINE)), "at most two renderers")
+    rejects(block(renderers=["board", "board", "board"], trace=SLUGIFY, steps=takes(*NINE)), "at most two renderers")
 
 
 def test_unknown_metric():
@@ -257,6 +257,10 @@ def test_step_id_must_match_the_pattern():
 
 # Strip Board plan Task 1: renderers the runtime lacks, the authored origin, compaction ids.
 
+def test_the_build_accepts_only_the_board():
+    assert RENDERERS == ("board",)
+
+
 def test_build_renderers_match_the_runtime_registry():
     js = (ROOT / "course/src/lesson/stage.js").read_text(encoding="utf-8")
     keys = re.search(r"export const RENDERERS = \{([^}]*)\}", js).group(1)
@@ -266,7 +270,7 @@ def test_build_renderers_match_the_runtime_registry():
 def test_a_renderer_the_runtime_lacks_is_refused():
     for name in ("graph", "code"):
         rejects(block(renderers=[name], trace=SLUGIFY, steps=takes(*NINE)),
-                f"unknown renderer '{name}': the course runtime has sequence, window")
+                f"unknown renderer '{name}': the course runtime has board")
 
 
 def test_origins_include_authored():

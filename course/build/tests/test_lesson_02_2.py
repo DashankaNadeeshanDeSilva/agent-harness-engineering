@@ -28,7 +28,13 @@ def test_lesson_02_2_front_matter_and_roles():
     st = compile_stage(lesson.stage_block, root=ROOT, draft=lesson.draft)
     assert [s["role"] for s in st["steps"]] == ["problem", "technique", "technique", "technique", "insight",
                                                 "technique", "trade-off", "solution", "insight"]
-    assert st["renderers"] == ["sequence", "window"] and st["origin"] == "hand-written"
+    assert st["origin"] == "hand-written"
+
+
+def test_lesson_02_2_uses_the_board():
+    lesson = parse_lesson(LESSON, syllabus, frameworks)
+    st = compile_stage(lesson.stage_block, root=ROOT, draft=lesson.draft)
+    assert st["renderers"] == ["board"] and st["origin"] == "hand-written"
 
 
 def test_lesson_02_2_variant_has_a_run_tool_step_and_a_full_step_count():
