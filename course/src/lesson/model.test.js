@@ -86,21 +86,13 @@ test('codeTokens reads every line of the real bundle back to its plain text', ()
   assert.ok(loop.some((l) => l.includes('provider.complete(')));
 });
 
-test('lineRanges writes a set of lines as ranges', () => {
-  assert.equal(lineRanges(new Set([2, 3, 4, 7, 9, 10])), '2–4, 7, 9–10');
+test('lineRanges writes a set of lines as ranges, in words', () => {
+  assert.equal(lineRanges(new Set([2, 3, 4, 7])), '2 to 4, 7');
+  assert.equal(lineRanges(new Set([2, 3, 4, 7, 9, 10])), '2 to 4, 7, 9 to 10');
   assert.equal(lineRanges(new Set()), '');
 });
 
-// ---- code token colours (code.css): defined in all three theme blocks, readable on the code ground ----
-
-function themeBlock(css, re, from = 0) {
-  const m = re.exec(css.slice(from));
-  if (!m) return {};
-  const start = from + m.index + m[0].length;
-  const out = {};
-  for (const d of css.slice(start, css.indexOf('}', start)).matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)) out[d[1]] = d[2].trim();
-  return out;
-}
+// ---- code token colours (code.css): light-dark() of two hex colours, readable on the code ground ----
 
 function luminance(hex) {
   assert.match(hex, /^#[0-9a-f]{6}$/i, `six-digit hex: ${hex}`);
@@ -115,22 +107,21 @@ function contrast(a, b) {
 }
 
 const CODE_TOKENS = ['--code-bg', '--code-ink', '--code-kw', '--code-str', '--code-num', '--code-com', '--code-fn', '--code-bi', '--code-op', '--code-hot'];
+const LIGHT_DARK = /^light-dark\(\s*(#[0-9a-fA-F]{6})\s*,\s*(#[0-9a-fA-F]{6})\s*\)$/;
 
-test('code token colours are set in light, dark media and dark attribute blocks, with readable contrast', () => {
+test('code token colours are light-dark() in one :root block, with readable contrast in both schemes', () => {
   const css = readFileSync(new URL('../styles/code.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-  const media = css.search(/@media\s*\(prefers-color-scheme:\s*dark\)/);
-  assert.ok(media >= 0, 'dark media query');
-  const themes = {
-    light: themeBlock(css, /(?:^|\})\s*:root\s*\{/),
-    darkMedia: themeBlock(css, /:root:not\(\[data-theme="light"\]\)\s*\{/, media),
-    darkAttr: themeBlock(css, /:root\[data-theme="dark"\]\s*\{/),
-  };
+  assert.doesNotMatch(css, /prefers-color-scheme|data-theme/, 'the scheme comes from tokens.css');
+  const m = /(?:^|\})\s*:root\s*\{([^}]*)\}/.exec(css);
+  assert.ok(m, ':root block');
+  const decls = Object.fromEntries([...m[1].matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)].map((d) => [d[1], d[2].trim()]));
+  const themes = { light: {}, dark: {} };
   for (const name of CODE_TOKENS) {
-    assert.ok(themes.light[name], `light ${name}`);
-    assert.ok(themes.darkAttr[name], `dark ${name}`);
-    assert.equal(themes.darkMedia[name], themes.darkAttr[name], name);
+    const ld = LIGHT_DARK.exec(decls[name] || '');
+    assert.ok(ld, `${name} is light-dark(#hex, #hex)`);
+    [themes.light[name], themes.dark[name]] = [ld[1], ld[2]];
   }
-  for (const theme of ['light', 'darkAttr']) {
+  for (const theme of ['light', 'dark']) {
     const t = themes[theme];
     for (const name of CODE_TOKENS.filter((n) => n !== '--code-bg' && n !== '--code-hot')) {
       assert.ok(contrast(t[name], t['--code-bg']) >= 4.5, `${theme} ${name} on --code-bg`);

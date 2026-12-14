@@ -109,14 +109,14 @@ export function codeTokens(lines) {
   });
 }
 
-// A set of line numbers as ranges, "2–4, 7".
+// A set of line numbers as ranges in words, "2 to 4, 7".
 export function lineRanges(set) {
   const nums = [...set].sort((a, b) => a - b);
   const out = [];
   for (let i = 0; i < nums.length; i++) {
     const start = nums[i];
     while (i + 1 < nums.length && nums[i + 1] === nums[i] + 1) i++;
-    out.push(start === nums[i] ? String(start) : `${start}–${nums[i]}`);
+    out.push(start === nums[i] ? String(start) : `${start} to ${nums[i]}`);
   }
   return out.join(', ');
 }

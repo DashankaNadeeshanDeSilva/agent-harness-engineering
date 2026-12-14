@@ -58,9 +58,10 @@ export function createCodeView(el, block) {
         line.removeAttribute('data-hot');
       }
     });
-    const ranges = lineRanges(new Set([...set].filter((n) => n >= 1 && n <= lines.length)));
+    const shown = [...set].filter((n) => n >= 1 && n <= lines.length);
+    const ranges = lineRanges(new Set(shown));
     clear(hotText).append(...(ranges
-      ? [ranges.includes('–') || ranges.includes(',') ? 'This step runs lines ' : 'This step runs line ', h('b', null, ranges)]
+      ? [shown.length > 1 ? 'This step runs lines ' : 'This step runs line ', h('b', null, ranges)]
       : ['This step does not run this code.']));
     if (first) bringIntoView(first, last);
   }

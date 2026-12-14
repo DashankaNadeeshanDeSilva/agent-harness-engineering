@@ -35,7 +35,13 @@ SEARCH_DESCRIPTION = (
 )
 # The Google Fonts families the page loads: one display face, one text face, one monospace face, in the
 # css2 API's "Family Name:axis@values" form. They match --font-display, --font-text and --font-mono in tokens.css.
-GOOGLE_FONT_FAMILIES = ("Barlow Condensed:wght@500;600", "Instrument Sans:wght@400;600", "Red Hat Mono:wght@400;500")
+# Instrument Sans brings its width axis (wdth 75 to 100: 100 for prose, 87.5 for chrome, 80 in tight cells) and
+# its weight range upright, and one italic at full width and regular weight for emphasis in prose.
+GOOGLE_FONT_FAMILIES = (
+    "Barlow Condensed:wght@500;600",
+    "Instrument Sans:ital,wdth,wght@0,75..100,400..700;1,100,400",
+    "Red Hat Mono:wght@400;500",
+)
 FRAMEWORK_FIELDS = ("vendor", "name", "text", "as_of", "source")
 
 

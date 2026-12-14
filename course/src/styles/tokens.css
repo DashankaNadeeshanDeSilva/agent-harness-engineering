@@ -1,135 +1,115 @@
-/* The course's visual system: a bench instrument. A white working ground, a graphite
-   faceplate for the header, hairline rules instead of boxes, and colour kept for the six
-   things that travel through a harness. Light palette here; the two dark blocks below are
-   identical copies (one for the system setting, one for data-theme="dark").
-   Colours are six-digit hex so the token test can compute contrast. */
+/* The Strip Board's visual system. A pale green-grey workshop ground, a board of rails that
+   holds paper strips, a dark reading slot, and colour kept for the six things that travel
+   through a harness. One :root block: every colour is light-dark(<light>, <dark>), six-digit
+   hex so the token test can compute contrast in both schemes. The scheme follows the host:
+   the system setting by default, or data-theme when the artifact host sets it. */
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
 
-  --bg: #ffffff;
-  --surface: #f4f4f1;
-  --soft: #e8e8e3;
-  --rule: #cfcfc7;
-  --ink: #15171a;
-  --muted: #565a61;
-  --accent: #2b3fd4;
-  --accent-ink: #ffffff;
+  /* Surfaces */
+  --page: light-dark(#e9ede7, #121715);
+  --board: light-dark(#d5dbd4, #1c2220);
+  --rail: light-dark(#aab3a9, #323b36);
+  --rail-deep: light-dark(#8f998e, #262e2a);
+  --stock: light-dark(#f3f5f1, #29302c);
+  --stock-back: light-dark(#e7ebe4, #232a26);
+  --stock-edge: light-dark(#bcc4ba, #171c19);
+  --ink: light-dark(#1b211c, #e5e9e3);
+  --muted: light-dark(#4b564e, #a2aca5);
+  --line: light-dark(#c2c9c0, #2e3732);
+  --slot: light-dark(#141917, #0a0d0c);
+  --slot-ink: light-dark(#e5e9e3, #e5e9e3);
+  --slot-sub: light-dark(#a8b2ab, #a8b2ab);
+  --mark: light-dark(#f1d98a, #6b5a1e);
+  --lamp-on: light-dark(#1b211c, #f0e7c4);
+  --shadow: light-dark(rgba(27, 33, 28, 0.3), rgba(0, 0, 0, 0.55));
 
-  --face: #1d2024;
-  --face-ink: #f2f2ee;
-  --face-muted: #a9adb4;
-  --face-rule: #3a3f46;
-  --face-core: #8f9cff;
-  --face-depth: #b9bec6;
-  --face-spec: #8d939b;
+  /* The six kinds, each with an ink for text set on its band */
+  --k-user: light-dark(#2c5ba6, #7fa5e8);
+  --k-user-ink: light-dark(#ffffff, #10161a);
+  --k-model: light-dark(#6b4ba3, #b59de6);
+  --k-model-ink: light-dark(#ffffff, #15121c);
+  --k-toolcall: light-dark(#b87d12, #e3a945);
+  --k-toolcall-ink: light-dark(#1b211c, #17140c);
+  --k-toolresult: light-dark(#2d7a4e, #69bc8a);
+  --k-toolresult-ink: light-dark(#ffffff, #0f1a13);
+  --k-system: light-dark(#5c665f, #a2aca5);
+  --k-system-ink: light-dark(#ffffff, #151a17);
+  --k-error: light-dark(#b2332a, #ef7c70);
+  --k-error-ink: light-dark(#ffffff, #1c0f0d);
 
+  /* Tiers are told by a mark's shape; these only shade it */
+  --tier-core: light-dark(#1b211c, #e5e9e3);
+  --tier-depth: light-dark(#4b564e, #a2aca5);
+  --tier-specialist: light-dark(#6a756c, #7e8981);
 
-  --k-user: #0b6f96;
-  --k-model: #962b80;
-  --k-toolcall: #9c5600;
-  --k-toolresult: #2a7a2f;
-  --k-system: #5a6370;
-  --k-error: #c42419;
+  /* Step roles, set as text on the page */
+  --role-problem: light-dark(#a3381c, #f08c6c);
+  --role-technique: light-dark(#2c5ba6, #8faeef);
+  --role-solution: light-dark(#1f6e57, #5fc9a6);
+  --role-tradeoff: light-dark(#7d5a00, #e0bb52);
+  --role-insight: light-dark(#6a3fa8, #bb98f2);
 
-  --tier-core: #2b3fd4;
-  --tier-depth: #4d5560;
-  --tier-specialist: #7b8088;
-
-  --role-problem: #a3381c;
-  --role-technique: #2b3fd4;
-  --role-solution: #1f6e57;
-  --role-tradeoff: #7d5a00;
-  --role-insight: #6a3fa8;
-
+  /* Type: Barlow Condensed for titles and plates, Instrument Sans (with its width axis) for
+     prose and chrome, Red Hat Mono only for code, fields and token counts */
   --font-display: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
   --font-text: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
   --font-mono: "Red Hat Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --wdth-prose: 100;
+  --wdth-chrome: 87.5;
+  --wdth-tight: 80;
+
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
+/* The artifact host may deliver its theme as data-theme; these pass it on and set nothing else. */
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 
-    --bg: #111315;
-    --surface: #1a1d20;
-    --soft: #23272b;
-    --rule: #363b41;
-    --ink: #eeefeb;
-    --muted: #a4a9b0;
-    --accent: #8f9cff;
-    --accent-ink: #111315;
+/* A strip's kind sets its band colour (--k) and the ink for text on the band (--k-ink).
+   Only these rules set --k. */
+[data-kind="user"] { --k: var(--k-user); --k-ink: var(--k-user-ink); }
+[data-kind="model"] { --k: var(--k-model); --k-ink: var(--k-model-ink); }
+[data-kind="tool-call"] { --k: var(--k-toolcall); --k-ink: var(--k-toolcall-ink); }
+[data-kind="tool-result"] { --k: var(--k-toolresult); --k-ink: var(--k-toolresult-ink); }
+[data-kind="system"] { --k: var(--k-system); --k-ink: var(--k-system-ink); }
+[data-kind="error"] { --k: var(--k-error); --k-ink: var(--k-error-ink); }
+[data-kind="transport"] { --k: var(--ink); --k-ink: var(--page); }
 
-    --face: #08090a;
-    --face-ink: #eeefeb;
-    --face-muted: #9da2a9;
-    --face-rule: #2c3035;
-    --face-core: #8f9cff;
-    --face-depth: #b9bec6;
-    --face-spec: #8d939b;
-
-
-    --k-user: #4fbde3;
-    --k-model: #e27fcf;
-    --k-toolcall: #eda04a;
-    --k-toolresult: #74c96f;
-    --k-system: #9ba5b3;
-    --k-error: #ff6d5e;
-
-    --tier-core: #8f9cff;
-    --tier-depth: #b2b8c0;
-    --tier-specialist: #7f858d;
-
-    --role-problem: #f08c6c;
-    --role-technique: #8f9cff;
-    --role-solution: #5fc9a6;
-    --role-tradeoff: #e0bb52;
-    --role-insight: #bb98f2;
-
-    --font-display: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
-    --font-text: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
-    --font-mono: "Red Hat Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  }
+/* Base type and the browser's own surfaces, themed from the palette. */
+body {
+  font: 400 17.5px/29px var(--font-text);
+  font-variation-settings: 'wdth' var(--wdth-prose);
+  caret-color: var(--ink);
+  accent-color: var(--ink);
+}
+::selection { background: var(--mark); color: var(--ink); }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+kbd {
+  font: 500 12px/1 var(--font-mono);
+  font-variant-ligatures: no-contextual;
+  padding: 2px 5px 1px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 3px;
+  background: var(--stock);
+  color: var(--ink);
 }
 
-:root[data-theme="dark"] {
-  color-scheme: dark;
-
-  --bg: #111315;
-  --surface: #1a1d20;
-  --soft: #23272b;
-  --rule: #363b41;
-  --ink: #eeefeb;
-  --muted: #a4a9b0;
-  --accent: #8f9cff;
-  --accent-ink: #111315;
-
-  --face: #08090a;
-  --face-ink: #eeefeb;
-  --face-muted: #9da2a9;
-  --face-rule: #2c3035;
-  --face-core: #8f9cff;
-  --face-depth: #b9bec6;
-  --face-spec: #8d939b;
-
-
-  --k-user: #4fbde3;
-  --k-model: #e27fcf;
-  --k-toolcall: #eda04a;
-  --k-toolresult: #74c96f;
-  --k-system: #9ba5b3;
-  --k-error: #ff6d5e;
-
-  --tier-core: #8f9cff;
-  --tier-depth: #b2b8c0;
-  --tier-specialist: #7f858d;
-
-  --role-problem: #f08c6c;
-  --role-technique: #8f9cff;
-  --role-solution: #5fc9a6;
-  --role-tradeoff: #e0bb52;
-  --role-insight: #bb98f2;
-
-  --font-display: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
-  --font-text: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
-  --font-mono: "Red Hat Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+/* legacy aliases: removed in Task 17 */
+/* Old names still read by shell, stage, lesson and code styles, until Tasks 8 to 14 restyle them. */
+:root {
+  --bg: var(--page);
+  --surface: var(--stock);
+  --soft: var(--stock-back);
+  --rule: var(--line);
+  --accent: var(--ink);
+  --accent-ink: var(--page);
+  --face: var(--slot);
+  --face-ink: var(--slot-ink);
+  --face-muted: var(--slot-sub);
+  --face-rule: var(--rail-deep);
+  --face-core: var(--slot-ink);
+  --face-depth: var(--slot-sub);
+  --face-spec: var(--slot-sub);
 }

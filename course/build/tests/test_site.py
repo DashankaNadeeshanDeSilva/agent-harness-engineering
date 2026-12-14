@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from coursebuild.budgets import check_budgets
-from coursebuild.site import BuildError, build_site
+from coursebuild.site import BuildError, build_site, fonts_url
 from coursebuild.syllabus import load_syllabus
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -249,3 +249,19 @@ def test_command_strict_fails_with_one_line_per_problem(tmp_path):
     result = run_build("--root", str(root), "--out", str(tmp_path / "out"), "--strict")
     assert result.returncode == 1
     assert "course/lessons/m02/02-2-from-one-call-to-a-loop.md: lesson 02.2 is a draft" in result.stderr
+
+
+def test_fonts_url():
+    assert fonts_url() == (
+        "https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600"
+        "&family=Instrument+Sans:ital,wdth,wght@0,75..100,400..700;1,100,400"
+        "&family=Red+Hat+Mono:wght@400;500&display=swap"
+    )
+
+
+def test_no_arrow_or_approx_glyph_reaches_the_learner(tmp_path):
+    build_site(ROOT, tmp_path)
+    for path in [tmp_path / "app.js", tmp_path / "styles.css", *sorted((tmp_path / "data").rglob("*.json"))]:
+        text = path.read_text(encoding="utf-8")
+        for glyph in ("\u2192", "\u2248", "\\u2192", "\\u2248"):
+            assert glyph not in text, (path.name, glyph)

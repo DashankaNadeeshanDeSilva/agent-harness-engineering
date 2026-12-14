@@ -3,47 +3,19 @@
    quiet and apart from the six harness roles: keywords in ink-blue, strings in teal,
    numbers in rust, comments in grey italic. A marked line is told by its tint, a solid
    gutter mark and a bold line number, and the lines are also named in words above the code.
-   Colours are six-digit hex so the test can compute contrast; the two dark blocks are
-   identical copies, as in tokens.css. */
+   Each colour is light-dark() of two six-digit hex colours, so the test can compute
+   contrast in both schemes; the scheme itself is set in tokens.css. */
 :root {
-  --code-bg: #f4f4f1;
-  --code-hot: #e4e7fa;
-  --code-ink: #15171a;
-  --code-kw: #2532a8;
-  --code-str: #0b6559;
-  --code-num: #9a3412;
-  --code-com: #5a5f66;
-  --code-fn: #15171a;
-  --code-bi: #6a3a9c;
-  --code-op: #4c5058;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --code-bg: #1a1d20;
-    --code-hot: #262b44;
-    --code-ink: #eeefeb;
-    --code-kw: #a3adff;
-    --code-str: #6fd0bd;
-    --code-num: #f2a27e;
-    --code-com: #a0a6ad;
-    --code-fn: #eeefeb;
-    --code-bi: #c9aaf5;
-    --code-op: #b8bcc2;
-  }
-}
-
-:root[data-theme="dark"] {
-  --code-bg: #1a1d20;
-  --code-hot: #262b44;
-  --code-ink: #eeefeb;
-  --code-kw: #a3adff;
-  --code-str: #6fd0bd;
-  --code-num: #f2a27e;
-  --code-com: #a0a6ad;
-  --code-fn: #eeefeb;
-  --code-bi: #c9aaf5;
-  --code-op: #b8bcc2;
+  --code-bg: light-dark(#f3f5f1, #1c2220);
+  --code-hot: light-dark(#f4e9c2, #2f2c1c);
+  --code-ink: light-dark(#1b211c, #e5e9e3);
+  --code-kw: light-dark(#2532a8, #a3adff);
+  --code-str: light-dark(#0b6559, #6fd0bd);
+  --code-num: light-dark(#9a3412, #f2a27e);
+  --code-com: light-dark(#535d56, #a2aca5);
+  --code-fn: light-dark(#1b211c, #e5e9e3);
+  --code-bi: light-dark(#6a3a9c, #c9aaf5);
+  --code-op: light-dark(#4b564e, #b4bdb6);
 }
 
 .code { margin: 20px 0 0; min-width: 0; border-top: 2px solid var(--ink); }
