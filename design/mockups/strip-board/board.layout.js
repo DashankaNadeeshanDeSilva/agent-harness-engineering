@@ -3,6 +3,9 @@
 // delivered copy comes from snap.sequence.messages or snap.ledger; the closing strip comes
 // from the run's own run.end event. Nothing here invents an event or a number.
 
+import { eventActors } from './course-core/run.js';
+import { fmtInt } from './course-core/format.js';
+
 export const CODE = Object.freeze({
   user: 'USR', model: 'MDL', 'tool-call': 'CALL', 'tool-result': 'RSLT', system: 'SYS', error: 'ERR',
 });
@@ -121,4 +124,41 @@ export function boardState(ix, snap) {
 // Slot scale: px per token so the run's largest window fills `height`.
 export function slotScale(ix, height) {
   return height / (ix.max * 1.08);
+}
+
+// Which stations the step's events touch (eventActors). The window is the harness's own list,
+// so it is lit whenever the harness acts, and when nothing has actors at all.
+const STATION = { user: 'you', harness: 'window', model: 'model', tool: 'tool' };
+
+export function activeStations(snap) {
+  const on = new Set();
+  for (const e of snap.events) {
+    const a = eventActors(e);
+    if (a) { on.add(STATION[a.from]); on.add(STATION[a.to]); }
+  }
+  if (!on.size) on.add('window');
+  return on;
+}
+
+// The fields and text of one ledger row's message: what the turned-over view shows.
+export function eventDetail(ix, row) {
+  const hit = ix.events.get(row.eventId);
+  const e = hit ? hit.event : null;
+  let text = '';
+  if (e && e.type === 'model.request') {
+    const n = e.tools.length;
+    text = `${e.messages.length} messages and ${n} tool definition${n === 1 ? '' : 's'}, sent whole.`;
+  } else if (e && e.type === 'tool.call') text = `${e.name} ${JSON.stringify(e.args)}`;
+  else if (e && e.type === 'assistant.deliver') text = e.text;
+  else if (e) text = blockText(ix, { id: row.eventId, label: row.label });
+  const stepName = ix.run.steps[row.step - 1] ? ix.run.steps[row.step - 1].name : '';
+  return {
+    text,
+    fields: [
+      ['event', `${row.eventId} · ${e ? e.type : ''}`],
+      ['kind', row.kind === 'transport' ? 'window copy' : `${CODE[row.kind]} · ${KIND_NAME[row.kind]}`],
+      ['tokens', row.tokens === null ? 'none' : `${fmtInt(row.tokens)} est.`],
+      ['step', `${row.step} · ${stepName}`],
+    ],
+  };
 }

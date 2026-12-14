@@ -25,7 +25,7 @@ function lessonStrip(l) {
     h('span', { class: 'ls-title' }, l.title),
     h('span', { class: 'ls-meta' }, tierMark(l.tier), l.minutes ? h('span', null, `${fmtInt(l.minutes)} min`) : null),
     state === 'passed' ? h('span', { class: 'stamp', 'aria-hidden': 'true' }, 'PASSED') : null,
-    state === 'current' ? h('span', { class: 'here', 'aria-hidden': 'true' }, 'current') : null,
+    state === 'current' ? h('span', { class: 'here', 'aria-hidden': 'true' }, 'Current lesson') : null,
     h('span', { class: 'vh' }, `, ${status}`),
   ];
   return h('li', { class: 'ls', 'data-state': state, 'data-lesson': l.id },
@@ -37,10 +37,27 @@ function lessonStrip(l) {
 function bay(m) {
   const written = m.lessons.filter(l => l.available).length;
   const id = `bay-${m.id}`;
-  return h('section', { class: 'bay', 'aria-labelledby': id },
+  const current = m.lessons.some(l => l.id === CURRENT);
+  return h('section', { class: 'bay', 'data-current': current ? 'yes' : null, 'aria-labelledby': id },
     h('h3', { class: 'bay-plate', id }, h('span', { class: 'bay-n' }, m.id), ' ', m.title),
     h('ol', { class: 'ls-rack' }, ...m.lessons.map(lessonStrip)),
     h('p', { class: 'bay-foot' }, `${fmtInt(m.lessons.length)} lessons, ${written ? `${fmtInt(written)} written` : 'none written yet'}`));
+}
+
+function resume(index) {
+  for (const p of index.parts) {
+    for (const m of p.modules) {
+      const l = m.lessons.find(x => x.id === CURRENT);
+      if (!l) continue;
+      return h('a', { class: 'resume', href: 'lesson.html', 'data-resume': '' },
+        h('span', { class: 'plate' }, h('span', { class: 'pn' }, 'Continue', h('span', { class: 'pj' }, `Part ${p.n}, module ${m.id}: ${m.title}`))),
+        h('span', { class: 'resume-strip' },
+          h('span', { class: 'ls-band' }, h('span', { class: 'code' }, l.id)),
+          h('span', { class: 'resume-t' }, l.title),
+          h('span', { class: 'resume-m' }, `${fmtInt(l.minutes)} min`)));
+    }
+  }
+  return null;
 }
 
 async function main() {
@@ -48,14 +65,11 @@ async function main() {
   try {
     const index = await fetch('data/index.json').then(r => r.json());
     const modules = index.parts.reduce((n, p) => n + p.modules.length, 0);
-    const written = index.parts.flatMap(p => p.modules.flatMap(m => m.lessons)).filter(l => l.available);
     app.replaceChildren(
       h('header', { class: 'home-head' },
         h('h1', { class: 'home-title' }, index.title),
         h('p', { class: 'lead' }, `${fmtInt(index.counts.lessons)} lessons on AI agents and the harness around them, in ${fmtInt(index.parts.length)} parts and ${fmtInt(modules)} modules. Each lesson is a strip on this board.`),
-        h('a', { class: 'resume', href: 'lesson.html' },
-          h('span', { class: 'resume-code' }, CURRENT),
-          h('span', { class: 'resume-t' }, 'Continue with ', h('strong', null, written[0] ? written[0].title : '')))),
+        resume(index)),
       h('div', { class: 'legend', role: 'note' },
         h('span', { class: 'lg', 'data-lg': 'passed' }, h('span', { class: 'lg-mark' }), 'Stamped: passed'),
         h('span', { class: 'lg', 'data-lg': 'current' }, h('span', { class: 'lg-mark' }), 'Lifted: current'),
