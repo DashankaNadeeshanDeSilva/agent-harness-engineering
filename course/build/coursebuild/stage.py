@@ -1,7 +1,7 @@
 """Compile a lesson's authored `stage` block into the compiled stage of the Shared Contracts.
 
-Steps take events from a golden trace (`take: N`) or give them inline (`events:`). Code refs are left as
-authored; Task 9 resolves them to line ranges.
+Steps take events from a golden trace (`take: N`) or give them inline (`events:`). `compile_stage` leaves code
+refs as authored; `compile_lesson_stage` resolves them to line ranges in the lesson's code blocks.
 """
 
 import json
@@ -11,6 +11,8 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import best_match
+
+from .regions import build_code_block, extract_region, resolve_stage_code
 
 RENDERERS = ("sequence", "window", "graph", "code")
 ROLES = ("problem", "technique", "solution", "trade-off", "insight")
@@ -291,3 +293,18 @@ def compile_stage(block: dict, *, root: Path, draft: bool = False) -> dict:
 
     return {"renderers": list(block["renderers"]), "origin": origin, "metrics": metrics, "steps": steps,
             "variants": variants}
+
+
+def compile_lesson_stage(lesson, *, root: Path) -> tuple[dict | None, list[dict]]:
+    """Compile a parsed lesson's stage and build its code blocks; the stage's code refs become line ranges.
+
+    Returns (stage, code_blocks); stage is None for a draft with no stage block. Raises StageError for the
+    stage and RegionError (from .regions) for a code block or a code ref.
+    """
+    root = Path(root).resolve()
+    blocks = [build_code_block(block, root=root) for block in lesson.code_blocks]
+    if lesson.stage_block is None:
+        return None, blocks
+    stage = compile_stage(lesson.stage_block, root=root, draft=lesson.draft)
+    code = {block["id"]: extract_region(root / block["file"], block["region"]) for block in lesson.code_blocks}
+    return resolve_stage_code(stage, code), blocks

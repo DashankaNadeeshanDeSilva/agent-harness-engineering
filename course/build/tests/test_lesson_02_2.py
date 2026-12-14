@@ -1,7 +1,8 @@
 from pathlib import Path
 
 from coursebuild.lesson import parse_lesson
-from coursebuild.stage import compile_stage
+from coursebuild.regions import extract_region
+from coursebuild.stage import compile_lesson_stage, compile_stage
 from coursebuild.syllabus import load_syllabus
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -40,4 +41,53 @@ def test_lesson_02_2_other_sections_are_draft_placeholders():
     lesson = parse_lesson(LESSON, syllabus, {})
     for key in ("problem", "hood", "try", "production", "frameworks", "check", "build"):
         assert lesson.sections[key] == "<p>Draft. Written in Task 19.</p>\n", key
-    assert lesson.code_blocks == [] and lesson.check_items == [] and lesson.framework_keys == []
+    assert lesson.check_items == [] and lesson.framework_keys == []
+
+
+def test_lesson_02_2_declares_the_two_code_blocks():
+    lesson = parse_lesson(LESSON, syllabus, {})
+    assert lesson.code_blocks == [
+        {"id": "loop", "file": "harness/stages/v01_loop/agent.py", "region": "run-loop"},
+        {"id": "tool", "file": "harness/stages/v01_loop/agent.py", "region": "execute-tool"},
+    ]
+
+
+def covered(ranges, lines, text):
+    """Whether one of the ranges covers the one line of `lines` containing `text`."""
+    [n] = [i for i, line in enumerate(lines, 1) if text in line]
+    return any(start <= n <= end for start, end in ranges)
+
+
+def test_lesson_02_2_every_step_points_at_the_code_its_events_run():
+    lesson = parse_lesson(LESSON, syllabus, {})
+    stage, blocks = compile_lesson_stage(lesson, root=ROOT)
+    assert [b["id"] for b in blocks] == ["loop", "tool"]
+    loop = extract_region(ROOT / "harness/stages/v01_loop/agent.py", "run-loop")
+    tool = extract_region(ROOT / "harness/stages/v01_loop/agent.py", "execute-tool")
+    assert [len(b["lines"]) for b in blocks] == [len(loop), len(tool)]
+    runs = [("main", stage["steps"])] + [(v["id"], v["steps"]) for v in stage["variants"]]
+    assert [name for name, _ in runs] == ["main", "missing-file"]
+    for name, steps in runs:
+        for step in steps:
+            where = f"{name}/{step['id']}"
+            assert step["code"].get("loop"), where
+            for event in step["events"]:
+                assert covered(step["code"]["loop"], loop, f'trace.emit("{event["type"]}"'), (where, event["type"])
+                if event["type"] == "tool.result":
+                    assert covered(step["code"]["loop"], loop, "execute_tool(tools, call)"), where
+                    success = 'return Message("tool", output'
+                    failure = 'except ToolError'
+                    assert covered(step["code"]["tool"], tool, success if event["ok"] else failure), where
+                    assert not covered(step["code"]["tool"], tool, failure if event["ok"] else success), where
+                if event["type"] == "model.response" and event["stop"] != "tool_call":
+                    assert covered(step["code"]["loop"], loop, "break"), where
+            if not any(e["type"] == "tool.result" for e in step["events"]):
+                assert "tool" not in step["code"], where
+
+
+def test_lesson_02_2_variant_run_tool_points_at_the_error_path():
+    lesson = parse_lesson(LESSON, syllabus, {})
+    stage, _ = compile_lesson_stage(lesson, root=ROOT)
+    run_tool = next(s for s in stage["variants"][0]["steps"] if s["id"] == "run-tool")
+    tool = extract_region(ROOT / "harness/stages/v01_loop/agent.py", "execute-tool")
+    assert covered(run_tool["code"]["tool"], tool, 'return Message("tool", str(error)')
