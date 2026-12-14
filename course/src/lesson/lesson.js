@@ -200,6 +200,14 @@ function pagerNav(bundle, index) {
 
 // ---- page ----
 
+// The pinned stage's sticky top (lesson.css reads --pin-top), from the [data-stage] element's
+// own height: under the index, or higher when the stage is taller than the viewport, so its
+// caption is never below the screen.
+export function pinStage(col, viewportH) {
+  const stageEl = col.querySelector('[data-stage]');
+  if (stageEl) col.style.setProperty('--pin-top', `${stickyTop(viewportH, stageEl.offsetHeight)}px`);
+}
+
 // Builds the page into `el` (and around the h1 in `head`). If anything throws on the way,
 // what was already built is taken down again, the stage's key listener included, before
 // the error goes on to the caller; so a retry starts from the shell's bare head.
@@ -326,8 +334,11 @@ function build(el, { bundle, index, store, initialStep, head, onProgress }, undo
   };
   let run = runOf(null);
   const compare = variants.length ? { a: { label: 'As written', run }, b: { label: variants[0].label, run: runOf(variants[0].id) } } : null;
+  // Each step also re-pins the stage now, so the offset never waits for the observer below.
+  const pin = () => pinStage(boardCol, window.innerHeight);
   const follow = (n) => {
     for (const view of views) view.update(run && run.steps[n - 1]);
+    pin();
   };
   const stage = createStage(boardCol, {
     run, store, slug: bundle.slug, initialStep, onStep: follow, compare, ledgerEl: ledgerHost, originEl: ledgerHost, keyHelp: false,
@@ -335,14 +346,11 @@ function build(el, { bundle, index, store, initialStep, head, onProgress }, undo
   setStage(stage);
   undo(() => stage.destroy());
 
-  // Pinned, the stage sits under the index, or higher when it is taller than the viewport,
-  // so its caption is never below the screen (lesson.css reads --pin-top).
-  const stageEl = boardCol.firstElementChild;
-  const pin = () => boardCol.style.setProperty('--pin-top', `${stickyTop(window.innerHeight, stageEl.offsetHeight)}px`);
+  // Re-pin when the stage changes size without a step (Compare runs, fonts) or the viewport does.
   pin();
   window.addEventListener('resize', pin);
   const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(pin) : null;
-  if (sizes) sizes.observe(stageEl);
+  if (sizes) sizes.observe(boardCol.querySelector('[data-stage]'));
   undo(() => {
     window.removeEventListener('resize', pin);
     if (sizes) sizes.disconnect();

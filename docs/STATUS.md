@@ -236,6 +236,14 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
 - 2026-12-14: Task 13 carried fix merged: after a right answer focus goes to the item's legend
   (tabindex -1), one status announcement, nothing focused on mount; 2 tests (first red before);
   worker real-key check. Checked by the coordinator from the diff and tests.
+- 2026-12-14: Task 12 carried fix merged (d3f8a50: `pinStage` measures `[data-stage]` and re-pins
+  synchronously on each step). **Coordinator error found:** the DevTools tab was at 90 percent
+  browser zoom (devicePixelRatio 0.9), so every coordinator "1280x860" check this run was really
+  1422x955 CSS px and "400x800" about 444x889. The reported Task 12 round-2 "failure" (caption
+  932 > 860) was a measuring error: the real viewport was 955 and the pin of 46 was correct; the
+  worker was right. Verified at a true 1280x860 (emulation 1152x774 at 0.9 zoom): every step of
+  both runs keeps the caption on screen (tops 46...24 and 46...-94). Step 4's full pass is
+  re-run at true sizes, including the 400x800 fit.
 
 # Build status: first lesson
 
