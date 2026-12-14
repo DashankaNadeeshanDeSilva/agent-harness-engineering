@@ -24,7 +24,7 @@ review and merge.
 | 15 Window renderer | merged | ctx_ff68c9640703 / t15-window-renderer | 49ee3f5, 992b466 | 136 JS tests; browser on 8715: both runs every step, chip = block sum, gauge ok, rapid input leaves step 6's blocks | reduced motion not verified in a real browser; 400px measured with CSS zoom |
 | 16 Ledger and inspector | merged | ctx_72de18246aa5 / t16-ledger-inspector | 0265a9d, 011f3dd, e7e4190 | 176 JS tests after merge; browser on 8716: Step 5, rapid input, held ArrowRight by DOM query, no console errors | 400px via iframe; remembered-tab pref not done (one tab); copies sequence kind names |
 | 17 Lesson page, code view, what-if | merged | ctx_acec3000267c / t17-lesson-page | 344992f, d3c5068 | 153 JS tests; browser on 8717: Step 5 by DOM query incl. rapid input and page not scrolling with a code block | 16-row ledger check deferred (T16 not merged); 400px via iframe; reduced motion not verified |
-| 18 Checks and progress | running | (starting) / t18-checks-progress | | | |
+| 18 Checks and progress | running | ctx_8decb0cb76ae / t18-checks-progress | | | |
 | 19 Write lesson 02.2 | waiting | | | | |
 | 20 Fact-check, publish, hand over | waiting | | | | |
 
