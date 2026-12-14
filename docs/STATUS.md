@@ -15,13 +15,13 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
 | 5 Stage-key rule | merged | ctx_fe600d15aef5 / s05-stage-keys | edabdda, 4179f54 | tests red→green; make test 98/234/253; worker real-key browser check on 8805: Space off screen scrolls (4749→6381, step 1), on screen steps/plays without scrolling, own-keys scrollers keep arrows, Space on Next presses once | review round 1 FINDINGS (1 should-fix), round 2 from the diff; coordinator DevTools check PASS (see log) |
 | 6 Tokens and typography | merged | ctx_48367d84ebae / s06-tokens | 31fda06 | tests red→green (16 JS + fonts + glyph); make test 98/236/258; worker browser check on 8806: light/dark follow the system, all six font faces load, no glyphs, no overflow; reviewer computed contrast of every token pair in both schemes | review CLEAN of blockers; 2 should-fix deferred by coordinator to Tasks 8 and 14 (files they replace) |
 | 7 Board layout and flat rack | merged | ctx_9b7ff1455b36 / s07-board-layout | 2e32922, 5a03c26 | tests red→green, 6 mutations caught; reviewer computed every step of both 02.2 runs: rack = window blocks, bundles sum to tokens_in, plates = metrics | review round 1 FINDINGS (2 should-fix), round 2 checked by coordinator from the diff |
-| 8 Board renderer, switch to it | running | ctx_19f689ab7bb9 / s08-board | | | |
-| 9 Controls, caption, Compare runs | running | ctx_d00678e97242 / s09-stage-controls | | | |
+| 8 Board renderer, switch to it | in review | ctx_19f689ab7bb9 / s08-board | | | |
+| 9 Controls, caption, Compare runs | in review | ctx_d00678e97242 / s09-stage-controls | | | |
 | 10 Ledger and strip-back inspector | in review | ctx_f3dddcce9b35 / s10-ledger | | | |
 | 11 The board at 400 px | waiting | | | | |
 | 12 Lesson page | waiting | | | | |
 | 13 Checks in the strip language | waiting | | | | |
-| 14 Home, header and drawer | running | ctx_da77f4a54aed / s14-home | | | |
+| 14 Home, header and drawer | fixing | ctx_da77f4a54aed / s14-home | | | |
 | 15 Rewrite 02.2 shorter | waiting | | | | |
 | 16 Fact-check 02.2 | waiting | | | | |
 | 17 Finish: docs, checks, review, stop | waiting | | | | |
@@ -117,6 +117,23 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
   focusable; `createLedger` without a run crashes on open (stage always sets one); `setRun` does
   not move focus off a removed row; rows-follow test compares ids only (cells rebuilt by
   signature).
+- 2026-12-14: Task 8 asked for the same site.py budget change; allowed (Task 8 merges first, its
+  version lands; Task 9 takes it at rebase) and a new `course/src/renderers/board.test.js` for a
+  pure `slotText(state)`. Task 9 reported (07fc245, minified shell 152,115 B) and Task 14
+  reported (3339df9, 154,036 B); both in review. Task 9's current dispatch is ctx_b1bdce135d39.
+- 2026-12-14: Coordinator DevTools look at Task 14 (port 8914): 400x800 light, no progress:
+  Start plate to `#from-one-call-to-a-loop`, 19 bays, 130 strips (129 blank, 1 written), 130 list
+  rows, no overflow; 1280x860 dark after step 4: Continue plate to `-s4`, strip 02.2 current, bay
+  02 current. Notes: at 400 px the map is about 8,600 px tall and the plain list then repeats all
+  130 rows; the current strip's text reads "Current lesson, current lesson" (doubled label).
+- 2026-12-14: Task 8 reported (616e7d9, minified shell 170,046 B). Coordinator DevTools check on
+  a copy of its build (port 8908): 1280x860 light step 4: strips system tools e2 e4 e6(new), lit
+  window+tool, slot empty, lamp loop, plates 169!/1/1!; 40 animated gotos then goto(6): strips
+  equal `run.steps[5].window.blocks`, plates equal metrics, 0 running animations and 0 ghosts
+  after 3 s; 400x800 dark + reduced motion: 0 animations on each of 8 animated steps, lamp STOP
+  and RUN END at step 9, no sideways overflow; board 1,028 px tall, stations span 984 px (Task
+  11 fits it). Task 14 sent back: home.css split, bays fold below 620 px (coordinator decision:
+  the 400 px home was ~8,600 px of map plus 130 list rows), doubled "Current lesson" text.
 
 # Build status: first lesson
 
