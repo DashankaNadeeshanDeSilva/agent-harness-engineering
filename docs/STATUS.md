@@ -12,9 +12,9 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
 | 2 Bundler comment fix and minifier (b) | merged | ctx_6207b87f18ab / s02-minifier | 568e005 | tests red→green; make test 98/234/209 on the merge; shell 145,241 B minified (was 176,460+); node --check ok; reviewer: 30+ JS and CSS probes identical before/after, suite-on-minified test mutation-checked | review CLEAN (round 1) |
 | 3 Lesson-done mark (e) | merged | ctx_0c3e899da14b / s03-lesson-done | 682a29e | tests red→green; make test 98/195/203 on the merge; worker browser check on 8803: done, reopened note, passed time unchanged | review CLEAN (round 1); no coordinator DevTools check (no layout change) |
 | 4 v0 on a tool-call reply (f) | merged | ctx_af1ab3797b50 / s04-v0-tool-call | 3da341f | tests red→green; make test 98/195/199; reviewer re-ran v0 with `--offer-read-file`: golden trace byte-identical; single-call region md5 unchanged | review CLEAN (round 1) |
-| 5 Stage-key rule | running | ctx_fe600d15aef5 / s05-stage-keys | | | |
+| 5 Stage-key rule | in review | ctx_fe600d15aef5 / s05-stage-keys | | | |
 | 6 Tokens and typography | waiting | | | | |
-| 7 Board layout and flat rack | in review | ctx_9b7ff1455b36 / s07-board-layout | | | |
+| 7 Board layout and flat rack | fixing | ctx_9b7ff1455b36 / s07-board-layout | | | |
 | 8 Board renderer, switch to it | waiting | | | | |
 | 9 Controls, caption, Compare runs | waiting | | | | |
 | 10 Ledger and strip-back inspector | waiting | | | | |
