@@ -12,6 +12,8 @@ import { createWindow } from '../renderers/window.js';
 import { createCaption } from '../panels/caption.js';
 import { createMetrics } from '../panels/metrics.js';
 import { createChanged } from '../panels/changed.js';
+import { createLedger } from '../panels/ledger.js';
+import { createInspector } from '../panels/inspector.js';
 
 export const RENDERERS = { sequence: createSequence, window: createWindow };
 
@@ -105,6 +107,17 @@ export function createStage(el, { run, store, slug, initialStep = 1, controls = 
   const caption = createCaption(capHost);
   const changed = createChanged(changedHost);
 
+  // ---- ledger and inspector: the text form of the stage, and the event behind a row ----
+  // The inspector stays open while its event is in the ledger; a step back past that event,
+  // or a new run, closes it. Focus inside it then moves to the ledger, never to the page.
+  const ledgerHost = h('div', { class: 'stage-ledger' });
+  const inspHost = h('div', { class: 'stage-insp' });
+  const books = h('div', { class: 'stage-books', onkeydown: onBooksKey }, ledgerHost, inspHost);
+  const inspector = createInspector(inspHost, { onClose: () => closeInspector() });
+  const ledger = createLedger(ledgerHost, { onSelect: inspect, controls: inspector.id });
+  let events = new Map();    // eventId -> event, for the run on screen
+  let inspected = null;      // the eventId the inspector shows
+
   // ---- controls ----
   const ui = {};
   let controlsEl = null;
@@ -144,8 +157,54 @@ export function createStage(el, { run, store, slug, initialStep = 1, controls = 
     h('div', { class: 'stage-deck' },
       h('div', { class: 'stage-main' }, capHost, controlsEl),
       h('div', { class: 'stage-side' }, metricsHost, changedHost)),
+    books,
     origin);
   el.append(root);
+
+  function rowButton(id) {
+    return id ? ledgerHost.querySelector(`[data-ledger-row="${id}"] .lg-open`) : null;
+  }
+
+  function inspect(id) {
+    if (id === inspected) {
+      closeInspector();       // the open row's own button closes it again
+      return;
+    }
+    const event = events.get(id);
+    if (!event) return;
+    inspected = id;
+    ledger.select(id);
+    inspector.show(event);
+    inspector.focus();
+  }
+
+  // Close. When the learner closed it, or focus was in it, focus goes back to the row that
+  // opened it, or to the ledger when that row is gone; otherwise focus is left where it is.
+  function closeInspector({ learner = true } = {}) {
+    const id = inspected;
+    const hadFocus = learner || inspector.contains(document.activeElement);
+    inspected = null;
+    inspector.hide();
+    ledger.select(null);
+    if (!hadFocus) return;
+    const row = rowButton(id);
+    if (row) row.focus();
+    else ledgerHost.querySelector('[data-ledger]').focus();
+  }
+
+  function onBooksKey(e) {
+    if (e.key !== 'Escape' || e.defaultPrevented || !inspected || !ledgerHost.contains(e.target)) return;
+    e.preventDefault();
+    closeInspector();
+  }
+
+  // After a step change: the ledger shows this step's rows; an inspected row that is gone closes.
+  function syncBooks(snap) {
+    const hadFocus = ledgerHost.contains(document.activeElement);
+    ledger.update(snap);
+    if (inspected && !snap.ledger.some(r => r.eventId === inspected)) closeInspector({ learner: false });
+    if (hadFocus && !ledgerHost.contains(document.activeElement)) ledgerHost.querySelector('[data-ledger]').focus();
+  }
 
   function reduced() {
     return Boolean(reducedQuery && reducedQuery.matches);
@@ -188,6 +247,7 @@ export function createStage(el, { run, store, slug, initialStep = 1, controls = 
     caption.update(snap, count());
     if (metrics) metrics.update(snap);
     changed.update(snap);
+    syncBooks(snap);
     shown = index;
     const n = index + 1;
     root.setAttribute('data-step', String(n));
@@ -216,6 +276,8 @@ export function createStage(el, { run, store, slug, initialStep = 1, controls = 
   function mount(nextRun) {
     current = nextRun;
     shown = null;
+    events = new Map(current.steps.flatMap(s => s.events).map(e => [`e${e.seq}`, e]));
+    if (inspected) closeInspector({ learner: false });
     const sides = h('div', { class: 'stage-row', 'data-count': '0' });
     renderers = [];
     for (const name of current.renderers || []) {
@@ -289,6 +351,8 @@ export function createStage(el, { run, store, slug, initialStep = 1, controls = 
     unmount();
     caption.destroy();
     changed.destroy();
+    ledger.destroy();
+    inspector.destroy();
     root.remove();
   }
 
