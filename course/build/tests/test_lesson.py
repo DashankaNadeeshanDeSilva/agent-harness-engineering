@@ -298,8 +298,10 @@ def test_load_frameworks_reads_entries_with_dates_as_text():
                                         "source": "https://example.com/zephyr"}
 
 
-def test_load_frameworks_empty_file_is_an_empty_mapping():
-    assert load_frameworks(ROOT / "course/volatile/frameworks.yaml") == {}
+def test_load_frameworks_empty_file_is_an_empty_mapping(tmp_path):
+    path = tmp_path / "frameworks.yaml"
+    path.write_text("# key: {vendor, name, text, as_of: YYYY-MM-DD, source: https://...}\n{}\n")
+    assert load_frameworks(path) == {}
 
 
 @pytest.mark.parametrize("old, new, message", [
