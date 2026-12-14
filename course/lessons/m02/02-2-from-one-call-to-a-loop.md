@@ -47,7 +47,7 @@ steps:
     name: It sends again
     role: insight
     take: 1
-    caption: "The harness sends the window again, now holding the tool call and its result, because the model keeps nothing between calls."
+    caption: "The harness sends the window again, now holding the tool call and its result, because the model sees only what is in the window it is sent."
   - id: second-tool
     name: A second tool call
     role: technique
@@ -57,12 +57,12 @@ steps:
     name: A third request
     role: trade-off
     take: 1
-    caption: "The third request carries everything so far, so each turn of the loop sends a larger window than the one before."
+    caption: "The third request carries everything so far, so in this run each request is larger than the one before."
   - id: answer
     name: The model answers
     role: solution
     take: 1
-    caption: "This time the model replies with no tool call, and that is what ends the loop."
+    caption: "This time the model replies with no tool call, and in this harness that ends the loop."
   - id: deliver
     name: The answer is delivered
     role: insight
@@ -112,7 +112,7 @@ variants:
         name: The model answers
         role: solution
         take: 2
-        caption: "The harness sends the window once more, and the model replies with no tool call, so the loop stops."
+        caption: "The harness sends the window once more, and the model replies with no tool call, so this harness stops the loop."
       - id: deliver
         name: The answer is delivered
         role: insight

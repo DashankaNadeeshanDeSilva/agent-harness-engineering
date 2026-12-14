@@ -5,6 +5,7 @@ authored; Task 9 resolves them to line ranges.
 """
 
 import json
+import re
 from functools import cache
 from pathlib import Path
 
@@ -17,6 +18,7 @@ BUILT_IN_METRICS = ("model_calls", "tool_calls", "window_tokens", "window_fill")
 METRIC_FORMATS = ("int", "pct", "usd")
 MIN_STEPS, MAX_STEPS = 6, 10
 SCHEMA_PATH = Path("schema/trace-events.schema.json")
+SEQ_KEY = re.compile(r"[0-9]+")
 
 _text = {"type": "string", "minLength": 1}
 
@@ -205,7 +207,7 @@ def _compile_step(raw: dict, n: int, cursor: dict, trace: list[dict] | None, roo
     seqs = {e["seq"] for e in events}
     labels = {}
     for key, text in (raw.get("labels") or {}).items():
-        if not (isinstance(key, int) and not isinstance(key, bool)) and not (isinstance(key, str) and key.isdigit()):
+        if not (isinstance(key, int) and not isinstance(key, bool)) and not (isinstance(key, str) and SEQ_KEY.fullmatch(key)):
             fail(f"labels are keyed by an event's seq, not {key!r}")
         if int(key) not in seqs:
             fail(f"label for event {int(key)}, which is not in this step")
@@ -228,6 +230,8 @@ def _compile_run(raw: dict, root: Path, draft: bool, custom_metrics: set[str]) -
     """Compile the steps of the stage or of a variant. Returns (steps, origin)."""
     trace = _load_trace(root, raw["trace"]) if "trace" in raw else None
     steps_raw = raw["steps"]
+    if not steps_raw:
+        _fail("a stage needs at least one step")
     if not draft and not MIN_STEPS <= len(steps_raw) <= MAX_STEPS:
         _fail(f"a stage has {MIN_STEPS} to {MAX_STEPS} steps, this one has {len(steps_raw)}")
     cursor = {"used": 0, "seq": 0}
@@ -238,6 +242,9 @@ def _compile_run(raw: dict, root: Path, draft: bool, custom_metrics: set[str]) -
                 _fail(f"duplicate step id {step['id']!r}")
             ids.add(step["id"])
         steps.append(_compile_step(step, n, cursor, trace, root, custom_metrics))
+    first = steps[0]["events"][0]["type"]
+    if first != "run.start":
+        _fail(f"the first event of a run must be run.start, not {first!r}")
     if trace is not None and cursor["used"] < len(trace):
         unused = len(trace) - cursor["used"]
         _fail(f"{unused} event{'s' if unused != 1 else ''} of the trace {'are' if unused != 1 else 'is'} not used: "

@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import pytest
@@ -149,3 +150,105 @@ def test_variant_errors_are_prefixed():
 
 def test_trace_not_found():
     rejects(block(trace="harness/traces/nope.jsonl", steps=takes(*NINE)), "trace not found")
+
+
+# Review findings on Task 8: the first event of every run, an empty stage, label keys, and the extra rules.
+
+def write_trace(tmp_path, edit, name="trace.jsonl"):
+    """Copy the slugify trace through edit(events) -> events into tmp_path; return its absolute path."""
+    events = [json.loads(line) for line in (ROOT / SLUGIFY).read_text(encoding="utf-8").splitlines() if line]
+    path = tmp_path / name
+    path.write_text("".join(json.dumps(e) + "\n" for e in edit(events)), encoding="utf-8")
+    return str(path)
+
+
+def recorded(events):
+    events[0]["origin"] = "recorded"
+    return events
+
+
+def test_origin_is_copied_from_the_trace(tmp_path):
+    st = compile_stage(block(trace=write_trace(tmp_path, recorded), steps=takes(*NINE)), root=ROOT)
+    assert st["origin"] == "recorded"
+
+
+def test_inline_run_must_begin_with_run_start():
+    steps = [step(f"s{i}", events=e) for i, e in enumerate(inline_events()[1:] + [inline_events()[1]])]
+    rejects(block(steps=steps), "the first event of a run must be run.start, not 'user.message'")
+
+
+def test_inline_variant_must_begin_with_run_start():
+    steps = [step(f"v{i}", events=e) for i, e in enumerate(inline_events()[1:] + [inline_events()[1]])]
+    variant = {"id": "x", "label": "X", "steps": steps}
+    rejects(block(trace=SLUGIFY, steps=takes(*NINE), variants=[variant]),
+            "variant 'x': the first event of a run must be run.start")
+
+
+def test_trace_must_begin_with_run_start(tmp_path):
+    trace = write_trace(tmp_path, lambda events: [{**e, "seq": e["seq"] - 1} for e in events[1:]])
+    rejects(block(trace=trace, steps=takes(1, 1, 1, 2, 1, 3, 1, 1, 2)), "the first event must be run.start")
+
+
+def test_a_stage_needs_a_step_even_in_draft():
+    rejects(block(steps=[]), "a stage needs at least one step", draft=True)
+    variant = {"id": "x", "label": "X", "steps": []}
+    rejects(block(trace=SLUGIFY, steps=takes(*NINE), variants=[variant]),
+            "variant 'x': a stage needs at least one step", draft=True)
+
+
+def test_label_key_must_be_ascii_digits():
+    steps = takes(*NINE)
+    steps[1]["labels"] = {"²": "window"}
+    rejects(block(trace=SLUGIFY, steps=steps), "labels are keyed by an event's seq, not '²'")
+
+
+def test_trace_seq_must_run_from_one(tmp_path):
+    def gap(events):
+        events[2]["seq"] = 4
+        return events
+    rejects(block(trace=write_trace(tmp_path, gap), steps=takes(*NINE)), "line 3 has seq 4, expected 3")
+
+
+def test_take_after_inline_events():
+    steps = [step("first", events=inline_events()[0]), *takes(2, 1, 1, 2, 1, 3, 1, 1, 2)]
+    rejects(block(trace=SLUGIFY, steps=steps), "put inline events after the trace's events")
+
+
+def test_inline_seq_must_continue_from_the_last():
+    extra = step("extra", events=[{"seq": 20, "type": "assistant.deliver", "text": "Again"}])
+    rejects(block(trace=SLUGIFY, steps=[*takes(*NINE), extra]), "event has seq 20, expected 15")
+
+
+def test_variant_origin_must_match_the_stage(tmp_path):
+    variant = {"id": "x", "label": "X", "trace": write_trace(tmp_path, recorded), "steps": takes(*NINE, prefix="v")}
+    rejects(block(trace=SLUGIFY, steps=takes(*NINE), variants=[variant]),
+            "variant 'x': its origin 'recorded' differs from the stage's 'hand-written'")
+
+
+def test_label_for_an_event_outside_the_step():
+    steps = takes(*NINE)
+    steps[1]["labels"] = {"9": "not here"}
+    rejects(block(trace=SLUGIFY, steps=steps), "step 's1': label for event 9, which is not in this step")
+
+
+def test_value_for_a_metric_that_is_not_custom():
+    steps = takes(*NINE)
+    steps[1]["values"] = {"model_calls": 3}
+    rejects(block(trace=SLUGIFY, steps=steps), "value for 'model_calls', which is not a custom metric of this stage")
+
+
+def test_duplicate_metric_id():
+    metrics = [{"id": "cost", "label": "Cost", "format": "usd"}, {"id": "cost", "label": "Cost", "format": "int"}]
+    rejects(block(metrics=metrics, trace=SLUGIFY, steps=takes(*NINE)), "duplicate metric 'cost'")
+
+
+def test_custom_metric_with_a_built_in_id():
+    metrics = [{"id": "tool_calls", "label": "Tools", "format": "int"}]
+    rejects(block(metrics=metrics, trace=SLUGIFY, steps=takes(*NINE)),
+            "custom metric 'tool_calls' has the id of a built-in metric")
+
+
+def test_step_id_must_match_the_pattern():
+    steps = takes(*NINE)
+    steps[0]["id"] = "Bad_Id"
+    rejects(block(trace=SLUGIFY, steps=steps), "step 'Bad_Id': id: 'Bad_Id' does not match")
