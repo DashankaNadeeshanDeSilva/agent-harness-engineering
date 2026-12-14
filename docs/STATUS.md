@@ -17,7 +17,7 @@ review and merge.
 | 8 Stage compiler | merged | ctx_9fab508b2daa / t08-stage-compiler | 5d90bcc, a6b9810 | make test-build red (import) → 133 passed after fixes; main 9 steps [2,1,1,2,1,3,1,1,2]; variant 9 steps, 18 events | 5 decisions beyond the plan under review |
 | 9 Code regions | merged | ctx_b36a32c7ceed / t09-code-regions | 85cf39f | make test-build red → 160 passed; refs on all 9 main and 9 variant steps, checked against trace events by a test | provides `compile_lesson_stage` for T10; extra guards (nested markers, empty region, files outside harness/) |
 | 10 Bundler and build | merged | ctx_2da409a03d2c / t10-bundler-build | 5bd9504 | make test-build red → 191 passed; build: 02-2.json 32,208 B, index 23,889 B, shell 4,427 B; browser check on 8710: title, '130 lessons', no console errors, failure message | 9 decisions/departures under review |
-| 11 Run compiler | running | ctx_45a6c60df6de / t11-run-compiler | | | |
+| 11 Run compiler | fixing | ctx_45a6c60df6de / t11-run-compiler | ece07d5 | make test-js red → 87 tests pass; real-bundle accounting holds both runs (main 119…291, variant 119…327; 12 and 16 ledger rows) | `cached_tokens` is 0 in all data, so no block is ever shown cached; worker choices under review |
 | 12 Player, router, store, format | merged | ctx_e14fa58570c9 / t12-player-router-store | ed78877, 4ea2418 | make test-js red → 70 tests pass; 8 mutation breaks each caught; re-review all FIXED | choices where plan is silent listed in report |
 | 13 Visual system and shell | running | ctx_44562e0c8e84 / t13-visual-shell | | | |
 | 14 Stage and sequence renderer | waiting | | | | |
@@ -138,3 +138,7 @@ review and merge.
   T20 must check it). All nine worker decisions accepted.
 - 2026-12-14: T11 and T13 started in parallel. T13 allowed to change `GOOGLE_FONT_FAMILIES` and
   `SEARCH_DESCRIPTION` in site.py.
+- 2026-12-14: T11 review: all hand-derived numbers match; deep freeze confirmed. Sent back:
+  "changed" decided on raw values while the formatted value is shown (`Window used 0% → 0%`
+  marked as a change); empty state's fill null; singular "1 token"; compact replacing nothing
+  should throw.
