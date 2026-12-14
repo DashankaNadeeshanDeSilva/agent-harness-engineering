@@ -16,11 +16,11 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
 | 6 Tokens and typography | merged | ctx_48367d84ebae / s06-tokens | 31fda06 | tests red→green (16 JS + fonts + glyph); make test 98/236/258; worker browser check on 8806: light/dark follow the system, all six font faces load, no glyphs, no overflow; reviewer computed contrast of every token pair in both schemes | review CLEAN of blockers; 2 should-fix deferred by coordinator to Tasks 8 and 14 (files they replace) |
 | 7 Board layout and flat rack | merged | ctx_9b7ff1455b36 / s07-board-layout | 2e32922, 5a03c26 | tests red→green, 6 mutations caught; reviewer computed every step of both 02.2 runs: rack = window blocks, bundles sum to tokens_in, plates = metrics | review round 1 FINDINGS (2 should-fix), round 2 checked by coordinator from the diff |
 | 8 Board renderer, switch to it | merged | ctx_19f689ab7bb9 / s08-board | 616e7d9 | tests red→green; strict build ok; coordinator DevTools (port 8908): snapshot equality after rapid input, 0 animations under reduced motion, light/dark 1280/400; reviewer traced state-first in apply() | review round 1: 1 should-fix (predict flat racks unstyled) covered by Task 9's flat-rack styles, checked at Task 9 rebase |
-| 9 Controls, caption, Compare runs | in review | ctx_d00678e97242 / s09-stage-controls | | | |
+| 9 Controls, caption, Compare runs | fixing | ctx_d00678e97242 / s09-stage-controls | | | |
 | 10 Ledger and strip-back inspector | in review | ctx_f3dddcce9b35 / s10-ledger | | | |
 | 11 The board at 400 px | waiting | | | | |
 | 12 Lesson page | waiting | | | | |
-| 13 Checks in the strip language | waiting | | | | |
+| 13 Checks in the strip language | running | ctx_bd2ea20e8d93 / s13-checks | | | |
 | 14 Home, header and drawer | merged | ctx_da77f4a54aed / s14-home | 3339df9, 6068361 | tests red→green; coordinator DevTools: 1280 dark Continue to -s4, 02.2 current, bay 02 current; 400 light after fold: page 6,014 px (was ~20,300), only bay 02 open, fold buttons aria-expanded, state said once, no overflow | review round 1 FINDINGS (home.css) + coordinator's 400 px finding; round 2 by coordinator DevTools + diff |
 | 15 Rewrite 02.2 shorter | waiting | | | | |
 | 16 Fact-check 02.2 | waiting | | | | |
