@@ -14,7 +14,7 @@ review and merge.
 | 5 Harness v1 | merged | ctx_7825bcba1469 / t05-harness-v1 | 27b0fe4, 6d39f10 | test_v01 red → 18 passed (92 harness after fixes); traces 14 and 18 events, regenerate byte-identical; CLI summaries 3/2/end, 4/3/end | 9 design choices listed for review; README's v0 section unverified on its branch |
 | 6 Syllabus and index | merged | ctx_6bfafe031c83 / t06-syllabus-index | c4708aa | make test-build red (import) → 11 passed; YAML cross-checked against syllabus.md (130 rows) | extra rule: ids must be quoted strings; course title taken from CLAUDE.md |
 | 7 Lesson parser | merged | ctx_170ff0e8b50c / t07-lesson-parser | ac3e88e, b61422d | make test-build red → 97 passed after fixes; 10 mutation breaks caught | 5 rules added beyond the plan's table, under review |
-| 8 Stage compiler | waiting | | | | |
+| 8 Stage compiler | running | ctx_9fab508b2daa / t08-stage-compiler | | | |
 | 9 Code regions | waiting | | | | |
 | 10 Bundler and build | waiting | | | | |
 | 11 Run compiler | waiting | | | | |
