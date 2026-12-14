@@ -73,11 +73,20 @@ def test_index_html(tmp_path):
 def test_styles_put_tokens_first(tmp_path):
     root = fake_root(tmp_path / "root")
     styles = root / "course/src/styles"
-    (styles / "a.css").write_text("/* a */\n")
-    (styles / "z.css").write_text("/* z */\n")
+    (styles / "a.css").write_text(".a{}\n")
+    (styles / "z.css").write_text(".z{}\n")
     build_site(root, tmp_path / "out")
     css = (tmp_path / "out/styles.css").read_text()
-    assert css.index("--bg") < css.index("/* a */") < css.index("/* z */")
+    assert css.index("--bg") < css.index(".a{}") < css.index(".z{}")
+    assert "/*" not in css                                 # no file headers, no comments
+
+
+def test_unminified_build_keeps_the_layout(tmp_path):
+    build_site(ROOT, tmp_path / "small")
+    build_site(ROOT, tmp_path / "plain", minify=False)
+    small, plain = ((tmp_path / d / "app.js").read_text() for d in ("small", "plain"))
+    assert len(small) < len(plain) and "\n    " in plain
+    assert "/* tokens.css */" not in (tmp_path / "plain/styles.css").read_text()       # no file headers
 
 
 def test_app_js_renders_from_main(tmp_path):

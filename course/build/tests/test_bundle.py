@@ -52,6 +52,31 @@ def test_multi_line_imports_and_dependency_order(tmp_path):
     assert run_node(out).stdout.strip() == "bcc"
 
 
+def test_comment_then_export_on_one_line(tmp_path):                  # issue b
+    write(tmp_path / "a.js", "/* helper */ export function two() { return 2; }\n")
+    write(tmp_path / "main.js", "import { two } from './a.js';\nconsole.log(two());\n")
+    out = tmp_path / "app.js"; out.write_text(bundle_js(tmp_path))
+    assert run_node(out).stdout.strip() == "2"
+
+
+def test_no_comment_reaches_the_bundle(tmp_path):
+    write(tmp_path / "a.js", "/**\n * Doc block.\n */\nexport const A = 'kept // in a string'; // gone\n")
+    write(tmp_path / "main.js", "import { A } from './a.js';\n/* gone too */ console.log(A);\n")
+    code = bundle_js(tmp_path)
+    assert "Doc block" not in code and "gone" not in code and "kept // in a string" in code
+    out = tmp_path / "app.js"; out.write_text(code)
+    assert run_node(out).stdout.strip() == "kept // in a string"
+
+
+def test_minified_bundle_runs_and_is_smaller(tmp_path):
+    write(tmp_path / "a.js", "export function two() {\n    // two\n    return 2;\n}\n")
+    write(tmp_path / "main.js", "import { two } from './a.js';\n\n\nconsole.log(`t ${two()}`);\n")
+    small = bundle_js(tmp_path, minify=True)
+    assert len(small) < len(bundle_js(tmp_path)) and "\n\n" not in small and "    " not in small
+    out = tmp_path / "app.js"; out.write_text(small)
+    assert run_node(out).stdout.strip() == "t 2"
+
+
 def test_only_reachable_modules_are_emitted(tmp_path):
     write(tmp_path / "main.js", "console.log('hi');\n")
     write(tmp_path / "unused.js", "export const x = 1;\n")
@@ -98,6 +123,23 @@ def test_lint_finds_one_problem(tmp_path, source, message):
     write(tmp_path / "m.js", source)
     problems = lint_modules(tmp_path)
     assert len(problems) == 1 and message in problems[0] and problems[0].startswith("m.js:")
+
+
+def test_lint_sees_code_after_a_block_comment(tmp_path):
+    write(tmp_path / "a.js", "/* x */ export default 1;\n")
+    assert any("default export" in p for p in lint_modules(tmp_path))
+
+
+def test_lint_keeps_line_numbers_after_a_block_comment(tmp_path):
+    write(tmp_path / "a.js", "/* one\n   two */\nexport default 1;\n")
+    problems = lint_modules(tmp_path)
+    assert len(problems) == 1 and problems[0].startswith("a.js: line 3:")
+
+
+def test_lint_reports_an_unterminated_template(tmp_path):
+    write(tmp_path / "a.js", "export const a = 1;\nconst t = `open\n")
+    problems = lint_modules(tmp_path)
+    assert len(problems) == 1 and problems[0].startswith("a.js: line 2:") and "unterminated" in problems[0]
 
 
 def test_lint_skips_test_files_and_passes_good_modules(tmp_path):
