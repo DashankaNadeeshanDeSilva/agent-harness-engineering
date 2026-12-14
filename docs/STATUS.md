@@ -150,6 +150,8 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
   few px off the slices); focus falls to body when a focused strip leaves the rack on step back.
   Other nits: a flipped strip resets on a run switch; if `play()` throws, caption and ledger are
   not updated; verify-in-browser still lists removed hooks (Task 17).
+- 2026-12-14: Answered Task 13: new `ck-` class names, and it may delete the old check rules in
+  lesson.css (lines 114-171, incl. dead `.chk-stage`); Task 12 rebases onto it.
 
 # Build status: first lesson
 
