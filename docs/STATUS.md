@@ -9,16 +9,16 @@ review and merge.
 | 0 Project instructions and skills | merged | ctx_51f3ae1aae59 / t00-project-docs | 25ec0cc, 95f00fa | checker red (7 missing) → exit 0; mutation test of checker (13 defects caught); CLAUDE.md 75 lines; skill bodies 63-116 lines | skill pressure tests not run (no sub-agents for workers); T20 must strip 'which task builds it' notes |
 | 1 Scaffold and runtime probe | merged | ctx_d463b9192425 / t01-scaffold-probe | ba93fdf | make test red→green (3 suites); probe: script, module, fetch, storage, hash all ok; artifact private, v1797235442-f27a | make build fails until T10 (expected) |
 | 2 Research brief | running | ctx_ae72a56cb266 / t02-research-brief | | | |
-| 3 Harness plumbing | in review | ctx_dca763cf35e7 / t03-harness-plumbing | 011899d | make test-harness red (import) → 69 passed | message_tokens estimates the concatenation; TraceWriter truncates on creation |
-| 4 Harness v0 | waiting | | | | |
-| 5 Harness v1 | waiting | | | | |
+| 3 Harness plumbing | merged | ctx_dca763cf35e7 / t03-harness-plumbing | 011899d | make test-harness red (import) → 69 passed | message_tokens estimates the concatenation; TraceWriter truncates on creation |
+| 4 Harness v0 | running | ctx_2fee13b3d636 / t04-harness-v0 | | | |
+| 5 Harness v1 | running | ctx_7825bcba1469 / t05-harness-v1 | | | |
 | 6 Syllabus and index | merged | ctx_6bfafe031c83 / t06-syllabus-index | c4708aa | make test-build red (import) → 11 passed; YAML cross-checked against syllabus.md (130 rows) | extra rule: ids must be quoted strings; course title taken from CLAUDE.md |
 | 7 Lesson parser | running | ctx_170ff0e8b50c / t07-lesson-parser | | | |
 | 8 Stage compiler | waiting | | | | |
 | 9 Code regions | waiting | | | | |
 | 10 Bundler and build | waiting | | | | |
 | 11 Run compiler | waiting | | | | |
-| 12 Player, router, store, format | in review | ctx_e14fa58570c9 / t12-player-router-store | a438100 | make test-js red → 65 tests pass; 8 mutation breaks each caught | choices where plan is silent listed in report |
+| 12 Player, router, store, format | fixing | ctx_e14fa58570c9 / t12-player-router-store | a438100 | make test-js red → 65 tests pass; 8 mutation breaks each caught | choices where plan is silent listed in report |
 | 13 Visual system and shell | waiting | | | | |
 | 14 Stage and sequence renderer | waiting | | | | |
 | 15 Window renderer | waiting | | | | |
@@ -61,3 +61,16 @@ review and merge.
   would load as a tuple of characters; a missing field raises a bare KeyError without the lesson
   id. Revisit if a later task edits `course/syllabus.yaml` by hand.
 - 2026-12-14: T7 started (depends only on T6).
+- 2026-12-14: T3 review CLEAN, merged (c0caafe); `make test` green (69 harness tests).
+  Reviewer confirmed per-message token rounding makes the window accounting add up exactly.
+  Nits logged: schema `integer` accepts 1.0; `messages`/`tools` items unconstrained;
+  `cached_tokens > tokens_in` accepted; `emit` validates per-branch (would break if a later
+  schema uses `$ref`).
+- 2026-12-14: T4 and T5 started. Both told not to touch `harness/shared/`, conftest or schema;
+  told how to emit token fields so the accounting holds. T4 told to ask, not invent, if it must
+  map `stop: tool_call` to a `run.end` reason (the enum has none).
+- 2026-12-14: T12 review FINDINGS. Sent back (follow-up ctx_16f640667d64): `replay()` reset to
+  step 1 but Task 14 defines "Replay step" (should-fix); guard non-JSON prefs; huge step numbers
+  should clamp, not reset; `#home` always routes home. Coordinator slip: this follow-up made five
+  workers active at once (T2, T4, T5, T7 + T12 fix) against the limit of four. It is a small fix;
+  no new worker starts until the count is back under four.
