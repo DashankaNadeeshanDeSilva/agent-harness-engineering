@@ -25,14 +25,16 @@ TOKENS = "tokens.css"
 
 PAGE_TITLE = "Agent harness course"
 SEARCH_DESCRIPTION = (
-    "A self-paced course on how AI agents and the harnesses around them work, in 130 lessons grouped into "
-    "parts and modules. A learner opens a lesson and steps through an animated diagram of an agent run, "
-    "with short explanations, the code behind each step and quick checks. It works like an interactive "
-    "textbook or an explorable explanation, with a map of the whole course."
+    "A self-paced course on AI agents and agent harness engineering, laid out as a map of 130 planned "
+    "lessons in six parts: from the model call and the agent loop through tools, context, memory, "
+    "protocols, sub-agents, permissions, security, evals, observability and running agents in "
+    "production. A written lesson steps through a "
+    "diagram of a scripted agent run, with the harness code behind each step and a short check. It reads "
+    "like an interactive textbook, with a course map, a tier filter and progress marks."
 )
 # The Google Fonts families the page loads: one display face, one text face, one monospace face, in the
-# css2 API's "Family Name:axis@values" form. Placeholders until Task 13 designs the look and changes them.
-GOOGLE_FONT_FAMILIES = ("Inter Tight:wght@600", "Inter:wght@400;600", "IBM Plex Mono:wght@400")
+# css2 API's "Family Name:axis@values" form. They match --font-display, --font-text and --font-mono in tokens.css.
+GOOGLE_FONT_FAMILIES = ("Barlow Condensed:wght@500;600", "Instrument Sans:wght@400;600", "Red Hat Mono:wght@400;500")
 FRAMEWORK_FIELDS = ("vendor", "name", "text", "as_of", "source")
 
 
