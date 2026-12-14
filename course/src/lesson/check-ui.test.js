@@ -487,3 +487,26 @@ test('each answer is announced once: the item result is the only live region, an
     assert.equal(doneShown(host), true);
   });
 });
+
+test('a right answer sent from a focused option keeps focus in the item, on its legend', () => {
+  withFakePage(() => {
+    const host = new FakeElement('div');
+    createChecks(host, { items: [WHO, BOTH], store: recordingStore().store, lessonId: 'L' });
+    const f = form(host, 'who');
+    all(f, (el) => el.tagName === 'INPUT')[1].focus();      // Enter on a focused radio submits the form
+    answer(host, 'who', [1]);
+    const legend = one(f, (el) => el.tagName === 'LEGEND');
+    assert.equal(document.activeElement, legend);            // the inputs are disabled now
+    assert.ok(f.contains(document.activeElement));
+    assert.equal(legend.getAttribute('tabindex'), '-1');      // focusable, but not a tab stop
+    assert.equal(all(f, (el) => el.attrs.get('role') === 'status').length, 1);
+  });
+});
+
+test('an item answered right earlier takes no focus on mount', () => {
+  withFakePage(() => {
+    const host = new FakeElement('div');
+    createChecks(host, { items: [WHO], store: recordingStore({ checks: { L: { who: true } } }).store, lessonId: 'L' });
+    assert.equal(document.activeElement, null);
+  });
+});
