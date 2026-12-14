@@ -179,6 +179,11 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
   to change the shell. Open point carried to Task 17 Step 5: after a RIGHT answer submitted with
   Enter from a focused input, the inputs lock and focus falls to body (same class as the fixed
   wrong-answer case). Not sent back now: Task 13 has used its two review rounds.
+- 2026-12-14: Answered Task 12 (pinned stage was 1,005 px at 1280x860; reference 781): may edit
+  stage.css, stage.js and stage.test.js to drop the old 1180 px lesson width, show chips as
+  numbers with only the current chip named (no sideways scroller), put the controls on one row,
+  add `originEl` and `keyHelp` options, and join the caption head into one line. board.css
+  untouched. Shell on its branch 193,443 B.
 
 # Build status: first lesson
 
