@@ -1,7 +1,11 @@
+import html
+import json
+import re
 from pathlib import Path
 
 from coursebuild.lesson import parse_lesson
 from coursebuild.regions import extract_region
+from coursebuild.site import build_site
 from coursebuild.stage import compile_lesson_stage, compile_stage
 from coursebuild.syllabus import load_syllabus
 from coursebuild.volatile import load_frameworks
@@ -111,3 +115,43 @@ def test_lesson_02_2_variant_run_tool_points_at_the_error_path():
     run_tool = next(s for s in stage["variants"][0]["steps"] if s["id"] == "run-tool")
     tool = extract_region(ROOT / "harness/stages/v01_loop/agent.py", "execute-tool")
     assert covered(run_tool["code"]["tool"], tool, 'return Message("tool", str(error)')
+
+
+# Learner-facing words in the 02.2 bundle before the shorter rewrite (owner decision 6), measured
+# on 2026-12-14 at commit 12e9b95 on strip-board.
+BASELINE = 2823
+
+
+def learner_words(bundle):
+    """Words a learner reads: section HTML (tags stripped), every caption of every run, every check
+    prompt, option text and why, every term definition and every framework text."""
+    texts = list(bundle["sections"].values())
+    runs = [bundle["stage"]["steps"]] + [v["steps"] for v in bundle["stage"]["variants"]]
+    texts += [step["caption"] for steps in runs for step in steps]
+    for check in bundle["checks"]:
+        texts.append(check["prompt"])
+        texts += [part for option in check["options"] for part in (option["text"], option["why"])]
+    texts += [term["definition"] for term in bundle["terms"]]
+    texts += [entry["text"] for entry in bundle["frameworks"]]
+    return sum(len(html.unescape(re.sub(r"<[^>]+>", " ", text)).split()) for text in texts)
+
+
+def test_lesson_02_2_is_shorter_and_complete(tmp_path):
+    build_site(ROOT, tmp_path)                   # test-build runs before make build, so build here
+    bundle = json.loads((tmp_path / "data/lessons/02-2.json").read_text())
+    assert learner_words(bundle) < BASELINE
+    assert bundle["draft"] is False and [c["kind"] for c in bundle["checks"]] == ["predict", "choose", "choose"]
+    assert [s["id"] for s in bundle["stage"]["steps"]] == ["ask", "send", "tool-call", "run-tool", "send-again", "second-tool", "send-third", "answer", "deliver"]
+    assert not re.search(r"\blanes?\b|\barrows?\b|metrics strip|what[- ]changed", json.dumps(bundle["sections"]), re.I)
+
+
+def test_lesson_02_2_uses_every_term_in_its_prose(tmp_path):
+    # The page marks a term's first use only inside one text node, outside code and links, as
+    # terms.js does; a term split across a line break is never marked.
+    build_site(ROOT, tmp_path)
+    bundle = json.loads((tmp_path / "data/lessons/02-2.json").read_text())
+    prose = " ".join(re.sub(r"<(code|pre|a|kbd|h\d)[^>]*>.*?</\1>", " ", html_text, flags=re.S)
+                     for html_text in bundle["sections"].values())
+    prose = html.unescape(re.sub(r"<[^>]+>", " ", prose))
+    for term in bundle["terms"]:
+        assert re.search(rf"(?<!\w){re.escape(term['term'])}s?(?!\w)", prose, re.I), term["term"]
