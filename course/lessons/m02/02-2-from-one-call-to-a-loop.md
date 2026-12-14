@@ -89,12 +89,13 @@ sources:
 
 A single model call cannot act. Offer v0 the `read_file` tool, ask about the repository, and the
 model replies with a tool call: a structured request that names `read_file` and the path it wants.
-Then v0 stops. The model never runs a tool itself; running it and sending the result back is the
-application's job.
+Then v0 stops. The model never runs a tool itself; for tools the application defines, running it
+and sending the result back is the application's job.
 
 Something has to run that tool call, put the file's contents into the window, and ask again, as
 many times as the task needs. That is the agent loop, and this lesson builds it as v1. Simon
-Willison defines an agent as "something that runs tools in a loop to achieve a goal".
+Willison's preferred definition of an LLM agent is "something that runs tools in a loop to achieve
+a goal".
 
 ## Watch it run
 
@@ -138,7 +139,7 @@ steps:
     take: 1
     code:
       loop: {from: "while turns < max_turns:", to: "messages=messages, tools=specs)"}
-    caption: "169 tokens go out: the first 119 again, plus the tool call and its result. The model kept nothing, so the harness resends it all."
+    caption: "169 tokens go out: the first 119, the tool call and its result. Here the model keeps nothing between calls, so all of it is resent."
   - id: second-tool
     name: A second tool call
     role: technique
@@ -246,8 +247,9 @@ variants:
 Each step of the stage marks the lines of v1's loop it runs.
 
 - **Sending (steps 2, 5, 7).** `provider.complete(messages, specs)` sends the whole conversation
-  and the tool definitions on every pass. On Anthropic's Messages API, by default, the model keeps
-  nothing between calls; some APIs can hold a conversation on their servers, which v1 does not use.
+  and the tool definitions on every pass. Anthropic's Messages API by default, and Gemini's
+  Interactions API in its stateless mode, keep nothing between calls, so the application resends
+  the whole conversation; some APIs can hold it on their servers, which v1 does not use.
 - **Detecting a tool call (steps 3, 6, 8).** The reply is appended first, so the next request
   carries it. A model call and the tool calls it asked for make one turn. v1 has two
   stop conditions, rules that end the loop: `if reply.stop != "tool_call":` breaks on any other
@@ -349,7 +351,7 @@ Three questions. The first stops the run after step 3 and asks what happens next
   options:
     - text: "Nothing: the harness sends the whole window again, with the tool call and its result"
       correct: true
-      why: "The model keeps nothing between calls. The second request is 169 tokens: the first 119, plus 11 for the tool call and 39 for its result."
+      why: "The model keeps nothing between calls. The second request is about 169 tokens, estimated at four characters per token: the first 119, plus 11 for the tool call and 39 for its result."
     - text: "The whole conversation, so the harness sends only the new tool result"
       correct: false
       why: "The second request carries everything. Some APIs can hold a conversation on their servers; v1 does not use that."
@@ -369,7 +371,7 @@ Three questions. The first stops the run after step 3 and asks what happens next
       why: "The while condition ends the loop after 10 model calls by default, with stop reason max_turns and no answer."
     - text: "The provider reports a refusal"
       correct: true
-      why: "refusal is not tool_call, so the loop breaks with no answer."
+      why: "refusal is not tool_call, so the loop breaks with no answer delivered."
     - text: "A tool raises an error"
       correct: false
       why: "execute_tool returns the error as a tool result, and the model reads it on its next turn."
