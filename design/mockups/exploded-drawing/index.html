@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent harness course (Exploded Drawing mock-up)</title>
+<script>
+  (function () {
+    var t = new URLSearchParams(location.search).get('theme');
+    if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t;
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600&family=Instrument+Sans:ital,wdth,wght@0,75..100,400..700;1,100,400&family=Red+Hat+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="home.css">
+</head>
+<body>
+<div class="page" id="app" data-view="home">
+  <header class="set-head">
+    <a class="home" href="index.html" aria-current="page">Agent harness course</a>
+    <span class="set-sub">Course map</span>
+  </header>
+
+  <p class="mock"><strong>Mock-up.</strong> Not real here: the passed cells (01.1 to 02.1) and the current lesson are sample progress, and those four lessons are not written yet; nothing else on this page is invented. Only lesson 02.2 is written.</p>
+
+  <div class="intro">
+    <div>
+      <h1 id="title">Agent harness course</h1>
+      <p class="lead" id="lead"></p>
+    </div>
+    <dl class="setblock" id="setblock"></dl>
+  </div>
+
+  <section class="index-sec" aria-labelledby="h-index">
+    <div class="index-head">
+      <h2 id="h-index">Sheet index</h2>
+      <p class="continue" id="continue"></p>
+    </div>
+    <ul class="key" aria-label="Key to the cells">
+      <li><span class="cell s-passed" aria-hidden="true"><i></i></span>Passed <span class="sample">(sample)</span></li>
+      <li><span class="cell s-current" aria-hidden="true"><i></i></span>Current</li>
+      <li><span class="cell s-written" aria-hidden="true"><i></i></span>Written</li>
+      <li><span class="cell s-none" aria-hidden="true"><i></i></span>Not written yet</li>
+      <li><span class="rule-key" aria-hidden="true"></span>Module boundary</li>
+    </ul>
+    <div class="sheetgrid" id="grid" aria-hidden="true"></div>
+  </section>
+
+  <nav class="list-sec" aria-labelledby="h-list">
+    <h2 id="h-list">All lessons</h2>
+    <div class="lessonlist" id="list"></div>
+  </nav>
+</div>
+<script type="module" src="home.js"></script>
+</body>
+</html>

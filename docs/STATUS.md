@@ -272,3 +272,34 @@ review and merge.
   owner, title unchanged; docs check exit 0; probe removed; `make test` green. SEARCH_DESCRIPTION
   now says one lesson is written. Left: docs/README.md still calls the runtime notes "probed by
   Task 1" (nit). **Run stopped at Task 20 Step 8 for the owner's review.** Second plan not started.
+- 2026-12-14: Redesign research (branch `redesign-research`, brief `docs/KICKOFF-redesign.md`):
+  reference analysis, component survey, three directions with working mock-ups (Machine Room,
+  Strip Board, Exploded Drawing) and a recommendation (Machine Room) in `research/design/`;
+  mock-ups in `design/mockups/`, shown to the owner as a private artifact (`design/mockups/
+  publish.json`). Owner confirmed: audience is engineers new to agents; light and dark equal,
+  following the system; course name and fonts fixed (`PRODUCT.md`).
+- 2026-12-14: **Owner decision: the Strip Board direction** (design B), over the recommended
+  Machine Room. A late Machine Room rework (station prominence) was cancelled and is not merged.
+  Consequences from `research/design/recommendation.md`: design 8.7 needs no change; the Shared
+  Contract gains a renderer name (`board`); the size budget needs minification or a separate
+  renderer file (production renderer about 24 KB JS + 13 KB CSS against 23.5 KB left). Still
+  open: size approach, lesson depth and length, the template for the other 129 lessons, stage-key
+  scope, the v0 tool-call question. Second plan not started.
+- 2026-12-14: **Owner decisions for the second plan.** (1) Size: minify the build (strip comments
+  and whitespace in the bundler; keep the 200 KB shell limit). (2) Stage keys act only when focus
+  is inside the stage or the stage is on screen; Space scrolls the page otherwise. (3) Lessons
+  keep 02.2's section template but are shorter than 02.2's ~2,800 words, while still including
+  everything important, written concisely. (4) v0 on a `tool_call` reply: end the run with stop
+  reason `tool_call` and show the requested call unanswered (no crash). The Machine Room rework
+  was stopped at the owner's request; nothing from it is merged. Next: refine the Strip Board
+  design into the full reference design for the second plan.
+- 2026-12-14: Strip Board taken to a full reference design (merged): lit stations with name
+  plates, step spotlight, compare runs, the owner's key rule, the whole 02.2 page (code listing
+  in sync, ledger, checks, frameworks, sources). Checked in real DevTools emulation (1280 light,
+  400 dark + reduced motion, key rule, rapid input). Artifact republished as version
+  1797264717-ba1d. For the second plan: at 400 px the board is about two screens tall, so the
+  model slot and the rack are not visible together.
+- 2026-12-14: Kick-off for the second plan written: `docs/KICKOFF-strip-board.md` (Phase A: write
+  the plan and stop for approval; Phase B: build with Orca workers; stop before publishing). At the
+  owner's request all worker sessions of the first build and of the redesign run were released
+  (none left retained); their worktrees and branches remain.

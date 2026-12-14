@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From one call to a loop · Agent harness course</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Instrument+Sans:ital,wdth,wght@0,75..100,400..700;1,100,400&family=Red+Hat+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="stage.css">
+</head>
+<body>
+<a class="skip" href="#watch">Skip to the stage</a>
+<header class="top">
+  <a class="brand" href="index.html">Agent harness course</a>
+</header>
+<main id="main">
+  <article class="lesson">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="index.html">Course map</a></li>
+        <li id="crumb-part"></li>
+        <li id="crumb-mod"></li>
+        <li aria-current="page" id="crumb-id"></li>
+      </ol>
+    </nav>
+    <h1 id="title">From one call to a loop</h1>
+    <p class="lead" id="summary"></p>
+    <dl class="meta" id="meta"></dl>
+    <p id="load-error" class="load-error" hidden></p>
+
+    <section class="prose-sec" aria-labelledby="h-problem">
+      <h2 id="h-problem">The problem</h2>
+      <div class="prose" id="problem"></div>
+    </section>
+
+    <section class="watch" id="watch" aria-labelledby="h-watch">
+      <div class="prose-head">
+        <h2 id="h-watch">Watch it run</h2>
+      </div>
+      <div class="band" data-stage data-step="1" data-variant="main">
+        <div class="stage-top">
+          <p class="step-count" id="step-count" aria-hidden="true">1 / 9</p>
+          <button type="button" class="whatif" id="whatif" aria-pressed="false">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path class="sw-track" d="M2 10a5 5 0 0 1 5-5h6a5 5 0 0 1 0 10H7a5 5 0 0 1-5-5Z"/><circle class="sw-knob" cx="7" cy="10" r="3"/></svg>
+            The file is missing
+          </button>
+        </div>
+        <div class="scene" id="scene"></div>
+        <div class="readout">
+          <div class="caption" aria-live="polite" aria-atomic="true">
+            <p class="cap-head"><span class="cap-role" id="cap-role"></span><span class="cap-name" id="cap-name"></span></p>
+            <p class="cap-text" id="cap-text"></p>
+          </div>
+          <dl class="metrics" id="metrics"></dl>
+        </div>
+        <div class="transport" role="group" aria-label="Stage controls">
+          <button type="button" class="tbtn" id="back" aria-label="Back" aria-keyshortcuts="ArrowLeft">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg>
+          </button>
+          <button type="button" class="tbtn tbtn-play" id="play" aria-label="Play" aria-keyshortcuts="Space" data-playing="false">
+            <svg class="i-play" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 4.5v11l9-5.5z"/></svg>
+            <svg class="i-pause" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4.5v11M13 4.5v11"/></svg>
+          </button>
+          <button type="button" class="tbtn" id="next" aria-label="Next" aria-keyshortcuts="ArrowRight">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5 13 10l-5.5 5.5"/></svg>
+          </button>
+          <div class="scrub">
+            <div class="segs" id="segs" aria-hidden="true"></div>
+            <input type="range" id="scrub" min="1" max="9" step="1" value="1" aria-label="Step">
+          </div>
+          <fieldset class="speed">
+            <legend class="vh">Speed</legend>
+            <label><input type="radio" name="speed" value="0.5"><span>0.5×</span></label>
+            <label><input type="radio" name="speed" value="1" checked><span>1×</span></label>
+            <label><input type="radio" name="speed" value="2"><span>2×</span></label>
+          </fieldset>
+        </div>
+        <nav class="rail-wrap" aria-label="Steps"><ol class="rail" id="rail"></ol></nav>
+        <p class="scale-note">Tile height follows each block's tokens, with a minimum so small blocks stay visible; not to scale. The request bars by the booth are at half that scale. On narrow screens the tiles show only their kind mark and count; the ledger gives their names. Token counts are estimates at 4 characters per token.</p>
+        <details class="ledger" open>
+          <summary>Ledger: every event so far, as text</summary>
+          <div class="ledger-scroll" tabindex="0" data-own-keys aria-label="Ledger table">
+            <table>
+              <caption class="vh">Events up to the current step</caption>
+              <thead><tr><th scope="col">#</th><th scope="col">From, to</th><th scope="col">Kind</th><th scope="col">Label</th><th scope="col">Tokens est.</th></tr></thead>
+              <tbody id="ledger-body"></tbody>
+            </table>
+          </div>
+        </details>
+      </div>
+    </section>
+  </article>
+</main>
+<footer class="mock-note">
+  <p><strong>Mock-up.</strong> Not real here: only the top of the page and the stage are built; the room's tile heights are not to scale; the model's replies in this run are hand-written (the harness steps are real trace output). Everything on the stage comes from the lesson's compiled run.</p>
+</footer>
+<script type="module" src="lesson.js"></script>
+</body>
+</html>

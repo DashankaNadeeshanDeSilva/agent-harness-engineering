@@ -1,0 +1,58 @@
+/* Home: the idle room with the course name, then the cut-away map beside the lesson list. */
+
+body.home main { display: block; }
+
+.hero { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); min-height: min(86vh, 760px); background: var(--band); border-bottom: 1px solid var(--grid); }
+.hero-room { grid-area: 1 / 1; min-height: 420px; }
+.hero-room svg { display: block; width: 100%; height: 100%; }
+.hero-text { grid-area: 1 / 1; align-self: end; justify-self: start; max-width: 560px; padding: 0 clamp(16px, 4vw, 48px) clamp(24px, 5vh, 56px); position: relative; }
+#course-name { font-size: clamp(56px, 9.5vw, 128px); line-height: 0.92; letter-spacing: -0.01em; margin: 0 0 18px; }
+.hero-lead { font-size: 21px; line-height: 31px; margin: 0 0 12px; text-wrap: pretty; }
+.hero-meta { margin: 0 0 18px; font-stretch: 87.5%; font-size: 15px; line-height: 22px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.hero-go { margin: 0; }
+.hero-go a {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px;
+  background: var(--ink); color: var(--floor); text-decoration: none; border-radius: 3px;
+  font-stretch: 87.5%; font-weight: 600; font-size: 15px;
+}
+.hero-go a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+
+.course-map { padding: 48px clamp(16px, 4vw, 48px) 0; max-width: 1320px; }
+.course-map h2 { font-size: 40px; line-height: 42px; }
+.map-note { margin: 8px 0 24px; max-width: 62ch; color: var(--muted); font-size: 16px; line-height: 25px; }
+.map-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr); gap: 40px; align-items: start; }
+.map { position: sticky; top: 16px; }
+.map svg { display: block; width: 100%; height: auto; max-height: calc(100vh - 32px); }
+
+.room .spine .f-top, .room .spine .f-left, .room .spine .f-right { fill: var(--face-right); }
+.room .wall .f-top { fill: var(--face-top); }
+.room .tile-todo { fill: none; stroke: var(--ghost); stroke-width: 1; }
+.room .written .f-top { fill: var(--face-top); }
+.room .map-part { font-family: var(--cond); font-weight: 600; font-size: calc(17px * var(--inv)); }
+.room .map-mod { font-family: var(--cond); font-weight: 500; font-size: calc(13px * var(--inv)); fill: var(--muted); font-variant-numeric: tabular-nums; }
+.room .map-call { font-stretch: 87.5%; font-weight: 600; font-size: calc(14px * var(--inv)); }
+@media (max-width: 560px) { .room .map-call .wide-only { display: none; } }
+.room .tile-link { cursor: pointer; }
+
+.lessons .part + .part { margin-top: 28px; }
+.lessons h3 { font-size: 26px; line-height: 30px; border-bottom: 1px solid var(--grid); padding-bottom: 4px; }
+.lessons .pn { font-weight: 500; font-variant-numeric: tabular-nums; }
+.lessons h4 { margin: 14px 0 4px; font-stretch: 87.5%; font-weight: 600; font-size: 15px; line-height: 22px; }
+.lessons .mid { font-variant-numeric: tabular-nums; color: var(--muted); }
+.lessons ol { list-style: none; margin: 0; padding: 0; }
+.lessons li { font-stretch: 87.5%; font-size: 14px; line-height: 20px; padding: 3px 0; color: var(--muted); }
+.lessons .lid { display: inline-block; min-width: 3.2em; font-variant-numeric: tabular-nums; }
+.lessons .state { font-size: 13px; }
+.lessons li.written { color: var(--ink); font-weight: 600; }
+.lessons li.written a { display: inline-flex; gap: 0; min-height: 28px; align-items: baseline; }
+
+@media (max-width: 860px) {
+  .map-grid { grid-template-columns: minmax(0, 1fr); }
+  .map { position: static; }
+  .map svg { max-height: none; }
+}
+@media (max-width: 560px) {
+  .hero { min-height: 0; grid-template-rows: auto auto; }
+  .hero-room { grid-area: 1 / 1; min-height: 300px; height: 300px; }
+  .hero-text { grid-area: 2 / 1; padding-top: 8px; }
+}

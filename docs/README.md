@@ -22,6 +22,8 @@ for agents are in `CLAUDE.md` at the repository root.
   Read when coordinating, or to see the rules every worker is given.
 - `docs/KICKOFF-redesign.md`: the brief for the next session: research the look and the animated
   stage, propose three directions with mock-ups, and stop for the owner. Read when starting it.
+- `docs/KICKOFF-strip-board.md`: the coordinator's brief for the second plan: write it from the
+  chosen Strip Board design, stop for approval, then build it with Orca workers.
 - `docs/STATUS.md`: the coordinator's status table and log for the current run. Read to see which
   tasks are merged, running or blocked.
 - `docs/artifact-runtime-notes.md`: what the claude.ai artifact runtime allowed when probed by

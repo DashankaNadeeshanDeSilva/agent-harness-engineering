@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent harness course</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Instrument+Sans:ital,wdth,wght@0,75..100,400..700;1,100,400&family=Red+Hat+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="stage.css">
+<link rel="stylesheet" href="home.css">
+</head>
+<body class="home">
+<a class="skip" href="#lessons">Skip to the lesson list</a>
+<main id="main">
+  <section class="hero" aria-labelledby="course-name">
+    <div class="hero-room" id="hero-room"></div>
+    <div class="hero-text">
+      <h1 id="course-name">Agent harness course</h1>
+      <p class="hero-lead">AI agents and agent harness engineering, from what a model call is to running agent systems in production. Each lesson steps through a run of the course's own harness.</p>
+      <p class="hero-meta"><span id="counts"></span> <span id="written-count"></span></p>
+      <p class="hero-go"><a href="lesson.html">Start with 02.2, From one call to a loop</a></p>
+    </div>
+  </section>
+
+  <section class="course-map" aria-labelledby="h-map">
+    <h2 id="h-map">Course map</h2>
+    <p class="map-note">Each floor is a part, each room a module, each tile a lesson. A raised tile is written; a flat outline is not written yet.</p>
+    <div class="map-grid">
+      <div class="map" id="map"></div>
+      <nav class="lessons" id="lessons" aria-labelledby="h-map"></nav>
+    </div>
+  </section>
+</main>
+<footer class="mock-note">
+  <p><strong>Mock-up.</strong> Not real here: no progress is shown (the direction lights tiles you have passed; nothing is tracked in this mock-up); the idle room is a drawing, not a run. The list and the map come from the course's real index.</p>
+</footer>
+<script type="module" src="home.js"></script>
+</body>
+</html>
