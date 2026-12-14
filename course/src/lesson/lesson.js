@@ -1,11 +1,13 @@
-// The lesson page: the head (breadcrumb, title with its Draft tag, summary, the tier,
-// minutes and steps line, prerequisites with their status), the eight sections in order,
-// the sources and the pager. "Watch it run" holds the stage; "Under the hood" the code
-// blocks, whose marked lines follow the stage's step; "Try it" the what-if switch.
+// The lesson page as a briefing sheet beside the board: a section index, the head
+// (breadcrumb, title with its Draft tag, summary, tier, minutes and steps, prerequisites),
+// the terms box, the eight sections in order, the sources and the pager. The stage sits in
+// its own column (pinned by lesson.css while "Watch it run", "Under the hood" and "Try it"
+// are on screen) and its ledger in the sheet under "Watch it run". "Under the hood" holds
+// the code listings, whose marked lines follow the step; "Try it" ends with the what-if.
 // Section HTML comes from the build (Markdown with raw HTML disabled) and is the only
-// markup set on the page; every other string is text. "Check" holds the check items;
-// the head shows Done only while every current item is answered right (a lesson passed
-// before a check was added does not), and finishing them tells the shell through onProgress.
+// markup set on the page; every other string is text. In-page moves (index, terms) are
+// buttons and scrollIntoView: the hash belongs to the router. The head shows Done only
+// while every current check item is answered right; finishing them calls onProgress.
 
 import { h, svg } from '../core/dom.js';
 import { fmtInt } from '../core/format.js';
@@ -15,18 +17,9 @@ import { createCodeView } from './code-view.js';
 import { createWhatIf } from './whatif.js';
 import { createChecks } from './check-ui.js';
 import { lessonStatus } from './checks.js';
-import { prereqStatus, pager, hotLines, lessonPlace } from './model.js';
+import { prereqStatus, pager, lessonPlace, linkText, sectionList, SECTIONS } from './model.js';
+import { markTerms } from './terms.js';
 
-const SECTIONS = [
-  ['problem', 'The problem'],
-  ['watch', 'Watch it run'],
-  ['hood', 'Under the hood'],
-  ['try', 'Try it'],
-  ['production', 'In production'],
-  ['frameworks', 'In the frameworks'],
-  ['check', 'Check'],
-  ['build', 'Build step'],
-];
 const TIER_LABEL = { core: 'Core', depth: 'Depth', specialist: 'Specialist' };
 
 function hasSteps(bundle) {
@@ -58,7 +51,7 @@ function breadcrumb(bundle, index) {
   if (!place) return null;
   return h('nav', { class: 'crumbs', 'aria-label': 'Where this lesson sits' },
     h('ol', null,
-      h('li', null, `Part ${fmtInt(place.part.n)}: ${place.part.title}`),
+      h('li', null, h('a', { href: '#home' }, `Part ${fmtInt(place.part.n)}: ${place.part.title}`)),
       h('li', null, `Module ${place.module.id}: ${place.module.title}`),
       h('li', { 'aria-current': 'page' }, `Lesson ${fmtInt(place.n)} of ${fmtInt(place.of)}`)));
 }
@@ -126,21 +119,70 @@ function markDone(head) {
 
 // ---- sections ----
 
+// Scrolling follows the reader's motion setting.
+function motion() {
+  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+}
+
+function kbd(text) {
+  return h('kbd', null, text);
+}
+
+// One quiet line of buttons; the section in view carries aria-current="location".
+function sectionIndex(list, nodeOf) {
+  const buttons = list.map(([key, label]) => h('button', {
+    type: 'button', 'data-section-link': key,
+    onclick() {
+      const sec = nodeOf(key);
+      sec.scrollIntoView({ block: 'start', behavior: motion() });
+      sec.querySelector('h2').focus({ preventScroll: true });
+    },
+  }, label));
+  const nav = h('nav', { class: 'sindex', 'data-section-index': '', 'aria-label': 'Sections of this lesson' },
+    h('ol', null, buttons.map((b) => h('li', null, b))));
+  const seen = new Map();
+  let io = null;
+  if (typeof IntersectionObserver === 'function') {
+    try {
+      io = new IntersectionObserver((entries) => {
+        for (const e of entries) seen.set(e.target, e.isIntersecting);
+        const at = list.findIndex(([key]) => seen.get(nodeOf(key)));
+        if (at < 0) return;
+        buttons.forEach((b, i) => (i === at ? b.setAttribute('aria-current', 'location') : b.removeAttribute('aria-current')));
+      }, { rootMargin: '-15% 0px -55% 0px' });
+      for (const [key] of list) io.observe(nodeOf(key));
+    } catch {
+      io = null;
+    }
+  }
+  return { nav, destroy: () => io && io.disconnect() };
+}
+
+function termsBox(terms) {
+  if (!terms.length) return null;
+  return h('aside', { class: 'terms-box', 'aria-labelledby': 'lsec-terms' },
+    h('h2', { id: 'lsec-terms' }, 'Terms in this lesson'),
+    h('dl', { class: 'terms' }, terms.map((t) => h('div', { 'data-term-def': t.term, tabindex: '-1' },
+      h('dt', null, t.term), h('dd', null, t.definition)))));
+}
+
 function frameworkList(entries) {
   if (!entries.length) return null;
-  return h('ul', { class: 'fw' }, entries.map((f) => h('li', { 'data-framework': f.name },
+  const sorted = [...entries].sort((a, b) => a.name.localeCompare(b.name, 'en'));
+  return h('ul', { class: 'fw' }, sorted.map((f) => h('li', { 'data-framework': f.name },
     h('p', { class: 'fw-h' }, h('b', null, f.name), h('span', { class: 'fw-v' }, f.vendor)),
     h('p', { class: 'fw-t' }, f.text),
-    h('p', { class: 'fw-a' }, h('a', { href: f.source, rel: 'noreferrer' }, `As of ${f.as_of}`)))));
+    h('p', { class: 'fw-a' }, `Read ${f.as_of}: `, h('a', { href: f.source, rel: 'noreferrer' }, linkText(f.source))))));
 }
 
 function sourceList(sources) {
   if (!sources.length) return null;
   return h('section', { class: 'lsec lsrc', 'data-sources': '', 'aria-labelledby': 'lsec-sources' },
-    h('h2', { id: 'lsec-sources' }, 'Sources'),
+    h('h2', { id: 'lsec-sources', tabindex: '-1' }, 'Sources'),
     h('ol', { class: 'src' }, sources.map((s) => h('li', null,
-      h('a', { href: s.url, rel: 'noreferrer' }, s.title),
-      h('span', { class: 'src-m' }, `${s.org}, ${s.date}`)))));
+      h('span', { class: 'src-t' }, s.title), ' ',
+      h('span', { class: 'src-m' }, `${s.org}, ${s.date}.`), ' ',
+      h('a', { href: s.url, rel: 'noreferrer' }, linkText(s.url))))));
 }
 
 function pagerNav(bundle, index) {
@@ -201,29 +243,61 @@ function build(el, { bundle, index, store, initialStep, head, onProgress }, undo
   fillHead(head, title, bundle, index, store, steps, undo);
 
   const hosts = {};
-  const nodes = SECTIONS.map(([key, label]) => {
+  const proses = [];
+  const secs = {};
+  for (const [key, label] of SECTIONS) {
     const headingId = `lsec-${key}`;
     const prose = h('div', { class: 'prose' });
     prose.innerHTML = Object.hasOwn(sections, key) ? sections[key] : '';
-    const extra = h('div', { class: 'lsec-x' });
-    hosts[key] = extra;
-    return h('section', { class: 'lsec', 'data-section': key, 'aria-labelledby': headingId },
-      h('h2', { id: headingId }, label), prose, extra);
-  });
+    proses.push(prose);
+    hosts[key] = h('div', { class: 'lsec-x' });
+    secs[key] = h('section', { class: 'lsec', 'data-section': key, 'aria-labelledby': headingId },
+      h('h2', { id: headingId, tabindex: '-1' }, label), prose, hosts[key]);
+  }
+  const terms = bundle.terms || [];
   const sourcesNode = sourceList(bundle.sources || []);
-  const pagerNode = pagerNav(bundle, index);
-  const placed = [...nodes, ...(sourcesNode ? [sourcesNode] : []), pagerNode];
+  const boardCol = steps ? h('div', { class: 'board-col' }) : null;
+  const ledgerHost = steps ? h('div', { class: 'lesson-ledger' }) : null;
+  if (steps) {
+    secs.watch.insertBefore(h('div', { class: 'watch-help' },
+      h('p', null, 'The board is the harness at work: the rack is the context window it keeps, the dark slot is the model, the printer runs the tool. The stations a step uses are lit; the others dim.'),
+      h('p', { class: 'keys' }, 'While the board is on screen: ', kbd('Left'), ' and ', kbd('Right'), ' step, ',
+        kbd('Space'), ' plays or pauses, ', kbd('R'), ' replays, ', kbd('1'), ' to ', kbd('9'), ' jump.')), hosts.watch);
+  }
+  const placed = [secs.problem, termsBox(terms), secs.watch, boardCol, ledgerHost,
+    secs.hood, secs.try, secs.production, secs.frameworks, secs.check, secs.build,
+    sourcesNode, pagerNav(bundle, index)].filter(Boolean);
   el.append(...placed);
   undo(() => { for (const node of placed) node.remove(); });
+
+  const idx = sectionIndex(sectionList(bundle), (key) => (key === 'sources' ? sourcesNode : secs[key]));
+  head.before(idx.nav);
+  undo(() => { idx.destroy(); idx.nav.remove(); });
+
+  // The first use of each term, in reading order, leads to its definition.
+  let left = terms;
+  for (const prose of proses) {
+    const marked = markTerms(prose, left);
+    left = left.filter((t) => !marked.includes(t.term));
+  }
+  const onTerm = (e) => {
+    const btn = e.target.closest && e.target.closest('button.term');
+    const def = btn && [...el.querySelectorAll('[data-term-def]')].find((d) => d.getAttribute('data-term-def') === btn.getAttribute('data-term'));
+    if (!def) return;
+    def.scrollIntoView({ block: 'center', behavior: motion() });
+    def.focus({ preventScroll: true });
+  };
+  el.addEventListener('click', onTerm);
+  undo(() => el.removeEventListener('click', onTerm));
 
   const fw = frameworkList(bundle.frameworks || []);
   if (fw) hosts.frameworks.append(fw);
 
-  // Code views first: the stage reports its first step while it is being built.
+  // Code listings first: the stage reports its first step while it is being built.
   const views = [];
   for (const [id, block] of Object.entries(bundle.code || {})) {
     const view = createCodeView(hosts.hood, { id, ...block });
-    views.push({ id, view });
+    views.push(view);
     undo(() => view.destroy());
   }
 
@@ -252,26 +326,23 @@ function build(el, { bundle, index, store, initialStep, head, onProgress }, undo
   };
   let run = runOf(null);
   const compare = variants.length ? { a: { label: 'As written', run }, b: { label: variants[0].label, run: runOf(variants[0].id) } } : null;
-  const runNote = h('p', { class: 'run-note', hidden: true });
-  hosts.watch.append(runNote);
   const follow = (n) => {
-    const snap = run && run.steps[n - 1];
-    for (const { id, view } of views) view.highlight(hotLines(snap, id));
+    for (const view of views) view.update(run && run.steps[n - 1]);
   };
-  const stage = createStage(hosts.watch, { run, store, slug: bundle.slug, initialStep, onStep: follow, compare });
+  const stage = createStage(boardCol, {
+    run, store, slug: bundle.slug, initialStep, onStep: follow, compare, ledgerEl: ledgerHost, originEl: ledgerHost, keyHelp: false,
+  });
   setStage(stage);
   undo(() => stage.destroy());
 
+  // Switching run keeps the step on screen (setRun clamps it), so Compare and the board line up;
+  // the stage's run plate says which run it is.
   if (variants.length) {
     const whatif = createWhatIf(hosts.try, {
       variants,
       onChoose(variantId) {
         run = runOf(variantId);
         stage.setRun(run);
-        stage.goto(1);   // setRun keeps the step it was on; a new run starts at step 1
-        const v = variants.find((x) => x.id === variantId);
-        runNote.hidden = !v;
-        runNote.textContent = v ? `Showing the what-if “${v.label}” from Try it.` : '';
       },
     });
     undo(() => whatif.destroy());

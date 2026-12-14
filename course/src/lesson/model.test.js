@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createStore } from '../core/store.js';
-import { prereqStatus, pager, hotLines, lessonPlace, codeTokens, lineRanges } from './model.js';
+import { prereqStatus, pager, hotLines, lessonPlace, codeTokens, lineRanges, hotStatus, linkText, sectionList } from './model.js';
 
 // The real course index and lesson bundle, written by `make build`.
 const INDEX = JSON.parse(readFileSync(new URL('../../dist/data/index.json', import.meta.url), 'utf8'));
@@ -28,6 +28,30 @@ test('prereqStatus', () => assert.deepEqual(prereqStatus(BUNDLE_02_2, INDEX, sto
 test('pager skips lessons that are not written', () => assert.deepEqual(pager(BUNDLE_02_2, INDEX), {prev: null, next: null, nextCore: null}));
 test('hotLines', () => assert.deepEqual([...hotLines({code: {loop: [[2, 4], [7, 7]]}}, 'loop')], [2, 3, 4, 7]));
 test('hotLines for a block the step does not mention', () => assert.equal(hotLines({code: {}}, 'loop').size, 0));
+
+test('hotStatus', () => {
+  assert.equal(hotStatus({index: 3, name: 'The harness runs the tool', code: {loop: [[23, 28]]}}, 'loop'),
+    'Step 4, The harness runs the tool: lines 23 to 28.');
+  assert.equal(hotStatus({index: 0, name: 'You ask', code: {loop: [[5, 5]], tool: [[3, 4], [6, 6]]}}, 'tool'),
+    'Step 1, You ask: lines 3 to 4, 6.');
+  assert.equal(hotStatus({index: 0, name: 'You ask', code: {}}, 'loop'), 'Step 1, You ask: no lines in this region.');
+});
+test('hotStatus names one line in the singular, and reads a missing snapshot as no step', () => {
+  assert.equal(hotStatus({index: 1, name: 'Sent', code: {loop: [[5, 5]]}}, 'loop'), 'Step 2, Sent: line 5.');
+  assert.equal(hotStatus(null, 'loop'), '');
+});
+test('linkText', () => assert.equal(linkText('https://www.example.com/docs/a/'), 'example.com/docs/a'));
+test('linkText keeps a bare host and leaves text that is not a URL alone', () => {
+  assert.equal(linkText('https://example.org/'), 'example.org');
+  assert.equal(linkText('not a url'), 'not a url');
+});
+test('sectionList for 02.2', () => assert.deepEqual(sectionList(BUNDLE_02_2).map(s => s[0]),
+  ['problem', 'watch', 'hood', 'try', 'production', 'frameworks', 'check', 'build', 'sources']));
+test('sectionList leaves out sections the bundle lacks, and Sources when there are none', () => {
+  assert.deepEqual(sectionList({sections: {problem: 'x', check: 'y'}, sources: []}),
+    [['problem', 'The problem'], ['check', 'Check']]);
+  assert.deepEqual(sectionList({}), []);
+});
 
 test('prereqStatus marks a written prerequisite and whether it is passed', () => {
   const b = { id: '02.2', prerequisites: ['01.1', '01.3', '09.9'] };
@@ -92,40 +116,11 @@ test('lineRanges writes a set of lines as ranges, in words', () => {
   assert.equal(lineRanges(new Set()), '');
 });
 
-// ---- code token colours (code.css): light-dark() of two hex colours, readable on the code ground ----
+// ---- the listing is printed in the board's own tokens (code.css sets no colour of its own) ----
 
-function luminance(hex) {
-  assert.match(hex, /^#[0-9a-f]{6}$/i, `six-digit hex: ${hex}`);
-  const n = parseInt(hex.slice(1), 16);
-  const ch = (c) => { const s = c / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
-  return 0.2126 * ch(n >> 16) + 0.7152 * ch((n >> 8) & 255) + 0.0722 * ch(n & 255);
-}
-
-function contrast(a, b) {
-  const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
-  return (x + 0.05) / (y + 0.05);
-}
-
-const CODE_TOKENS = ['--code-bg', '--code-ink', '--code-kw', '--code-str', '--code-num', '--code-com', '--code-fn', '--code-bi', '--code-op', '--code-hot'];
-const LIGHT_DARK = /^light-dark\(\s*(#[0-9a-fA-F]{6})\s*,\s*(#[0-9a-fA-F]{6})\s*\)$/;
-
-test('code token colours are light-dark() in one :root block, with readable contrast in both schemes', () => {
+test('code.css uses only the shared colour tokens', () => {
   const css = readFileSync(new URL('../styles/code.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-  assert.doesNotMatch(css, /prefers-color-scheme|data-theme/, 'the scheme comes from tokens.css');
-  const m = /(?:^|\})\s*:root\s*\{([^}]*)\}/.exec(css);
-  assert.ok(m, ':root block');
-  const decls = Object.fromEntries([...m[1].matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)].map((d) => [d[1], d[2].trim()]));
-  const themes = { light: {}, dark: {} };
-  for (const name of CODE_TOKENS) {
-    const ld = LIGHT_DARK.exec(decls[name] || '');
-    assert.ok(ld, `${name} is light-dark(#hex, #hex)`);
-    [themes.light[name], themes.dark[name]] = [ld[1], ld[2]];
-  }
-  for (const theme of ['light', 'dark']) {
-    const t = themes[theme];
-    for (const name of CODE_TOKENS.filter((n) => n !== '--code-bg' && n !== '--code-hot')) {
-      assert.ok(contrast(t[name], t['--code-bg']) >= 4.5, `${theme} ${name} on --code-bg`);
-      assert.ok(contrast(t[name], t['--code-hot']) >= 4.5, `${theme} ${name} on --code-hot`);
-    }
-  }
+  assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|light-dark\(|:root/i);
+  const used = new Set([...css.matchAll(/var\((--[a-z0-9-]+)\)/g)].map((m) => m[1]));
+  for (const name of used) assert.match(name, /^--(page|stock|stock-edge|stock-back|ink|muted|line|mark|rail-deep|shadow|font-mono|wdth-chrome|k-error)$/, name);
 });

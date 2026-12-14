@@ -907,12 +907,12 @@ test('a chip click with a modifier or another button is left to the browser', ()
 
 // ---- Task 10: the ledger, in the stage or in a host the page gives (ledgerEl) ----
 
-function ledgerStage(fn, { ledgerEl = null } = {}) {
+function ledgerStage(fn, opts = {}) {
   RENDERERS.fine = () => ({ apply() {}, destroy() {} });
   try {
     withFakeDocument((keydown) => withFakeObserver((made) => {
       const host = new FakeElement('div');
-      const stage = createStage(host, { run: threeSteps(), store: STORE, slug: 'x', route: false, ledgerEl });
+      const stage = createStage(host, { run: threeSteps(), store: STORE, slug: 'x', route: false, ...opts });
       try {
         fn({ stage, host, root: host.children[0], keydown, made });
       } finally {
@@ -970,4 +970,34 @@ test('Space on a focused tab panel, such as a back view\'s Neutral format, is le
   assert.equal(keyCommand({ key: ' ', target: fakeTarget('DIV', { role: 'tabpanel' }) }, 9), null);
   assert.equal(keyCommand({ key: ' ', target: fakeTarget('DIV', { role: 'tabpanel' }), repeat: true }, 9), null);
   assert.deepEqual(keyCommand({ key: 'ArrowRight', target: fakeTarget('DIV', { role: 'tabpanel' }) }, 9), { type: 'next' });
+});
+
+// ---- Task 12: the lesson page places the origin note (originEl) and carries the key line itself (keyHelp) ----
+
+const isOrigin = (n) => n.getAttribute('class') === 'stage-origin';
+
+test('with originEl the origin note goes there, follows the run, and destroy takes it away', () => {
+  const out = new FakeElement('div');
+  ledgerStage(({ stage, root }) => {
+    assert.equal(findAll(root, isOrigin).length, 0);
+    const [note] = findAll(out, isOrigin);
+    assert.equal(note.hidden ? null : textOf(note), ORIGIN_NOTES['hand-written']);
+    stage.setRun({ ...threeSteps(), origin: 'recorded' });
+    assert.equal(note.hidden, true);
+  }, { originEl: out });
+  assert.equal(out.children.length, 0);
+});
+
+test('keyHelp: false leaves the key line out; by default the stage has it', () => {
+  const keyLines = (root) => findAll(root, (n) => n.getAttribute('class') === 'keys').length;
+  ledgerStage(({ root }) => assert.equal(keyLines(root), 1));
+  ledgerStage(({ root }) => assert.equal(keyLines(root), 0), { keyHelp: false });
+});
+
+test('every step chip keeps its step name in the DOM (only CSS hides it), so the chip is named', () => {
+  ledgerStage(({ root }) => {
+    const names = findAll(root, (n) => n.hasAttribute('data-step-chip'))
+      .map((c) => findAll(c, (n) => n.getAttribute('class') === 'chip-t').map(textOf));
+    assert.deepEqual(names, threeSteps().steps.map((s) => [s.name]));
+  });
 });

@@ -120,3 +120,40 @@ export function lineRanges(set) {
   }
   return out.join(', ');
 }
+
+// The listing's status line: the step and the lines of this block it runs, in words.
+export function hotStatus(snap, blockId) {
+  if (!snap) return '';
+  const lines = hotLines(snap, blockId);
+  const where = lines.size ? `${lines.size > 1 ? 'lines' : 'line'} ${lineRanges(lines)}` : 'no lines in this region';
+  return `Step ${snap.index + 1}, ${snap.name}: ${where}.`;
+}
+
+// A link shown as text: the host without www, then the path without its trailing slash.
+export function linkText(url) {
+  try {
+    const u = new URL(url);
+    return u.host.replace(/^www\./, '') + u.pathname.replace(/\/$/, '');
+  } catch {
+    return String(url);
+  }
+}
+
+export const SECTIONS = [
+  ['problem', 'The problem'],
+  ['watch', 'Watch it run'],
+  ['hood', 'Under the hood'],
+  ['try', 'Try it'],
+  ['production', 'In production'],
+  ['frameworks', 'In the frameworks'],
+  ['check', 'Check'],
+  ['build', 'Build step'],
+];
+
+// The section index: the sections the bundle has, in order, then Sources when it has any.
+export function sectionList(bundle) {
+  const have = (bundle && bundle.sections) || {};
+  const out = SECTIONS.filter(([key]) => Object.hasOwn(have, key));
+  if (bundle && Array.isArray(bundle.sources) && bundle.sources.length) out.push(['sources', 'Sources']);
+  return out;
+}

@@ -3,9 +3,6 @@
    Strip Board's chrome: paper stock on the page, ink for the current thing, colour only for
    the six kinds, drawn as swatches on stock with their own ink for text. */
 
-/* A lesson with a stage gets a wider column; prose keeps its own measure. */
-.lesson:has([data-stage]) { max-width: 1180px; }
-
 .stage {
   container: stage / inline-size;
   display: grid; gap: 12px;
@@ -23,16 +20,14 @@
 .run-plate[hidden] { display: none; }
 .rp-k { padding: 4px 7px 3px; background: var(--ink); color: var(--page); border-radius: 2px; font: 600 15px/1 var(--font-display); }
 
-.chips {
-  position: relative; flex: 1 1 320px; min-width: 0;
-  display: flex; gap: 6px; margin: 0; padding: 6px 2px 8px; list-style: none;
-  overflow-x: auto; scroll-snap-type: x proximity;
-  scrollbar-width: thin; scrollbar-color: var(--rail-deep) transparent;
-}
-.chips li { flex: none; scroll-snap-align: start; }
+/* Chips are numbers; the current one also shows its name. The other names stay in the DOM,
+   visually hidden, so every chip keeps its accessible name. No chip is ever cut: a row that
+   does not fit wraps. */
+.chips { display: flex; flex-wrap: wrap; gap: 6px 4px; min-width: 0; margin: 0; padding: 6px 0 0; list-style: none; }
+.chips li { flex: none; }
 .chip {
   position: relative; display: inline-flex; align-items: center; gap: 8px;
-  min-height: 40px; padding: 0 12px 0 0;
+  min-height: 40px; padding: 0;
   background: var(--stock); color: var(--muted);
   border-radius: 2px; box-shadow: 0 1px 0 var(--stock-edge);
   text-decoration: none; white-space: nowrap;
@@ -41,11 +36,12 @@
 .chip:hover { background: var(--stock-back); color: var(--ink); }
 .chip[data-state="past"] { color: var(--ink); }
 .chip-n {
-  align-self: stretch; display: grid; place-items: center; width: 28px;
+  align-self: stretch; display: grid; place-items: center; width: 32px;
   background: var(--rail); color: var(--ink); border-radius: 2px 0 0 2px;
   font: 600 17px/1 var(--font-display); font-variant-numeric: tabular-nums;
 }
-.chip[aria-current="step"] { background: var(--ink); color: var(--page); }
+.chip:not([aria-current]) .chip-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.chip[aria-current="step"] { padding-right: 12px; background: var(--ink); color: var(--page); }
 .chip[aria-current="step"] .chip-n { background: var(--stock); }
 /* The step just left carries a small drawn flag, so the way back is visible without colour. */
 .chip[data-left]::after {
@@ -127,7 +123,7 @@
 }
 
 /* ---- the controls ---- */
-.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 8px; }
 .transport { display: inline-flex; }
 .tb {
   width: 44px; height: 44px; display: grid; place-items: center; margin: 0 0 0 -1px; padding: 0;
@@ -146,7 +142,7 @@
 
 /* The scrubber: one segment per step under a range that snaps to whole steps. The range is
    inset by half a segment, so its thumb sits over the middle of each segment. */
-.rail { --n: 9; position: relative; flex: 1 1 160px; min-width: 120px; height: 44px; }
+.rail { --n: 9; position: relative; flex: 1 1 80px; height: 44px; }
 .segs { position: absolute; left: 0; right: 0; top: 17px; height: 10px; display: flex; gap: 3px; pointer-events: none; }
 .seg { flex: 1; background: var(--rail); border-radius: 1px; }
 .seg[data-state="past"] { background: var(--rail-deep); }
@@ -200,7 +196,7 @@
 
 /* ---- the caption ---- */
 .caption {
-  padding: 13px 16px 15px;
+  padding: 10px 14px 12px;
   background: var(--stock); border-radius: 3px; box-shadow: 0 1px 0 var(--stock-edge);
   font-variation-settings: 'wdth' var(--wdth-prose);
 }
@@ -219,7 +215,7 @@
 .rs[data-role="solution"] { border-radius: 50%; }
 .rs[data-role="trade-off"] { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
 .rs[data-role="insight"] { border-radius: 50%; background: transparent; border: 2px solid var(--ink); }
-.cap-text { margin: 8px 0 0; max-width: 68ch; font-size: 16.5px; line-height: 1.6; text-wrap: pretty; }
+.cap-text { margin: 6px 0 0; max-width: 68ch; font-size: 16px; line-height: 1.5; text-wrap: pretty; }
 
 .stage-origin {
   max-width: 80ch;

@@ -1,6 +1,6 @@
 /* The shell in the Strip Board language: a header on a rail, the Lessons drawer (a modal
-   dialog at every width), the marks and buttons shared across pages, the lesson frame and
-   errors. Home is home.css. The base type, selection, focus ring and kbd come from
+   dialog at every width), the marks and buttons shared across pages, and errors. Home is
+   home.css; the lesson page is lesson.css. The base type, selection, focus ring and kbd come from
    tokens.css. */
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -196,23 +196,8 @@ h1, h2, h3, h4 { text-wrap: balance; }
   letter-spacing: -0.005em;
 }
 .home h1:focus, .lesson h1:focus { outline: none; }
-.lede { margin: 14px 0 0; max-width: 62ch; font-size: 19px; line-height: 1.5; text-wrap: pretty; }
 
-/* ---- lesson frame (the lesson page itself is lesson.css) ---- */
-.lesson { max-width: 760px; margin: 0 auto; }
-.lmeta {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px;
-  margin: 0 0 14px; font-size: 14px; color: var(--muted);
-  font-variation-settings: 'wdth' var(--wdth-chrome);
-}
-.lmeta .lid { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ink); }
-.draft { padding: 0 6px; border: 1px solid currentColor; font-size: 13px; }
-.pre { margin: 14px 0 0; font-size: 14px; color: var(--muted); }
-.lsec { margin-top: 44px; padding-top: 12px; border-top: 1px solid var(--line); }
-.lsec > h2 { margin: 0 0 12px; font: 600 30px/1.1 var(--font-display); }
-.prose { max-width: 68ch; }
-.prose p { margin: 0 0 1em; }
-.prose code { overflow-wrap: anywhere; }
+/* ---- loading and the boot screen (the lesson page is lesson.css) ---- */
 .loading, .boot { color: var(--muted); }
 .boot { padding: 48px max(16px, 4vw); }
 .boot .go { margin-top: 8px; }
