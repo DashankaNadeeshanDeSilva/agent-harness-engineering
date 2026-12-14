@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { RENDERERS, ORIGIN_NOTES, stepFromKey, keyCommand, shouldAnimate, createStage } from './stage.js';
+import { RENDERERS, ORIGIN_NOTES, KEYS_MIN_VISIBLE, stepFromKey, keyCommand, keysLive, shouldAnimate, createStage } from './stage.js';
 import { compileRun } from '../core/run.js';
 import { createSequence } from '../renderers/sequence.js';
 
@@ -399,4 +399,167 @@ test('the origin notes say what the shared contract says', () => {
     + 'output from the companion code. Token counts are estimates at four characters per token.');
   assert.equal(ORIGIN_NOTES.authored, 'Example run, written by hand for this lesson. Some or all of its steps did not come '
     + 'from the companion code, and their numbers are examples.');
+});
+
+// ---- Strip Board plan Task 5: stage keys act only when the stage is on screen or focused ----
+
+test('keysLive', () => {
+  assert.equal(KEYS_MIN_VISIBLE, 0.3);
+  assert.equal(keysLive({ focusInside: false, ratio: 0.29 }), false);
+  assert.equal(keysLive({ focusInside: false, ratio: 0.3 }), true);
+  assert.equal(keysLive({ focusInside: true, ratio: 0 }), true);
+});
+
+// A fake IntersectionObserver the test drives: see(ratio) reports the observed element at
+// that ratio, as the browser's callback would.
+function withFakeObserver(fn) {
+  const had = Object.hasOwn(globalThis, 'IntersectionObserver');
+  const saved = globalThis.IntersectionObserver;
+  const made = [];
+  globalThis.IntersectionObserver = class {
+    constructor(callback, options) {
+      this.callback = callback;
+      this.options = options;
+      this.targets = [];
+      this.disconnected = false;
+      made.push(this);
+    }
+    observe(el) { this.targets.push(el); }
+    unobserve(el) { this.targets = this.targets.filter((t) => t !== el); }
+    disconnect() { this.disconnected = true; this.targets = []; }
+    see(ratio) {
+      this.callback(this.targets.map((target) => ({ target, intersectionRatio: ratio, isIntersecting: ratio > 0 })), this);
+    }
+  };
+  try {
+    return fn(made);
+  } finally {
+    if (had) globalThis.IntersectionObserver = saved;
+    else delete globalThis.IntersectionObserver;
+  }
+}
+
+function threeSteps() {
+  const run = tinyRun('fine');
+  return { ...run, steps: [...run.steps, { ...run.steps[1], id: 's3', name: 'Step 3' }] };
+}
+
+// A keydown sent to every document listener; returns whether it was preventDefault-ed.
+function press(keydown, k, target) {
+  let prevented = false;
+  const e = { key: k, target, defaultPrevented: false, preventDefault() { prevented = true; this.defaultPrevented = true; } };
+  for (const f of keydown) f(e);
+  return prevented;
+}
+
+function keyStage(fn) {
+  RENDERERS.fine = () => ({ apply() {}, destroy() {} });
+  try {
+    withFakeDocument((keydown) => withFakeObserver((made) => {
+      const host = new FakeElement('div');
+      const stage = createStage(host, { run: threeSteps(), store: STORE, slug: 'x', route: false });
+      try {
+        fn({ stage, root: host.children[0], keydown, made });
+      } finally {
+        stage.destroy();
+      }
+    }));
+  } finally {
+    delete RENDERERS.fine;
+  }
+}
+
+test('one observer per stage, on its view, with thresholds 0, 0.3 and 1', () => {
+  keyStage(({ root, made }) => {
+    assert.equal(made.length, 1);
+    assert.deepEqual(made[0].options.threshold, [0, 0.3, 1]);
+    assert.equal(made[0].targets.length, 1);
+    assert.equal(made[0].targets[0].getAttribute('class'), 'stage-views');
+    assert.equal(made[0].targets[0].parent, root);
+  });
+});
+
+test('off screen with focus on the page, Space is left to the page and does not play', () => {
+  keyStage(({ stage, keydown, made }) => {
+    made[0].see(0.1);
+    assert.equal(press(keydown, ' ', BODY), false);
+    assert.equal(stage.player.state().playing, false);
+    assert.equal(press(keydown, 'ArrowRight', BODY), false);
+    assert.equal(press(keydown, '3', BODY), false);
+    assert.equal(stage.step(), 1);
+  });
+});
+
+test('on screen, ArrowRight steps and Space plays, both taken from the page', () => {
+  keyStage(({ stage, keydown, made }) => {
+    made[0].see(0.5);
+    assert.equal(press(keydown, 'ArrowRight', BODY), true);
+    assert.equal(stage.step(), 2);
+    assert.equal(press(keydown, ' ', BODY), true);
+    assert.equal(stage.player.state().playing, true);
+  });
+});
+
+test('off screen with focus inside the stage, ArrowRight still steps', () => {
+  keyStage(({ stage, root, keydown, made }) => {
+    made[0].see(0);
+    const [next] = findAll(root, (n) => n.getAttribute('data-ctl') === 'next');
+    assert.equal(press(keydown, 'ArrowRight', next), true);
+    assert.equal(stage.step(), 2);
+  });
+});
+
+test('data-keys follows the visible ratio', () => {
+  keyStage(({ root, made }) => {
+    assert.equal(root.getAttribute('data-keys'), 'off');
+    made[0].see(0.3);
+    assert.equal(root.getAttribute('data-keys'), 'on');
+    made[0].see(0.29);
+    assert.equal(root.getAttribute('data-keys'), 'off');
+    made[0].see(1);
+    assert.equal(root.getAttribute('data-keys'), 'on');
+    made[0].see(0);
+    assert.equal(root.getAttribute('data-keys'), 'off');
+  });
+});
+
+test('destroy disconnects the observer', () => {
+  let observer = null;
+  keyStage(({ made }) => { observer = made[0]; });
+  assert.equal(observer.disconnected, true);
+});
+
+test('without IntersectionObserver, keys act only with focus inside the stage', () => {
+  RENDERERS.fine = () => ({ apply() {}, destroy() {} });
+  const had = Object.hasOwn(globalThis, 'IntersectionObserver');
+  const saved = globalThis.IntersectionObserver;
+  delete globalThis.IntersectionObserver;
+  try {
+    withFakeDocument((keydown) => {
+      const host = new FakeElement('div');
+      const stage = createStage(host, { run: threeSteps(), store: STORE, slug: 'x', route: false });
+      const root = host.children[0];
+      assert.equal(root.getAttribute('data-keys'), 'off');
+      assert.equal(press(keydown, 'ArrowRight', BODY), false);
+      assert.equal(stage.step(), 1);
+      const [back] = findAll(root, (n) => n.getAttribute('data-ctl') === 'back');
+      assert.equal(press(keydown, 'ArrowRight', back), true);
+      assert.equal(stage.step(), 2);
+      stage.destroy();
+    });
+  } finally {
+    if (had) globalThis.IntersectionObserver = saved;
+    delete RENDERERS.fine;
+  }
+});
+
+test('the key help line names keys in words, with no arrow or dash glyphs', () => {
+  keyStage(({ root }) => {
+    const [help] = findAll(root, (n) => n.getAttribute('class') === 'keys');
+    const text = textOf(help);
+    assert.equal(text, 'While the stage is on screen: Left and Right step, Space plays or pauses, R replays, 1 to 9 jump.');
+    for (const glyph of ['←', '→', '–']) assert.equal(text.includes(glyph), false, glyph);
+    const kbds = findAll(help, (n) => n.tagName === 'KBD').map(textOf);
+    assert.deepEqual(kbds, ['Left', 'Right', 'Space', 'R', '1', '9']);
+  });
 });
