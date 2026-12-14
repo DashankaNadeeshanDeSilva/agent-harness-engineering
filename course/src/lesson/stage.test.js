@@ -135,6 +135,20 @@ class FakeElement extends FakeNode {
       this.children.push(node);
     }
   }
+  // As in the DOM: a node moved here leaves its old parent; a null reference appends.
+  insertBefore(node, ref) {
+    node.remove();
+    node.parent = this;
+    const at = ref ? this.children.indexOf(ref) : -1;
+    if (at < 0) this.children.push(node);
+    else this.children.splice(at, 0, node);
+    return node;
+  }
+  // As in the DOM: true for the element itself and its descendants, false for null.
+  contains(node) {
+    for (let n = node; n; n = n.parent) if (n === this) return true;
+    return false;
+  }
   setAttribute(k, v) { this.attrs.set(k, String(v)); }
   getAttribute(k) { return this.attrs.has(k) ? this.attrs.get(k) : null; }
   removeAttribute(k) { this.attrs.delete(k); }
@@ -154,6 +168,7 @@ function withFakeDocument(fn) {
     createElementNS: (ns, t) => new FakeElement(t),
     addEventListener: (type, f) => { if (type === 'keydown') keydown.add(f); },
     removeEventListener: (type, f) => { if (type === 'keydown') keydown.delete(f); },
+    activeElement: null,   // nothing focused: the ledger and inspector move no focus
   };
   try {
     return fn(keydown);
