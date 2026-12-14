@@ -343,3 +343,27 @@ def test_a_block_replaced_once_is_gone_for_a_later_compact():
             "context.compact e4 replaces 'e2', which is not in the window at that point")
     events[3] = [{"type": "context.compact", "replaced": ["e3"], "summary_tokens": 1}]
     assert compile_stage(block(steps=[step(f"c{i}", events=e) for i, e in enumerate(events)]), root=ROOT)["steps"]
+
+
+# Review of Task 1: the variant-origin check compares the traces' origins, whatever inline steps either run adds.
+
+def test_trace_origins_are_compared_even_when_the_variant_adds_an_inline_step(tmp_path):
+    extra = step("v-extra", events=[{"type": "assistant.deliver", "text": "Again"}])
+    variant = {"id": "x", "label": "X", "trace": write_trace(tmp_path, recorded),
+               "steps": [*takes(*NINE, prefix="v"), extra]}
+    rejects(block(trace=SLUGIFY, steps=takes(*NINE), variants=[variant]),
+            "variant 'x': its origin 'recorded' differs from the stage's 'hand-written'")
+
+
+def test_trace_origins_are_compared_even_when_the_stage_adds_an_inline_step(tmp_path):
+    extra = step("extra", events=[{"type": "assistant.deliver", "text": "Again"}])
+    variant = {"id": "x", "label": "X", "trace": write_trace(tmp_path, recorded), "steps": takes(*NINE, prefix="v")}
+    rejects(block(trace=SLUGIFY, steps=[*takes(*NINE), extra], variants=[variant]),
+            "variant 'x': its origin 'recorded' differs from the stage's 'hand-written'")
+
+
+def test_matching_trace_origins_with_an_inline_step_are_authored():
+    extra = step("v-extra", events=[{"type": "assistant.deliver", "text": "Again"}])
+    variant = {"id": "x", "label": "X", "trace": MISSING,
+               "steps": [*takes(2, 1, 1, 2, 1, 3, 4, 2, 2, prefix="v"), extra]}
+    assert compile_stage(block(trace=SLUGIFY, steps=takes(*NINE), variants=[variant]), root=ROOT)["origin"] == "authored"

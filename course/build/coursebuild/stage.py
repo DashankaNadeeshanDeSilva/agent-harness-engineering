@@ -253,9 +253,10 @@ def _check_compaction(steps: list[dict]):
             window = [bid for bid in window if bid not in event["replaced"]] + [eid]
 
 
-def _compile_run(raw: dict, root: Path, draft: bool, custom_metrics: set[str]) -> tuple[list[dict], str]:
-    """Compile the steps of the stage or of a variant. Returns (steps, origin): the trace's origin, or
-    "authored" when any step gives inline events."""
+def _compile_run(raw: dict, root: Path, draft: bool, custom_metrics: set[str]) -> tuple[list[dict], str, str | None]:
+    """Compile the steps of the stage or of a variant. Returns (steps, origin, trace_origin): origin is the
+    trace's origin, or "authored" when any step gives inline events; trace_origin is the trace's run.start
+    origin, or None for a run with no trace."""
     trace = _load_trace(root, raw["trace"]) if "trace" in raw else None
     steps_raw = raw["steps"]
     if not steps_raw:
@@ -278,8 +279,9 @@ def _compile_run(raw: dict, root: Path, draft: bool, custom_metrics: set[str]) -
         _fail(f"{unused} event{'s' if unused != 1 else ''} of the trace {'are' if unused != 1 else 'is'} not used: "
               f"the steps take {cursor['used']} of {len(trace)}")
     _check_compaction(steps)
+    trace_origin = trace[0]["origin"] if trace is not None else None
     authored = trace is None or any("events" in step for step in steps_raw)
-    return steps, "authored" if authored else trace[0]["origin"]
+    return steps, "authored" if authored else trace_origin, trace_origin
 
 
 def compile_stage(block: dict, *, root: Path, draft: bool = False) -> dict:
@@ -299,7 +301,7 @@ def compile_stage(block: dict, *, root: Path, draft: bool = False) -> dict:
         _fail("a renderer is listed twice")
     metrics, custom = _metrics(block["metrics"])
 
-    steps, origin = _compile_run(block, root, draft, custom)
+    steps, origin, trace_origin = _compile_run(block, root, draft, custom)
 
     variants, variant_ids, variant_origins = [], set(), []
     for n, raw in enumerate(block.get("variants") or [], 1):
@@ -311,9 +313,10 @@ def compile_stage(block: dict, *, root: Path, draft: bool = False) -> dict:
             if raw["id"] in variant_ids:
                 _fail("duplicate variant id")
             variant_ids.add(raw["id"])
-            variant_steps, variant_origin = _compile_run(raw, root, draft, custom)
-            if "authored" not in (variant_origin, origin) and variant_origin != origin:
-                _fail(f"its origin {variant_origin!r} differs from the stage's {origin!r}")
+            variant_steps, variant_origin, variant_trace_origin = _compile_run(raw, root, draft, custom)
+            # Two traces of different origins never share a stage, whatever inline steps either run adds.
+            if None not in (trace_origin, variant_trace_origin) and variant_trace_origin != trace_origin:
+                _fail(f"its origin {variant_trace_origin!r} differs from the stage's {trace_origin!r}")
             variant_origins.append(variant_origin)
         except StageError as exc:
             raise StageError(f"variant {label}: {exc}") from None
