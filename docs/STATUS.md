@@ -6,7 +6,7 @@ review and merge.
 
 | Task | State | Worker / branch | Commit | Evidence | Open points |
 |---|---|---|---|---|---|
-| 0 Project instructions and skills | running | ctx_51f3ae1aae59 / t00-project-docs | | | |
+| 0 Project instructions and skills | merged | ctx_51f3ae1aae59 / t00-project-docs | 25ec0cc, 95f00fa | checker red (7 missing) → exit 0; mutation test of checker (13 defects caught); CLAUDE.md 75 lines; skill bodies 63-116 lines | skill pressure tests not run (no sub-agents for workers); T20 must strip 'which task builds it' notes |
 | 1 Scaffold and runtime probe | merged | ctx_d463b9192425 / t01-scaffold-probe | ba93fdf | make test red→green (3 suites); probe: script, module, fetch, storage, hash all ok; artifact private, v1797235442-f27a | make build fails until T10 (expected) |
 | 2 Research brief | waiting | | | | |
 | 3 Harness plumbing | waiting | | | | |
@@ -44,3 +44,12 @@ review and merge.
   for later: (a) `node --test` with a glob that matches nothing exits 0, so `make test-js` can
   pass with zero JS tests (plan's own command; watch in later tasks); (b) the probe writes and
   removes a temporary `ahc-probe` key; the probe is deleted in T20.
+- 2026-12-14: T0 review: FINDINGS (no blockers). Sent back (follow-up ctx_0422b5f8c0a4):
+  rebase onto first-lesson; write-lesson's "before removing draft" order contradicted Tasks
+  19/20 (strict build needs draft gone; fact-check is T20); name `docs/artifact-runtime-notes.md`
+  in the index; two over-general statements in write-lesson and add-harness-stage. Left as is:
+  checker substring match for "never push", fenced paths, screenshot default.
+- 2026-12-14: T0 re-review CLEAN (all findings FIXED; rebase dropped nothing), merged
+  (9a45863); `make test` and `check_project_docs.py` green on first-lesson. Nits for T20 Step 6:
+  publish-course should confirm the T20 fact-check ran before publishing (rule only stated in
+  write-lesson); write-lesson body is at 119 of 120 lines.
