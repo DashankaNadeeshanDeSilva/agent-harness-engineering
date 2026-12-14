@@ -90,8 +90,9 @@ The test then asserts `t.events == load_trace(TRACES / "<name>.jsonl")`.
 
 ## Safety
 
-`read_file` and later tools are confined to `harness/workspace_sample/`. A path outside it, an
-unknown tool, or a tool that raises becomes a tool result with `ok` false, and the loop continues.
+Tools are confined to a throwaway workspace directory (spec 9); v1's `read_file` is confined to
+`harness/workspace_sample/` (Task 5). A path outside the workspace, an unknown tool, or a tool
+that raises becomes a tool result with `ok` false, and the loop continues.
 Files in `workspace_sample/` stay under 30 lines so traces and bundles stay small. Until
 permissions and the sandbox arrive in v8, command execution is limited to an allowlist (spec 9).
 

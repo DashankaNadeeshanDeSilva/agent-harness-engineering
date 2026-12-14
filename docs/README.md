@@ -22,8 +22,8 @@ for agents are in `CLAUDE.md` at the repository root.
   Read when coordinating, or to see the rules every worker is given.
 - `docs/STATUS.md`: the coordinator's status table and log for the current run. Read to see which
   tasks are merged, running or blocked.
-- The artifact runtime notes (written by Task 1): what the claude.ai artifact runtime allowed when
-  probed. Read before changing how the course loads scripts, data or storage.
+- `docs/artifact-runtime-notes.md`: what the claude.ai artifact runtime allowed when probed by
+  Task 1. Read before changing how the course loads scripts, data or storage.
 
 ## Research
 

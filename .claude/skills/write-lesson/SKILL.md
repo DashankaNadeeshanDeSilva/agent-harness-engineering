@@ -55,8 +55,8 @@ Check items: `{id, kind: choose, prompt, multiple, options: [{text, correct, why
 `kind: predict` with `before: <step id>` (not the first step). Every option has a `why`.
 
 Framework entries live in `course/volatile/frameworks.yaml`, never in the lesson:
-`key: {vendor, name, text, as_of: YYYY-MM-DD, source: https://…}`. Keys for a lesson share a
-prefix (lesson 02.2 uses `loop.`). They are shown sorted by `name`.
+`key: {vendor, name, text, as_of: YYYY-MM-DD, source: https://…}`. Lesson 02.2's keys start
+with `loop.` (Task 19). Entries are shown sorted by `name`.
 
 ## The stage block (Task 8)
 
@@ -102,14 +102,17 @@ text must match exactly one line of the region.
 ## Draft, and removing it
 
 `draft: true` skips only: sources, check items, framework entries, empty section bodies, and the
-6-to-10 step count. Before removing `draft`:
+6-to-10 step count. The strict build fails on any draft, so it can pass only after `draft` is
+removed. In this order (Tasks 19 and 20):
 
-1. `make test` passes, and the strict build exits 0 with every bundle under 60,000 bytes:
-   `cd course/build && uv run python -m coursebuild build --root ../.. --strict` (Task 10).
-2. Read the lesson top to bottom in the browser (`verify-in-browser`), stepping through every run
-   and completing every check. Fix prose that disagrees with what the stage shows.
-3. A fresh reviewer fact-checks it against the brief and the code (Task 20 Step 1). Fix or cut
-   every finding.
+1. Write the lesson in full, then remove `draft`.
+2. `make test` passes, and the strict build exits 0 with every bundle under 60,000 bytes:
+   `cd course/build && uv run python -m coursebuild build --root ../.. --strict` (Task 19 Step 4).
+3. Read the lesson top to bottom in the browser (`verify-in-browser`), stepping through every run
+   and completing every check. Fix prose that disagrees with what the stage shows (Task 19 Step 5).
+4. Before publishing, a fresh reviewer who did not write the lesson fact-checks it against the
+   brief and the code (Task 20 Step 1). Fix or cut every finding. A lesson is never published
+   without this check.
 
 ## Common mistakes
 

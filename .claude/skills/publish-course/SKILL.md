@@ -47,9 +47,9 @@ slug is in `course/publish.json` (`{"slug": "<uuid>", "url": "https://claude.ai/
 6. **Check the published page** with the `verify-in-browser` skill, at the url in
    `course/publish.json`, in your own tab. Expected (Task 20 Step 5): the home view with 130
    lessons; lesson 02.2 opens, steps, plays, switches variant and completes its checks; a reload
-   keeps progress when storage was `ok` in the runtime notes. At most three screenshots.
+   keeps progress when storage was `ok` in `docs/artifact-runtime-notes.md`. At most three screenshots.
 7. **Record it:** write the new version id into `course/publish.json` (Task 20 Step 4), and what
-   was confirmed in the browser into the artifact runtime notes, then commit.
+   was confirmed in the browser into `docs/artifact-runtime-notes.md`, then commit.
 
 ## The probe (Task 1 only)
 
