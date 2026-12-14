@@ -221,6 +221,11 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
 - 2026-12-14: Task 15 merged after the fact-check fixes. Task 17 started (worker for Steps 1 to
   3; coordinator Steps 4 to 7). Step 5 `/code-review high` on first-lesson...strip-board started
   in parallel (code unaffected by the docs step).
+- 2026-12-14: Task 17 Steps 1 to 3 merged (fb0f995): legacy token aliases removed (inverse guard
+  test), CLAUDE.md 98 lines on the strip-board plan, docs index, check_project_docs extended,
+  verify-in-browser / add-renderer / write-lesson rewritten; checked by the coordinator from the
+  diff, `make test` 98/241/329, docs check exit 0. Allowed edits: tokens.test.js (inverse test),
+  test_site.py marker `--bg` to `--page`. Not done: skill pressure tests.
 
 # Build status: first lesson
 
