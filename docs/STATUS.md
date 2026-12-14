@@ -10,7 +10,7 @@ review and merge.
 | 1 Scaffold and runtime probe | merged | ctx_d463b9192425 / t01-scaffold-probe | ba93fdf | make test red→green (3 suites); probe: script, module, fetch, storage, hash all ok; artifact private, v1797235442-f27a | make build fails until T10 (expected) |
 | 2 Research brief | in review | ctx_ae72a56cb266 / t02-research-brief | ebe7152 | 28 sources (26 opened, 9 orgs); 6 frameworks from 6 vendors; no topic claim cites a not-opened source (author's script) | being fact-checked at the source by a web-capable read-only reviewer |
 | 3 Harness plumbing | merged | ctx_dca763cf35e7 / t03-harness-plumbing | 011899d | make test-harness red (import) → 69 passed | message_tokens estimates the concatenation; TraceWriter truncates on creation |
-| 4 Harness v0 | fixing | ctx_2fee13b3d636 / t04-harness-v0 | 9cb9e19 | test_v00 red → 5 passed; golden trace re-run byte-identical; tokens 28+6=34 | a `tool_call` reply fails run.end schema validation (no reason value; not mapped, as instructed) |
+| 4 Harness v0 | merged | ctx_2fee13b3d636 / t04-harness-v0 | 72701d8, 2639012 | test_v00 red → 5 passed; golden trace re-run byte-identical; tokens 28+6=34 | a `tool_call` reply fails run.end schema validation (no reason value; not mapped, as instructed) |
 | 5 Harness v1 | running | ctx_7825bcba1469 / t05-harness-v1 | | | |
 | 6 Syllabus and index | merged | ctx_6bfafe031c83 / t06-syllabus-index | c4708aa | make test-build red (import) → 11 passed; YAML cross-checked against syllabus.md (130 rows) | extra rule: ids must be quoted strings; course title taken from CLAUDE.md |
 | 7 Lesson parser | in review | ctx_170ff0e8b50c / t07-lesson-parser | b94fa7d | make test-build red → 68 passed; 10 mutation breaks caught | 5 rules added beyond the plan's table, under review |
@@ -85,3 +85,4 @@ review and merge.
 - 2026-12-14: T2 review uses a general-purpose agent with web access, under strict read-only
   instructions, because checking a research brief means opening its sources; the `reviewer`
   sub-agent has no web tools.
+- 2026-12-14: T4 re-review FIXED, merged; `make test` green (74 harness tests).
