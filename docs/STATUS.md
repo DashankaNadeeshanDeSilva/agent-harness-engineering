@@ -20,7 +20,7 @@ review and merge.
 | 11 Run compiler | merged | ctx_45a6c60df6de / t11-run-compiler | 0747617, a3ed2f0 | make test-js red → 91 tests pass; real-bundle accounting holds both runs (main 119…291, variant 119…327; 12 and 16 ledger rows) | `cached_tokens` is 0 in all data, so no block is ever shown cached; worker choices under review |
 | 12 Player, router, store, format | merged | ctx_e14fa58570c9 / t12-player-router-store | ed78877, 4ea2418 | make test-js red → 70 tests pass; 8 mutation breaks each caught; re-review all FIXED | choices where plan is silent listed in report |
 | 13 Visual system and shell | merged | ctx_44562e0c8e84 / t13-visual-shell | d964e74, 4920c09 | make test-js red → 103 pass; shell 49,904 of 200,000 B; browser check on 8713 light/dark, 1280/400: 130 entries, Core filter 64, routes never blank, failed-bundle Retry works, no overflow | impeccable full flow not run (needs PRODUCT.md, outside files); reduced motion not emulated |
-| 14 Stage and sequence renderer | merged | ctx_fac339f5fadc / t14-stage-sequence | 078241f, d93efba | 122 JS tests; reviewer drove the real stage headless: Step 7 loop and held ArrowRight leave exactly the current step, stale animations cancelled; worker's browser Steps 6-7 by DOM query | reduced motion and 400px not verified in a real browser; Space scope is an owner decision |
+| 14 Stage and sequence renderer | fixing (merged; own-keys scope) | ctx_fac339f5fadc / t14-stage-sequence | 078241f, d93efba | 122 JS tests; reviewer drove the real stage headless: Step 7 loop and held ArrowRight leave exactly the current step, stale animations cancelled; worker's browser Steps 6-7 by DOM query | reduced motion and 400px not verified in a real browser; Space scope is an owner decision |
 | 15 Window renderer | merged | ctx_ff68c9640703 / t15-window-renderer | 49ee3f5, 992b466 | 136 JS tests; browser on 8715: both runs every step, chip = block sum, gauge ok, rapid input leaves step 6's blocks | reduced motion not verified in a real browser; 400px measured with CSS zoom |
 | 16 Ledger and inspector | fixing | ctx_72de18246aa5 / t16-ledger-inspector | 0eb36f4 | 140 JS tests; browser on 8716: Step 5, rapid input, held ArrowRight by DOM query, no console errors | 400px via iframe; remembered-tab pref not done (one tab); copies sequence kind names |
 | 17 Lesson page, code view, what-if | fixing | ctx_acec3000267c / t17-lesson-page | 31a72ab | 135 JS tests; browser on 8717: Step 5 by DOM query incl. rapid input and page not scrolling with a code block | 16-row ledger check deferred (T16 not merged); 400px via iframe; reduced motion not verified |
@@ -199,3 +199,9 @@ review and merge.
   Nit logged: T15's `.win-block` reads `var(--k)` with no fallback.
 - 2026-12-14: T14 `data-own-keys` change reviewed CLEAN and merged; `make test` green (92, 191,
   140 JS). Scrollers in T16 and T17 add the attribute on their branches.
+- 2026-12-14: T16 (81470f3) and T17 (d3c5068) report fixes, rebased onto first-lesson with data-own-keys; both in re-review. T17 leftover logged: a listener leak if createStage itself throws after adding its listener (stage.js).
+- 2026-12-14: T16 re-review: all six FIXED. New should-fix traced to a **coordinator error**: the
+  `data-own-keys` rule I specified ("inside" the element, via `closest`) also swallows stage keys
+  on the ledger's row buttons, so after inspecting an event the learner cannot step. Corrected
+  rule: only when the focused element itself carries `data-own-keys`. Sent to T14's worker; T16
+  needs no change and merges after it.
