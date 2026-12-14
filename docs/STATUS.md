@@ -134,6 +134,15 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
   and RUN END at step 9, no sideways overflow; board 1,028 px tall, stations span 984 px (Task
   11 fits it). Task 14 sent back: home.css split, bays fold below 620 px (coordinator decision:
   the 400 px home was ~8,600 px of map plus 130 list rows), doubled "Current lesson" text.
+- 2026-12-14: Task 9 review: logic CLEAN (compareText checked at every step of both runs, chip
+  clicks apply once with no history entry, scrubber does not double-step, speed pref saved, no
+  glyphs, budgets enforced on the real build). Two should-fix tied to the rebase: merge 8, 9, 10
+  back to back (Task 9 alone leaves the old ledger unstyled), and a test that a what-if switch
+  during Compare keeps the board hidden. Sent with the rebase once Task 8 merges, plus two small
+  nits (modifier clicks on chips; "the same number of tokens est." wording).
+- 2026-12-14: Answered Task 14: folding the map alone gives 0.71 of the 400 px page (the list is
+  ~11,400 px of 20,278); chose option B: below 620 px the plain list also folds by module (button
+  with aria-expanded and counts, current or Start module open, tier filter still applies).
 
 # Build status: first lesson
 
