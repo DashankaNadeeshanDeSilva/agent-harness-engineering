@@ -8,11 +8,12 @@ import { createPlayer, SPEEDS } from '../core/player.js';
 import { formatHash } from '../core/router.js';
 import { fmtInt } from '../core/format.js';
 import { createSequence } from '../renderers/sequence.js';
+import { createWindow } from '../renderers/window.js';
 import { createCaption } from '../panels/caption.js';
 import { createMetrics } from '../panels/metrics.js';
 import { createChanged } from '../panels/changed.js';
 
-export const RENDERERS = { sequence: createSequence };
+export const RENDERERS = { sequence: createSequence, window: createWindow };
 
 const HAND_WRITTEN = 'Example run. The model\'s replies were written by hand. The harness steps are real output '
   + 'from the companion code. Token counts are estimates at four characters per token.';

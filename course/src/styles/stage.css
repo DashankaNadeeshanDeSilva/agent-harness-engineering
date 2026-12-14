@@ -67,6 +67,60 @@
 .seq-key svg { width: 14px; height: 14px; overflow: visible; }
 .seq-key .seq-mark.hollow { fill: var(--surface); }
 
+/* ---- window: a column of blocks, first to last from the top, and a fill gauge ---- */
+.win-fig { margin: 0 auto; max-width: 520px; }
+.win-title { font: 600 16px var(--font-display); letter-spacing: 0.01em; text-align: center; }
+
+.win-gauge { --g: var(--accent); margin-top: 10px; }
+.win-gauge[data-win-gauge="hot"] { --g: var(--k-error); }
+.win-gauge-top {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px;
+  font-size: 13px; font-variant-numeric: tabular-nums;
+}
+.win-used { font-weight: 600; }
+.win-level { color: var(--muted); }
+.win-gauge[data-win-gauge="warn"] .win-level,
+.win-gauge[data-win-gauge="hot"] .win-level { color: var(--ink); font-weight: 600; }
+.win-track { position: relative; display: block; height: 8px; margin-top: 4px; background: var(--bg); border: 1px solid var(--ink); }
+.win-bar { display: block; height: 100%; width: 0; background: var(--g); }
+.win-bar[data-some] { min-width: 2px; }
+.win-tick { position: absolute; top: -3px; bottom: -3px; width: 1px; background: var(--ink); }
+
+.win-heads {
+  display: flex; justify-content: space-between;
+  margin-top: 14px; padding: 0 8px 4px;
+  font-size: 13px; color: var(--muted);
+}
+.win-stack { position: relative; }
+.win-col { position: relative; margin: 0; padding: 0; list-style: none; }
+.win-ghosts { position: absolute; inset: 0; pointer-events: none; }
+
+/* No --k default here: it would override the .k-* role above, at equal specificity. */
+.win-block {
+  position: absolute; left: 0; right: 0;
+  display: flex; align-items: center; gap: 8px;
+  padding: 0 8px 0 0;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--k) 14%, var(--bg));
+  border: 1px solid var(--k);
+  font-size: 13px; line-height: 1;
+}
+.win-ghost { opacity: 0; }
+.win-mark {
+  flex: none; align-self: stretch;
+  display: inline-flex; align-items: center;
+  min-width: 4.4em; padding: 0 6px;
+  background: var(--k); color: var(--bg);
+  font-weight: 600;
+}
+.win-label { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.win-tags { display: inline-flex; gap: 4px; flex: none; }
+.win-tag { padding: 0 4px; border: 1px solid var(--ink); background: var(--bg); color: var(--ink); }
+.win-tok { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+.win-block[data-cached] { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--k) 14%, var(--bg)) 0 6px, color-mix(in srgb, var(--k) 26%, var(--bg)) 6px 8px); }
+
+.win-note { margin: 10px 0 0; padding-top: 8px; border-top: 1px solid var(--rule); font-size: 13px; color: var(--muted); text-align: center; }
+
 /* ---- caption, controls, metrics, what changed ---- */
 .stage-deck {
   display: grid;
