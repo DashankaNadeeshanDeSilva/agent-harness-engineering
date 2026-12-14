@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { RENDERERS, stepFromKey, keyCommand, shouldAnimate } from './stage.js';
+import { RENDERERS, stepFromKey, keyCommand, shouldAnimate, createStage } from './stage.js';
+import { compileRun } from '../core/run.js';
 import { createSequence } from '../renderers/sequence.js';
 
 test('stepFromKey', () => {
@@ -52,28 +53,38 @@ test('no keys with Shift held: Shift+Space scrolls up and Shift+Arrow selects te
   assert.equal(key('R', { shiftKey: true }), null);
 });
 
-// A fake element: closest() finds the [data-own-keys] ancestor only when there is one.
-function inside(tagName, ownKeys) {
-  const owner = { tagName: 'DIV' };
-  return { tagName, closest: (sel) => (ownKeys && sel === '[data-own-keys]' ? owner : null) };
+// Fake elements. Only the owner itself carries data-own-keys; a row inside it does not,
+// though its closest('[data-own-keys]') finds the owner.
+const OWNER = { tagName: 'DIV', hasAttribute: (n) => n === 'data-own-keys', closest: (sel) => (sel === '[data-own-keys]' ? OWNER : null) };
+function insideOwner(tagName) {
+  return { tagName, hasAttribute: () => false, closest: (sel) => (sel === '[data-own-keys]' ? OWNER : null) };
 }
+const OUTSIDE = { tagName: 'DIV', hasAttribute: () => false, closest: () => null };
 
-test('keys inside an element with data-own-keys are left to the browser', () => {
-  const target = inside('PRE', true);
+test('keys on the focused element that carries data-own-keys are left to the browser', () => {
   for (const k of ['ArrowLeft', 'ArrowRight', ' ', 'r', '3']) {
-    assert.equal(keyCommand({ key: k, target }, 9), null, k);
+    assert.equal(keyCommand({ key: k, target: OWNER }, 9), null, k);
   }
-  assert.equal(keyCommand({ key: ' ', repeat: true, target }, 9), null);
+  assert.equal(keyCommand({ key: ' ', repeat: true, target: OWNER }, 9), null);
+});
+
+test('a target merely inside a data-own-keys element gets the stage commands', () => {
+  const row = insideOwner('BUTTON');
+  assert.deepEqual(keyCommand({ key: 'ArrowRight', target: row }, 9), { type: 'next' });
+  assert.deepEqual(keyCommand({ key: 'ArrowLeft', target: row }, 9), { type: 'back' });
+  assert.deepEqual(keyCommand({ key: 'r', target: row }, 9), { type: 'replay' });
+  assert.deepEqual(keyCommand({ key: '3', target: row }, 9), { type: 'goto', index: 2 });
+  assert.equal(keyCommand({ key: ' ', target: row }, 9), null);   // the button's own Space, as before
+  assert.deepEqual(keyCommand({ key: ' ', target: insideOwner('SPAN') }, 9), { type: 'toggle' });
 });
 
 test('keys outside any data-own-keys element behave as before', () => {
-  const target = inside('DIV', false);
-  assert.deepEqual(keyCommand({ key: 'ArrowRight', target }, 9), { type: 'next' });
-  assert.deepEqual(keyCommand({ key: 'ArrowLeft', target }, 9), { type: 'back' });
-  assert.deepEqual(keyCommand({ key: ' ', target }, 9), { type: 'toggle' });
-  assert.deepEqual(keyCommand({ key: 'r', target }, 9), { type: 'replay' });
-  assert.deepEqual(keyCommand({ key: '3', target }, 9), { type: 'goto', index: 2 });
-  assert.deepEqual(keyCommand({ key: 'ArrowRight', target: { nodeType: 3 } }, 9), { type: 'next' });   // no closest()
+  assert.deepEqual(keyCommand({ key: 'ArrowRight', target: OUTSIDE }, 9), { type: 'next' });
+  assert.deepEqual(keyCommand({ key: 'ArrowLeft', target: OUTSIDE }, 9), { type: 'back' });
+  assert.deepEqual(keyCommand({ key: ' ', target: OUTSIDE }, 9), { type: 'toggle' });
+  assert.deepEqual(keyCommand({ key: 'r', target: OUTSIDE }, 9), { type: 'replay' });
+  assert.deepEqual(keyCommand({ key: '3', target: OUTSIDE }, 9), { type: 'goto', index: 2 });
+  assert.deepEqual(keyCommand({ key: 'ArrowRight', target: { nodeType: 3 } }, 9), { type: 'next' });   // no hasAttribute
 });
 
 test('Space on a focused button is left to the button, so it is pressed once', () => {
@@ -100,4 +111,98 @@ test('animate only a learner move forward by exactly one step, or a replay, neve
   assert.equal(shouldAnimate(2, 2, { replay: true }), true);
   assert.equal(shouldAnimate(2, 3, { learner: true, reduced: true }), false);
   assert.equal(shouldAnimate(2, 2, { replay: true, reduced: true }), false);
+});
+
+// ---- createStage under a minimal fake DOM: enough for the stage, its panels and controls ----
+
+class FakeNode {
+  remove() {
+    if (this.parent) this.parent.children.splice(this.parent.children.indexOf(this), 1);
+    this.parent = null;
+  }
+}
+class FakeText extends FakeNode {
+  constructor(text) { super(); this.text = text; }
+}
+class FakeElement extends FakeNode {
+  constructor(tagName) { super(); this.tagName = tagName.toUpperCase(); this.children = []; this.attrs = new Map(); }
+  get firstChild() { return this.children[0] || null; }
+  append(...nodes) {
+    for (const n of nodes) {
+      const node = n instanceof FakeNode ? n : new FakeText(String(n));
+      node.remove();
+      node.parent = this;
+      this.children.push(node);
+    }
+  }
+  setAttribute(k, v) { this.attrs.set(k, String(v)); }
+  getAttribute(k) { return this.attrs.has(k) ? this.attrs.get(k) : null; }
+  removeAttribute(k) { this.attrs.delete(k); }
+  hasAttribute(k) { return this.attrs.has(k); }
+  toggleAttribute(k, on) { if (on) this.attrs.set(k, ''); else this.attrs.delete(k); }
+  addEventListener() {}
+  querySelectorAll() { return []; }
+}
+
+// Installs the fake globals, runs fn with the set of document keydown listeners, restores.
+function withFakeDocument(fn) {
+  const keydown = new Set();
+  const saved = { document: globalThis.document, Node: globalThis.Node };
+  globalThis.Node = FakeNode;
+  globalThis.document = {
+    createElement: (t) => new FakeElement(t),
+    createElementNS: (ns, t) => new FakeElement(t),
+    addEventListener: (type, f) => { if (type === 'keydown') keydown.add(f); },
+    removeEventListener: (type, f) => { if (type === 'keydown') keydown.delete(f); },
+  };
+  try {
+    return fn(keydown);
+  } finally {
+    globalThis.document = saved.document;
+    globalThis.Node = saved.Node;
+  }
+}
+
+function tinyRun(renderer) {
+  const step = (n, events) => ({ id: 's' + n, name: 'Step ' + n, role: 'technique', caption: 'c', events, labels: {}, values: {}, changed: null, code: {} });
+  return compileRun({
+    renderers: [renderer], origin: 'hand-written', metrics: ['model_calls'], variants: [],
+    steps: [
+      step(1, [{ seq: 1, type: 'run.start', system_tokens: 1, tools_tokens: 0, capacity: 10, origin: 'hand-written' }, { seq: 2, type: 'user.message', text: 'hi', tokens: 1 }]),
+      step(2, [{ seq: 3, type: 'model.request', tokens_in: 2, cached_tokens: 0, messages: [], tools: [] }]),
+    ],
+  });
+}
+
+const STORE = { setLast() {}, pref: (k, fallback) => fallback, setPref() {} };
+
+test('createStage adds one keydown listener and destroy removes it', () => {
+  RENDERERS.fine = () => ({ apply() {}, destroy() {} });
+  try {
+    withFakeDocument((keydown) => {
+      const host = new FakeElement('div');
+      const stage = createStage(host, { run: tinyRun('fine'), store: STORE, slug: 'x' });
+      assert.equal(stage.step(), 1);
+      assert.equal(keydown.size, 1);
+      stage.destroy();
+      assert.equal(keydown.size, 0);
+      assert.equal(host.children.length, 0);
+    });
+  } finally {
+    delete RENDERERS.fine;
+  }
+});
+
+test('createStage that throws leaves no keydown listener and no DOM behind', () => {
+  RENDERERS.boom = () => ({ apply() { throw new Error('apply failed'); }, destroy() {} });
+  try {
+    withFakeDocument((keydown) => {
+      const host = new FakeElement('div');
+      assert.throws(() => createStage(host, { run: tinyRun('boom'), store: STORE, slug: 'x' }), /apply failed/);
+      assert.equal(keydown.size, 0);
+      assert.equal(host.children.length, 0);
+    });
+  } finally {
+    delete RENDERERS.boom;
+  }
 });

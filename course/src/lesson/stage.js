@@ -42,14 +42,15 @@ function pressable(target) {
   return tag === 'BUTTON' || tag === 'SUMMARY' || role === 'button';
 }
 
-// Inside an element that needs its own keys, such as a focusable horizontal scroller.
+// The focused element itself needs its own keys, such as a focusable horizontal scroller.
+// Only the target, not its ancestors: a row button inside a scroller still steps the stage.
 function ownsKeys(target) {
-  return Boolean(target && typeof target.closest === 'function' && target.closest('[data-own-keys]'));
+  return Boolean(target && typeof target.hasAttribute === 'function' && target.hasAttribute('data-own-keys'));
 }
 
 // What a keydown asks of the stage, or null to leave the key to the page. Any modifier
 // leaves the key to the browser (Shift+Space scrolls up, Shift+Arrow selects), and so does
-// focus in a form field or inside [data-own-keys]. A held Space toggles once; its repeats
+// focus in a form field or on an element with data-own-keys. A held Space toggles once; its repeats
 // are 'hold', taken so the page does not scroll.
 export function keyCommand(e, count) {
   if (!e || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return null;
@@ -291,9 +292,16 @@ export function createStage(el, { run, store, slug, initialStep = 1, controls = 
     root.remove();
   }
 
-  mount(run);
+  // A stage that fails to show its first step leaves nothing behind: no DOM, no timer and
+  // no document listener. The listener is added only once the first step is on screen.
+  try {
+    mount(run);
+    goto(initialStep);
+  } catch (err) {
+    destroy();
+    throw err;
+  }
   if (controls) document.addEventListener('keydown', onKey);
-  goto(initialStep);
 
   return {
     goto,
