@@ -14,8 +14,8 @@ review and merge.
 | 5 Harness v1 | merged | ctx_7825bcba1469 / t05-harness-v1 | 27b0fe4, 6d39f10 | test_v01 red → 18 passed (92 harness after fixes); traces 14 and 18 events, regenerate byte-identical; CLI summaries 3/2/end, 4/3/end | 9 design choices listed for review; README's v0 section unverified on its branch |
 | 6 Syllabus and index | merged | ctx_6bfafe031c83 / t06-syllabus-index | c4708aa | make test-build red (import) → 11 passed; YAML cross-checked against syllabus.md (130 rows) | extra rule: ids must be quoted strings; course title taken from CLAUDE.md |
 | 7 Lesson parser | merged | ctx_170ff0e8b50c / t07-lesson-parser | ac3e88e, b61422d | make test-build red → 97 passed after fixes; 10 mutation breaks caught | 5 rules added beyond the plan's table, under review |
-| 8 Stage compiler | fixing | ctx_9fab508b2daa / t08-stage-compiler | 589acdf | make test-build red (import) → 118 passed; main 9 steps [2,1,1,2,1,3,1,1,2]; variant 9 steps, 18 events | 5 decisions beyond the plan under review |
-| 9 Code regions | waiting | | | | |
+| 8 Stage compiler | merged | ctx_9fab508b2daa / t08-stage-compiler | 5d90bcc, a6b9810 | make test-build red (import) → 133 passed after fixes; main 9 steps [2,1,1,2,1,3,1,1,2]; variant 9 steps, 18 events | 5 decisions beyond the plan under review |
+| 9 Code regions | running | ctx_b36a32c7ceed / t09-code-regions | | | |
 | 10 Bundler and build | waiting | | | | |
 | 11 Run compiler | waiting | | | | |
 | 12 Player, router, store, format | merged | ctx_e14fa58570c9 / t12-player-router-store | ed78877, 4ea2418 | make test-js red → 70 tests pass; 8 mutation breaks each caught; re-review all FIXED | choices where plan is silent listed in report |
@@ -121,3 +121,5 @@ review and merge.
   `send-again` working caption's unqualified "model keeps nothing between calls" (contradicts the
   merged brief); require `run.start` first and at least one step; strict digit check on label
   keys; tests for the worker's own extra rules and for origin copied from a `recorded` trace.
+- 2026-12-14: T8 re-review CLEAN (all four FIXED; captions rescoped to this run and harness),
+  merged; `make test` green (92 harness, 133 build, 70 JS). T9 started.
