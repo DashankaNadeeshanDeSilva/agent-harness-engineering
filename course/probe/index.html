@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent harness course</title>
+<meta name="claude:search" content="A short runtime check page that lists five lines, one per browser feature: a classic script, an ES module, fetching a JSON file, local storage and a hash change. Each line reads ok or names what failed. Plain black text on a light page in a monospace list.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141414);--ink:light-dark(#141414,#f2f2f2);--dim:light-dark(#5a5a5a,#a8a8a8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+main{max-width:40rem;margin:0 auto;padding:32px 16px}
+h1{font-size:32px;line-height:1.05;margin:0 0 8px}
+p{color:var(--dim);margin:0 0 24px}
+ul{list-style:none;margin:0;padding:0;font:18px/1.8 ui-monospace,Menlo,Consolas,monospace}
+</style>
+</head>
+<body>
+<main>
+<h1>Agent harness course</h1>
+<p>Runtime probe: one line per feature the course needs.</p>
+<ul id="probe">
+<li data-probe="script">script: did not run</li>
+<li data-probe="module">module: did not run</li>
+<li data-probe="fetch">fetch: pending</li>
+<li data-probe="storage">storage: pending</li>
+<li data-probe="hash">hash: pending</li>
+</ul>
+</main>
+<script src="app.js"></script>
+<script type="module" src="mod.js"></script>
+</body>
+</html>
