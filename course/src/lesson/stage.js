@@ -42,11 +42,18 @@ function pressable(target) {
   return tag === 'BUTTON' || tag === 'SUMMARY' || role === 'button';
 }
 
+// Inside an element that needs its own keys, such as a focusable horizontal scroller.
+function ownsKeys(target) {
+  return Boolean(target && typeof target.closest === 'function' && target.closest('[data-own-keys]'));
+}
+
 // What a keydown asks of the stage, or null to leave the key to the page. Any modifier
-// leaves the key to the browser (Shift+Space scrolls up, Shift+Arrow selects). A held
-// Space toggles once; its repeats are 'hold', taken so the page does not scroll.
+// leaves the key to the browser (Shift+Space scrolls up, Shift+Arrow selects), and so does
+// focus in a form field or inside [data-own-keys]. A held Space toggles once; its repeats
+// are 'hold', taken so the page does not scroll.
 export function keyCommand(e, count) {
-  if (!e || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || inFormField(e.target)) return null;
+  if (!e || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return null;
+  if (inFormField(e.target) || ownsKeys(e.target)) return null;
   switch (e.key) {
     case 'ArrowRight': return { type: 'next' };
     case 'ArrowLeft': return { type: 'back' };

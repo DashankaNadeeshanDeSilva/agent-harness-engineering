@@ -52,6 +52,30 @@ test('no keys with Shift held: Shift+Space scrolls up and Shift+Arrow selects te
   assert.equal(key('R', { shiftKey: true }), null);
 });
 
+// A fake element: closest() finds the [data-own-keys] ancestor only when there is one.
+function inside(tagName, ownKeys) {
+  const owner = { tagName: 'DIV' };
+  return { tagName, closest: (sel) => (ownKeys && sel === '[data-own-keys]' ? owner : null) };
+}
+
+test('keys inside an element with data-own-keys are left to the browser', () => {
+  const target = inside('PRE', true);
+  for (const k of ['ArrowLeft', 'ArrowRight', ' ', 'r', '3']) {
+    assert.equal(keyCommand({ key: k, target }, 9), null, k);
+  }
+  assert.equal(keyCommand({ key: ' ', repeat: true, target }, 9), null);
+});
+
+test('keys outside any data-own-keys element behave as before', () => {
+  const target = inside('DIV', false);
+  assert.deepEqual(keyCommand({ key: 'ArrowRight', target }, 9), { type: 'next' });
+  assert.deepEqual(keyCommand({ key: 'ArrowLeft', target }, 9), { type: 'back' });
+  assert.deepEqual(keyCommand({ key: ' ', target }, 9), { type: 'toggle' });
+  assert.deepEqual(keyCommand({ key: 'r', target }, 9), { type: 'replay' });
+  assert.deepEqual(keyCommand({ key: '3', target }, 9), { type: 'goto', index: 2 });
+  assert.deepEqual(keyCommand({ key: 'ArrowRight', target: { nodeType: 3 } }, 9), { type: 'next' });   // no closest()
+});
+
 test('Space on a focused button is left to the button, so it is pressed once', () => {
   assert.equal(keyCommand({ key: ' ', target: BUTTON }, 9), null);
   assert.deepEqual(keyCommand({ key: 'ArrowRight', target: BUTTON }, 9), { type: 'next' });
