@@ -31,9 +31,21 @@ test('compareText in the plural, with thousands grouped', () => {
     'At step 7, longer holds 2 more strips and 1,201 more tokens est.');
 });
 
-test('compareText for two equal windows', () => {
+test('compareText for two equal windows names no token difference', () => {
   assert.equal(compareText(snapOf([SYS]), snapOf([SYS]), 1, 'Same'),
-    'At step 1, same holds the same number of strips and the same number of tokens est.');
+    'At step 1, same holds the same number of strips and the same token estimate.');
+});
+
+test('compareText with more strips and the same tokens', () => {
+  const zero = { ...USR, id: 'e3', tokens: 0 };
+  assert.equal(compareText(snapOf([SYS]), snapOf([SYS, zero]), 3, 'Longer'),
+    'At step 3, longer holds 1 more strip and the same token estimate.');
+});
+
+test('compareText never says "the same number of tokens"', () => {
+  for (const [a, b] of [[[SYS], [SYS]], [[SYS], [SYS, { ...USR, tokens: 0 }]]]) {
+    assert.doesNotMatch(compareText(snapOf(a), snapOf(b), 1, 'X'), /same number of tokens/);
+  }
 });
 
 test('compareText keeps the label after its first letter, and uses no arrow or approx glyph', () => {

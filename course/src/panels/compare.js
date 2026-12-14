@@ -23,7 +23,8 @@ function inSentence(label) {
 export function compareText(a, b, stepNumber, labelB) {
   const strips = b.window.blocks.length - a.window.blocks.length;
   const tokens = b.window.total - a.window.total;
-  return `At step ${fmtInt(stepNumber)}, ${inSentence(labelB)} holds ${diffText(strips, 'strip')} and ${diffText(tokens, 'token')} est.`;
+  const tokenText = tokens ? `${diffText(tokens, 'token')} est.` : 'the same token estimate.';
+  return `At step ${fmtInt(stepNumber)}, ${inSentence(labelB)} holds ${diffText(strips, 'strip')} and ${tokenText}`;
 }
 
 const JOB = 'context window at this step';

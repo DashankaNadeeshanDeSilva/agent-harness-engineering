@@ -287,6 +287,8 @@ export function createStage(el, { run, store, slug, initialStep = 1, controls = 
     ui.chipLinks = current.steps.map((snap, i) => h('a', {
       class: 'chip', 'data-step-chip': i + 1, href: '#' + formatHash({ view: 'lesson', slug, step: i + 1 }),
       onclick: (e) => {
+        // A click with a modifier or another button opens the link as the browser does.
+        if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
         e.preventDefault();
         goto(i + 1, { animate: true });
       },

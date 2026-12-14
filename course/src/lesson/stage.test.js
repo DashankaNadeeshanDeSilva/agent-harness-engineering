@@ -869,3 +869,38 @@ test('the run plate says which run the board shows', () => {
     assert.match(textOf(plate), /As written$/);
   });
 });
+
+// ---- Review of Task 9: Compare across a run switch, and chip clicks that open a new tab ----
+
+test('Compare stays on across setRun: the new host is hidden and the racks follow the new step', () => {
+  stubStage({ run: COMPARE.a.run, compare: COMPARE, initialStep: 4 }, ({ stage, root }) => {
+    fire(byAttr(root, 'data-compare-toggle')[0], 'click');
+    const [oldHost] = byAttr(root, 'data-view-of', 'fine');
+    stage.setRun(COMPARE.b.run);
+    stage.goto(1);
+    const hosts = byAttr(root, 'data-view-of', 'fine');
+    assert.equal(hosts.length, 1);
+    assert.notEqual(hosts[0], oldHost);
+    assert.equal(hosts[0].hasAttribute('hidden'), true);
+    const [panel] = byAttr(root, 'data-compare');
+    assert.equal(panel.hasAttribute('hidden'), false);
+    assert.equal(byAttr(root, 'data-compare-toggle')[0].getAttribute('aria-pressed'), 'true');
+    const racks = findAll(panel, (n) => n.getAttribute('class') === 'flat-rack');
+    assert.deepEqual(racks.map(r => byAttr(r, 'data-rack-strip').map(e => e.getAttribute('data-rack-strip'))),
+      [MAIN_02_2.steps[0].window.blocks.map(b => b.id), MISS_02_2.steps[0].window.blocks.map(b => b.id)]);
+    assert.match(textOf(byAttr(panel, 'data-compare-diff')[0]), /^At step 1, /);
+    assert.match(textOf(byAttr(root, 'data-run-plate')[0]), /The file is missing$/);
+  });
+});
+
+test('a chip click with a modifier or another button is left to the browser', () => {
+  stubStage({ run: stubbed(MAIN_02_2) }, ({ stage, root }) => {
+    const chip = byAttr(root, 'data-step-chip', 5)[0];
+    for (const extra of [{ metaKey: true }, { ctrlKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }]) {
+      assert.equal(fire(chip, 'click', { button: 0, ...extra }), false, JSON.stringify(extra));
+      assert.equal(stage.step(), 1, JSON.stringify(extra));
+    }
+    assert.equal(fire(chip, 'click', { button: 0 }), true);
+    assert.equal(stage.step(), 5);
+  });
+});

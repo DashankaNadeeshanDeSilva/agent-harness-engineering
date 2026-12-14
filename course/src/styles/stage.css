@@ -78,46 +78,52 @@
   text-wrap: pretty;
 }
 .cmp-racks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.stage-compare .flat-rack { display: flex; flex-direction: column; gap: 9px; min-width: 0; }
-.stage-compare .plate {
+.cmp-racks .flat-rack { align-self: start; }
+@container stage (max-width: 560px) {
+  .stage-compare { padding: 10px; }
+  .cmp-racks { gap: 8px; }
+}
+
+/* ---- the flat rack: a context window as a plain list of strips, in Compare runs and in the
+   predict check. Each rack is its own container, so it narrows wherever it sits. ---- */
+.flat-rack { container: rack / inline-size; display: flex; flex-direction: column; gap: 9px; min-width: 0; }
+.flat-rack .plate {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 2px 10px;
   padding: 8px 10px 9px;
   background: var(--ink); color: var(--page); border-radius: 3px;
   box-shadow: 0 8px 12px -8px var(--shadow);
 }
-.stage-compare .plate p { margin: 0; }
-.stage-compare .plate-name { font: 600 20px/1.05 var(--font-display); }
-.stage-compare .plate-job { grid-row: 2; font: 500 13.5px/1.25 var(--font-text); font-variation-settings: 'wdth' var(--wdth-chrome); }
-.stage-compare .rack-count {
+.flat-rack .plate p { margin: 0; }
+.plate-name { font: 600 20px/1.05 var(--font-display); }
+.plate-job { grid-row: 2; font: 500 13.5px/1.25 var(--font-text); font-variation-settings: 'wdth' var(--wdth-chrome); }
+.flat-rack .rack-count {
   grid-row: 1 / span 2; grid-column: 2; align-self: center;
   font: 500 22px/1 var(--font-display); font-variant-numeric: tabular-nums; white-space: nowrap;
 }
-.stage-compare .flat-rack-strips {
+.flat-rack-strips {
   display: grid; gap: 5px; margin: 0; padding: 8px; list-style: none;
   background: var(--rail); border-radius: 3px;
 }
 /* A strip is paper stock; its kind is a swatch inset on the stock, with the kind's own ink. */
-.stage-compare .flat-strip {
+.flat-strip {
   display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; column-gap: 9px;
   min-height: 32px; padding: 3px 9px 3px 3px;
-  background: var(--stock); border-radius: 2px; box-shadow: 0 2px 0 var(--stock-edge);
+  background: var(--stock); color: var(--ink); border-radius: 2px; box-shadow: 0 2px 0 var(--stock-edge);
   font: 600 14px/1.15 var(--font-text); font-variation-settings: 'wdth' var(--wdth-chrome);
 }
-.stage-compare .strip-code {
+.strip-code {
   align-self: stretch; display: grid; place-items: center;
   background: var(--k); color: var(--k-ink); border-radius: 1px;
   font: 600 14px/1 var(--font-display);
 }
-.stage-compare .flat-strip[data-kind="error"] .strip-code { clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%); }
-.stage-compare .strip-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.stage-compare .strip-tokens { font: 400 13px/1 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--muted); }
-@container stage (max-width: 560px) {
-  .stage-compare { padding: 10px; }
-  .cmp-racks { gap: 8px; }
-  .stage-compare .plate { grid-template-columns: minmax(0, 1fr); }
-  .stage-compare .rack-count { grid-row: auto; grid-column: auto; align-self: start; font-size: 19px; }
-  .stage-compare .flat-strip { grid-template-columns: 42px minmax(0, 1fr); }
-  .stage-compare .strip-tokens { display: none; }
+.flat-strip[data-kind="error"] .strip-code { clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%); }
+.strip-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.strip-tokens { font: 400 13px/1 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--muted); }
+@container rack (max-width: 300px) {
+  .flat-rack .plate { grid-template-columns: minmax(0, 1fr); }
+  .flat-rack .rack-count { grid-row: auto; grid-column: auto; align-self: start; font-size: 19px; }
+  .flat-strip { grid-template-columns: 42px minmax(0, 1fr); }
+  .strip-tokens { display: none; }
 }
 
 /* ---- the controls ---- */
