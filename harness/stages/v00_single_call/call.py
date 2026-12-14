@@ -31,6 +31,7 @@ def single_call(
 
     messages = [system_message, user_message]
     r = provider.complete(messages, tools)
+    # The request is recorded after the call: the provider reports how many tokens it read with its reply.
     emit("model.request", tokens_in=r.tokens_in, cached_tokens=r.cached_tokens,
          messages=to_jsonable(messages), tools=to_jsonable(tools))
     emit("model.response", stop=r.stop, text=r.text, tool_calls=to_jsonable(r.tool_calls),
