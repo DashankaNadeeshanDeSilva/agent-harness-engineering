@@ -95,21 +95,3 @@ kbd {
   background: var(--stock);
   color: var(--ink);
 }
-
-/* legacy aliases: removed in Task 17 */
-/* Old names still read by shell, stage, lesson and code styles, until Tasks 8 to 14 restyle them. */
-:root {
-  --bg: var(--page);
-  --surface: var(--stock);
-  --soft: var(--stock-back);
-  --rule: var(--line);
-  --accent: var(--ink);
-  --accent-ink: var(--page);
-  --face: var(--slot);
-  --face-ink: var(--slot-ink);
-  --face-muted: var(--slot-sub);
-  --face-rule: var(--rail-deep);
-  --face-core: var(--slot-ink);
-  --face-depth: var(--slot-sub);
-  --face-spec: var(--slot-sub);
-}

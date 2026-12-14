@@ -31,9 +31,11 @@ board's language (plates, strips, the six kinds).
 
 ## The stage that hosts it
 
-`createStage(el, { run, store, slug, initialStep, controls, route, onStep, registry })` in
-`course/src/lesson/stage.js` mounts every renderer the run names from `registry` (default
-`RENDERERS`) and returns `{ goto, step, setRun, run, player, destroy }`. Stage tests pass a stub
+`createStage(el, { run, store, slug, initialStep, controls, route, onStep, compare, ledgerEl,
+originEl, keyHelp, registry })` in `course/src/lesson/stage.js` mounts every renderer the run names
+from `registry` (default `RENDERERS`) and returns `{ goto, step, setRun, run, player, destroy }`.
+Keys belong to the stage only while focus is inside it or its view is at least 30 percent visible
+(`KEYS_MIN_VISIBLE`, `[data-keys]`); a renderer never listens for keys itself. Stage tests pass a stub
 renderer through `registry`, so they test the stage, not the board. `route: false` makes a stage
 that keeps no position; `controls: false` leaves out the controls and the key listener.
 
@@ -48,16 +50,22 @@ that keeps no position; `controls: false` leaves out the controls and the key li
    step's events, durations divided by `opts.speed`. Keep their handles for step 1.
 
 Moving pieces that are not rack strips are ghosts in the fly layer: no data hooks, removed when
-cancelled. Never set final state in a `finish` handler. No `resize` listener on `window`: the
-slot uses a ResizeObserver on its well. `destroy()` cancels motion, disconnects the observer
+cancelled. Never set final state in a `finish` handler. No `resize` listener on `window` (the
+slot uses a ResizeObserver on its well). `destroy()` cancels motion, disconnects the observer
 and removes the view. The stage passes `animate: true` only for a learner's move forward by
 exactly one step, or a replay.
 
-Web Animations take a timing function, not `var()`: use `cubic-bezier(0.16, 1, 0.3, 1)`, the
-same curve as `--ease`.
+Web Animations take no `var()`: use `cubic-bezier(0.16, 1, 0.3, 1)`, the curve of `--ease`.
 
 Why: the learner presses Next or a number key while motion runs (Review Focus 1). The stage
 must always show exactly the snapshot for the current step.
+
+## Narrow screens (below 620 px)
+
+`board.js` re-applies on `matchMedia('(max-width: 620px)')` change: the rack shows the newest
+`RACK_MAX.narrow` (8, else `wide` 16) strips via `rackView`, under a `[data-rack-more]` row "+N
+earlier strips". At 400 x 800 pad, rack, slot, printer and lamp fit one screen: after any layout
+change, run the fit script in `verify-in-browser`.
 
 ## Reading the run
 
@@ -87,8 +95,8 @@ slices); plates, numerals, labels and strips keep full contrast. Check both sche
   no bare specifier, no dynamic `import()`.
 - No framework and no runtime library: HTML, inline SVG, CSS custom properties, CSS 3D
   transforms, Web Animations API.
-- The minifier reads a regex literal straight after `)` as division: assign such a regex to a
-  `const` first.
+- Never write a regex literal straight after `)`, as in `if (x) /a/.test(s)`: the build's
+  minifier reads the `/` as division. Assign the regex to a `const` first.
 
 ## DOM hooks
 
@@ -99,12 +107,10 @@ Keep every hook the board owns in Shared Contracts "DOM hooks": `[data-board]`,
 
 ## Tests
 
-1. Write the layout test first, against the real lesson: `make build`, then compile
-   `course/dist/data/lessons/02-2.json` with `compileRun` in the test, plus small inline runs
-   for edge cases.
-2. `make test-js` and see it fail, implement, see it pass.
-3. Check the applier with the `verify-in-browser` skill: the snapshot walk of plan Task 8
-   Step 6, rapid input, reduced motion, both schemes.
+1. Write the layout test first, against the real lesson (`make build`, then `compileRun` on
+   `course/dist/data/lessons/02-2.json`), plus small inline runs for edge cases.
+2. `make test-js`: see it fail, implement, see it pass.
+3. `verify-in-browser`: the snapshot walk (Task 8 Step 6), rapid input, the 400 px fit, both schemes.
 
 ## Common mistakes
 
@@ -113,4 +119,6 @@ Keep every hook the board owns in Shared Contracts "DOM hooks": `[data-board]`,
 - A ghost that carries a `data-strip` hook: the walk then counts it as a rack strip.
 - Dimming a station's whole subtree: its plate and numbers lose contrast.
 - Colour as the only difference between a tool call and a tool result.
+- An `→` or `≈` in a label or caption: arrows are inline SVG with a visually hidden "to",
+  estimates say "est." or "about" (a build test fails on either glyph).
 - Movement that starts without the learner acting.

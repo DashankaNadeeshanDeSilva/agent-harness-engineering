@@ -77,7 +77,7 @@ def test_styles_put_tokens_first(tmp_path):
     (styles / "z.css").write_text(".z{}\n")
     build_site(root, tmp_path / "out")
     css = (tmp_path / "out/styles.css").read_text()
-    assert css.index("--bg") < css.index(".a{}") < css.index(".z{}")
+    assert css.index("--page") < css.index(".a{}") < css.index(".z{}")
     assert "/*" not in css                                 # no file headers, no comments
 
 

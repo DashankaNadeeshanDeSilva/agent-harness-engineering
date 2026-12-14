@@ -1,100 +1,116 @@
 ---
 name: verify-in-browser
-description: Use when a task has a browser check of the built course in course/dist/, when confirming in Chrome that a change to the shell, stage, renderers, panels or lesson page works, or when a worker reported its browser check as not done.
+description: Use when a task has a browser check of the built course in course/dist/, when confirming in Chrome that a change to the shell, board, stage, ledger, checks or lesson page works, or when a worker reported its browser check as not done.
 ---
 
 # Verify in the browser
 
-Rests on: plan "How tasks are run", Shared Contracts "DOM hooks for browser checks", Review Focus,
-and the browser steps of Tasks 13 to 20 in
-`docs/superpowers/plans/2026-12-13-first-lesson-end-to-end.md`; spec sections 8.6 (motion) and
-10.6 (accessibility).
+Rests on: "How tasks are run", Shared Contracts "DOM hooks (for browser checks)", Review Focus,
+and the browser steps of Tasks 5, 8, 11 and 17 in `docs/superpowers/plans/2026-12-14-strip-board.md`.
 
 ## Rules
 
-- **Your own port:** 8700 plus your task number (Task 14 uses 8714). `make serve` (port 8765) is
+- **Your own port:** 8800 plus your task number (Task 11 uses 8811). `make serve` (port 8765) is
   for a person working alone, never for a worker.
-- **Your own tab:** open a new tab, touch no other tab, close yours when done.
-- **DOM queries are the evidence,** screenshots are not. Take at most the number of screenshots
-  the task names (one or two when it names none).
+- **Your own tab** with claude-in-chrome: open a new tab, touch no other tab, close yours when done.
+  Workers never call `resize_window` and never use the chrome-devtools tools (that profile is the
+  coordinator's).
+- **Fresh build only.** After every rebuild, hard-reload the tab (ignore cache), then confirm
+  something only the new build has (a hook, a text or a class you just added) before trusting any
+  check. A cached `app.js` from the previous build passes or fails checks for the wrong reason.
+- **DOM queries are the evidence,** screenshots are not. Take at most the number the task names.
 - **Never trigger a dialog.** The course must not call `alert`, `confirm` or `prompt`.
 - **No browser tools:** report the check as "not done: no browser tools". Do not claim it.
 
 ## Steps
 
-1. **Build** from your own worktree: `make build`. It must exit 0.
-2. **Serve** in the background, and note the process so you can stop it:
-   `python3 -m http.server <8700 + task number> -d course/dist`
-3. **Open a tab.** Invoke the `claude-in-chrome` skill, load its tools in one ToolSearch call, call
-   `tabs_context_mcp`, then `tabs_create_mcp`, and navigate to `http://localhost:<port>/#<route>`.
-4. **Check each expected item** of your task with `javascript_tool`, one query per item, and keep
-   the query and its result for the report.
-5. **Run the general checks** below that apply to what your task built.
-6. **Clean up:** close your tab with `tabs_close_mcp` and stop the server you started.
+1. `make build` from your own worktree; it must exit 0.
+2. Serve in the background and note the process: `python3 -m http.server <8800 + task> -d course/dist`
+3. Invoke the `claude-in-chrome` skill, load its tools in one ToolSearch call, `tabs_context_mcp`,
+   `tabs_create_mcp`, navigate to `http://localhost:<port>/#<route>`, and confirm the new build.
+4. Check each expected item with `javascript_tool`, one query per item; keep query and result.
+5. Run the general checks below that apply to what your task changed.
+6. Close your tab with `tabs_close_mcp` and stop the server you started.
 
-## DOM hooks (Shared Contracts)
+## DOM hooks
 
-| Hook | Values |
-|---|---|
-| `#app[data-view]` | `home` or `lesson` |
-| `[data-stage][data-step]` | 1-based step |
-| `[data-seq-row="e3"][data-state]` | `past`, `now`, `future` |
-| `[data-win-block="e4"]`, `[data-win-gauge]` | gauge `ok`, `warn`, `hot` |
-| `[data-ledger-row="e3"]` | one per ledger row |
-| `[data-metric="window_tokens"][data-changed]` | present on chips that changed this step |
-| `[data-code-line="5"][data-hot]` | lines the step exercises |
-| `[data-check="who-runs"][data-result]` | `right` or `wrong` |
-| `window.__ahc` | `{store, stage}` for console checks |
+The full list is Shared Contracts "DOM hooks" in the plan; the ones most checks read:
+`#app[data-view]` (`home`, `lesson`); `[data-stage][data-step]` and `[data-stage][data-keys]`
+(`on`, `off`); `[data-board]`; `[data-station][data-lit]`; `[data-strip][data-kind]`;
+`[data-rack-more]`; `[data-slot]` (`empty`, `reading`); `[data-lamp]` (`loop`, `stop`);
+`[data-metric][data-changed]` with the value in `[data-metric-value]`; `[data-step-chip][aria-current]`;
+`[data-ctl]`; `[data-ledger-row]`; `[data-code-line][data-hot]`; `[data-check][data-result]`;
+`[data-whatif] [data-variant]` (`""` is the run as written); `window.__ahc` (`{store, stage}`).
+Gone, never query them: `[data-seq-row]`, `[data-win-block]`, `[data-win-gauge]`,
+`[data-inspector]`, step dots, the sidebar and the header's progress gauge.
 
 ## General checks
 
-- **Rapid input** (Review Focus 1, Task 14 Step 7). Run, then read the DOM without waiting:
+- **Rapid input and the snapshot walk** (Review Focus 1 and 9; plan Task 8 Step 6), at 1280 px.
+  Run `for (let i = 0; i < 40; i++) __ahc.stage.goto(1 + (i * 7) % 9, {animate: true});
+  __ahc.stage.goto(4, {animate: true});` and read the DOM at once, without waiting: exactly the
+  step 4 state. Then run the walk in plan Task 8 Step 6 for both runs and expect `[]`.
+- **The key rule** (Review Focus 6, Task 5), with real key presses (`computer` key actions, not
+  synthetic events): scroll to "In the frameworks", click blank page, press Space: `scrollY`
+  grows, `data-step` unchanged, not playing. Scroll the stage into view (`data-keys="on"`):
+  Right Right gives step 3; Space plays and `scrollY` does not change. Focus a `data-own-keys`
+  scroller (code listing, ledger): Right does not step. Space on a focused button presses only it.
+- **400 x 800** (Review Focus 7). Load the build in a same-origin `<iframe>` 400 px wide and
+  800 px tall on a page of your own server, and run this in the frame's window; expect `[]`:
 
   ```js
-  for (let i = 0; i < 40; i++) __ahc.stage.goto(1 + (i * 7) % 9, {animate: true});
-  __ahc.stage.goto(6, {animate: true});
+  const fails = [];
+  for (const v of ['', 'missing-file']) {
+    document.querySelector(`[data-whatif] [data-variant="${v}"]`).click();
+    for (let s = 1; s <= __ahc.stage.run.steps.length; s++) {
+      __ahc.stage.goto(s);
+      const board = document.querySelector('[data-board]');
+      board.scrollIntoView({block: 'start'});
+      const r = [...board.querySelectorAll('[data-station], [data-lamp]')].map(e => e.getBoundingClientRect());
+      const top = Math.min(...r.map(x => x.top)), bottom = Math.max(...r.map(x => x.bottom));
+      if (bottom - top > 560 || top < 0 || bottom > innerHeight) fails.push([v, s, Math.round(bottom - top)]);
+      if (board.querySelectorAll('[data-strip]').length > 8) fails.push([v, s, 'strips']);
+      if (document.documentElement.scrollWidth > innerWidth) fails.push([v, s, 'overflow']);
+    }
+  }
+  fails
   ```
 
-  Expected: `data-step="6"`, and the rows marked `now`, and every renderer's state (window blocks,
-  ledger rows), are exactly those of step 6. Repeat by holding `ArrowRight`.
-- **Bad links** (Review Focus 3): an unknown slug, a step past the end and an unwritten lesson
-  each give the home view or a clamped step, never a blank page.
-- **Load failure** (Review Focus 5, Task 13 Step 5): move a lesson bundle in `course/dist/` aside,
-  reload, confirm the message, the Retry button and a working sidebar, then put the file back.
-- **Reduced motion:** stepping with `prefers-reduced-motion: reduce` changes state with no moving
-  element. Claude in Chrome cannot emulate this media feature; the chrome-devtools tools can
-  (`new_page`, then `emulate` with `prefersReducedMotion: "reduce"`, then `close_page`). Their
-  browser profile can be left locked by another session's browser: then report reduced motion as
-  not verified, with that reason.
-- **Widths 1280px and 400px:** `resize_window` may stop short of 400px (the window has a minimum
-  width). Read `innerWidth` after resizing; if it is not 400, measure another way and say which:
-  the chrome-devtools `emulate` with `viewport: "400x800x1"`, or the build loaded in a
-  same-origin `<iframe>` 400px wide. At 400px, `document.documentElement.scrollWidth <= innerWidth`
-  must be true. Never report 400px from a wider window.
-- **Light and dark:** set `document.documentElement.dataset.theme` to `"light"` and to `"dark"`,
-  and check each view still reads. The chrome-devtools `emulate` with `colorScheme` covers the
-  media query path.
-- **Keys:** the stage leaves a key alone when the focused element carries `data-own-keys` (the
-  code view's and the ledger's scrollers), so arrows scroll there; a button inside them still
-  steps the stage. Check both when you change key handling.
-- **Console errors:** `read_console_messages` with `onlyErrors: true` and a pattern; expect none.
+  Never report 400 px from a wider window. The coordinator runs the same script under DevTools
+  `emulate` with viewport `400x800x1`.
+- **Light and dark.** The page follows the host's scheme; there is no theme switch. Where
+  DevTools is available (the coordinator), use `emulate` with `colorScheme` `light` and `dark`.
+  In claude-in-chrome, set `document.documentElement.dataset.theme` to `"light"` and `"dark"`
+  (the host's attribute) and check each view reads; say which way you used.
+- **Reduced motion.** With `prefers-reduced-motion: reduce`, stepping changes state with no
+  travel: `document.getAnimations().length` is 0 after stepping. Claude in Chrome cannot emulate
+  it; DevTools `emulate` can. A worker reports it as not verified, with that reason.
+- **Bad links** (Review Focus 3): `#nope`, `#from-one-call-to-a-loop-s99` and
+  `#tokens-and-the-context-window` (an unwritten lesson) give the home view or a clamped step, never a blank page.
+- **Load failure** (Review Focus 5): move a lesson bundle in `course/dist/` aside, reload,
+  confirm the message, the Retry button and a working Lessons drawer, then put the file back.
+- **Glyphs:** no `→` or `≈` on screen; key names are words in `<kbd>`.
+- **Requests and console:** only localhost and the two Google Fonts hosts
+  (`read_network_requests`); `read_console_messages` with `onlyErrors: true`: none.
 
 ## The published artifact
 
 The course runs in a frame on another origin, so `javascript_tool`, `find` and `read_page` see
-only claude.ai's page around it, and the frame's storage cannot be cleared from the tab. Read
-the step from the top page's `location.hash` (the stage's route is copied there). To press a
-control, click the header's progress gauge, then use a Tab count rehearsed on the local build in
-a same-origin iframe of the frame's size. `docs/artifact-runtime-notes.md` records the counts.
+only claude.ai's page around it, and the frame's storage cannot be cleared from the tab. Read the
+step from the top page's `location.hash` (the stage's route is copied there). To press a control,
+click a non-focusable spot in the course to set where focus starts, then use a Tab count rehearsed
+on the local build in a same-origin iframe of the frame's size. The counts in
+`docs/artifact-runtime-notes.md` were rehearsed on the first plan's layout: rehearse them again.
 
 ## Report
 
 For each expected item: the query, the result, and pass or fail. Then the general checks you ran,
-and every check not done with its reason (no browser tools, no emulation, not built yet).
+how you confirmed the build was fresh, and every check not done with its reason.
 
 ## Common mistakes
 
+- Trusting a check before a hard reload and a new-build hook: a stale `app.js` fooled a check.
 - Reusing a tab or port from another task, or leaving the server running.
 - Taking a screenshot to prove a state a DOM query could prove.
-- Checking `course/dist/` from another worktree, or a stale build.
 - Waiting after the rapid-input loop before reading the DOM: that hides the bug it looks for.
+- Synthetic `KeyboardEvent`s for the key rule: they do not scroll the page, so the check proves nothing.

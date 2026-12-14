@@ -158,19 +158,15 @@ test('[data-kind] rules set the band colour and its ink', () => {
   }
 });
 
-test('the legacy aliases sit in their own marked :root block and point at new tokens', () => {
-  const at = RAW.indexOf('/* legacy aliases: removed in Task 17 */');
-  assert.ok(at >= 0, 'marker comment');
-  const tail = strip(RAW.slice(at));
-  const block = rules(tail).find((r) => r.selector === ':root');
-  assert.ok(block, 'alias :root block after the marker');
-  const aliases = decls(block.body);
-  for (const name of LEGACY) {
-    const m = /^var\((--[a-z0-9-]+)\)$/.exec(aliases[name] || '');
-    assert.ok(m, `${name} is var(--new)`);
-    assert.ok(TOKENS[m[1]], `${name} points at ${m[1]}, a token`);
+test('no legacy name is declared or read by any style file, and the alias marker is gone', () => {
+  assert.ok(!RAW.includes('legacy aliases'), 'alias marker comment');
+  for (const file of readdirSync(DIR).filter((f) => f.endsWith('.css'))) {
+    const css = strip(readFileSync(new URL(file, DIR), 'utf8'));
+    for (const name of LEGACY) {
+      const used = new RegExp(`${name}(?![a-z0-9-])`).test(css);
+      assert.ok(!used, `${file} declares or reads ${name}`);
+    }
   }
-  assert.deepEqual(Object.keys(aliases).sort(), [...LEGACY].sort(), 'only legacy names in the alias block');
 });
 
 test('base type: prose, selection, caret, focus ring and key caps', () => {

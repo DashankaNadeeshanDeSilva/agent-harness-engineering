@@ -3,7 +3,8 @@
 
 Standard library only. Prints one line per problem and exits 1, or exits 0
 when everything holds. The rules come from Task 0 of
-docs/superpowers/plans/2026-12-13-first-lesson-end-to-end.md.
+docs/superpowers/plans/2026-12-13-first-lesson-end-to-end.md and Task 17 of
+docs/superpowers/plans/2026-12-14-strip-board.md.
 
 Usage: python3 tools/check_project_docs.py [--root PATH]
 """
@@ -29,7 +30,17 @@ MAKE_COMMANDS = (
     "make serve",
 )
 
+CURRENT_PLAN = "docs/superpowers/plans/2026-12-14-strip-board.md"
+
+CLAUDE_MUST_MENTION = (
+    CURRENT_PLAN,
+    "strip-board",
+)
+
 README_MUST_MENTION = (
+    CURRENT_PLAN,
+    "docs/KICKOFF-strip-board.md",
+    "design/mockups/strip-board/",
     "docs/superpowers/specs/2026-12-13-agent-harness-course-design.md",
     "docs/superpowers/plans/2026-12-13-first-lesson-end-to-end.md",
     "docs/syllabus.md",
@@ -117,6 +128,9 @@ def check(root: Path) -> list[str]:
         for command in MAKE_COMMANDS:
             if not has_command(text, command):
                 problems.append(f"CLAUDE.md: does not contain '{command}'")
+        for needle in CLAUDE_MUST_MENTION:
+            if needle not in text:
+                problems.append(f"CLAUDE.md: does not mention {needle}")
         if "never push" not in text.lower():
             problems.append("CLAUDE.md: does not contain the words 'never push'")
 
