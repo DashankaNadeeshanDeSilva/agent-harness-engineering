@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Strip Board: check frames</title>
+<style>
+  body { margin: 16px; font: 14px/1.4 system-ui, sans-serif; background: #ccc; }
+  .row { display: flex; gap: 16px; align-items: flex-start; }
+  figure { margin: 0; }
+  figcaption { margin-bottom: 4px; }
+  iframe { border: 1px solid #555; background: #fff; height: 1500px; }
+</style>
+</head>
+<body>
+<div class="row">
+  <figure><figcaption>1280 px, light</figcaption><iframe id="wide" src="lesson.html?theme=light" width="1280" title="Lesson at 1280 px"></iframe></figure>
+  <figure><figcaption>400 px, light</figcaption><iframe id="narrow" src="lesson.html?theme=light" width="400" title="Lesson at 400 px"></iframe></figure>
+  <figure><figcaption>400 px, dark, reduced motion</figcaption><iframe id="reduced" src="lesson.html?theme=dark&amp;motion=reduce" width="400" title="Lesson at 400 px, dark, reduced motion"></iframe></figure>
+</div>
+</body>
+</html>
