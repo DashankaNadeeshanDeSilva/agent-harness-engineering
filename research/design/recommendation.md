@@ -64,7 +64,9 @@ None needs a new field in `Run` or `StepSnap`: every mock-up draws only from exi
   server) is a new station to draw in A. The mock-up's `iso.js` box builder keeps that to
   composing boxes, but it is real work for each of the 129 lessons that need new actors.
 - **Narrow screens.** At 400 px the camera has to frame tightly; the mock-up clipped two labels
-  there (sent back for a fix). The stage needs a narrow-screen framing rule, not only scaling.
+  there; the fix moves labels inside the frame, but at 400 px the loop signal's icon now overlaps
+  the "l" of "loop" (logged, not fixed). The stage needs a narrow-screen framing rule, not only
+  scaling.
 - **Motion length.** References run 4 to 14 seconds a step; the mock-ups run 1 to 2.5. Keep it
   short, with Play as the narrated mode.
 
