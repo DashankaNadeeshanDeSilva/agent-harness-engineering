@@ -1,0 +1,25 @@
+# Test fixture: invented vendors and products, not real facts.
+loop.delta:
+  vendor: Vendor D
+  name: Delta Runner
+  text: Runs the loop until the model stops asking for tools.
+  as_of: 2026-12-01
+  source: https://example.com/delta
+loop.alpha:
+  vendor: Vendor A
+  name: Zephyr Agents
+  text: Caps the loop with a turn limit.
+  as_of: 2026-12-01
+  source: https://example.com/zephyr
+loop.bravo:
+  vendor: Vendor B
+  name: Beacon Kit
+  text: Stops the loop on a final answer.
+  as_of: 2026-12-02
+  source: https://example.com/beacon
+loop.bravo-two:
+  vendor: Vendor B
+  name: Beacon Lite
+  text: A smaller loop from the same vendor.
+  as_of: 2026-12-02
+  source: https://example.com/beacon-lite
