@@ -74,6 +74,7 @@ export function createAssembly(el, run, meta = {}) {
         <g class="cam cam-cons"></g>
         <g class="cam cam-parts"></g>
       </svg>
+      <p class="dwg-note">Not to scale: plate thickness follows tokens (est., 4 characters per token), minimum 5.</p>
     </div>
     <div class="sheet-side">
       <table class="parts">
@@ -143,7 +144,6 @@ export function createAssembly(el, run, meta = {}) {
   const leaders = s('g', { class: 'leaders' }, gParts);
   const stack = s('g', { class: 'stack', transform: `translate(${BENCH.x} ${BENCH.y})` }, gParts);
   const balloons = s('g', { class: 'balloons' }, gParts);
-  s('text', { x: 40, y: SHEET.h - 34, class: 'note note-l' }, gParts, 'Not to scale: plate thickness follows tokens (est., 4 characters per token), minimum 5.');
 
   // Model housing, drawn in section.
   const H = HOUSING;
