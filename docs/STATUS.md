@@ -261,6 +261,14 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
   1797275426-5aed, replace mode, five files matching the build by sha256, read mode owner. The
   published page checked in the owner's Chrome at step 4 (board, ledger, caption, dark theme).
   Recorded in `course/publish.json` and `docs/artifact-runtime-notes.md`.
+- 2026-12-14: **Open-source release published** by a sub-agent from a fresh clone:
+  https://github.com/DashankaNadeeshanDeSilva/agent-harness-engineering, public, `main`, MIT
+  detected. 214 commits rewritten to the GitHub noreply email (tree identical to 9755cfb) plus
+  765c073 "Add licence and public README, and blank private links" (artifact slugs/URLs and
+  local paths blanked in the tree only; history keeps them, owner's choice; run ids kept).
+  Coordinator confirmed visibility, branch, licence and the head commit's email with `gh`. This
+  repository has no remote and is untouched. Public history has different commit ids from this
+  one. GitHub Pages: later.
 
 # Build status: first lesson
 
