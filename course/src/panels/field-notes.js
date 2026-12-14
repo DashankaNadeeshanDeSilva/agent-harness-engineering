@@ -6,7 +6,7 @@ export const FIELD_NOTES = {
   'run.start': {
     system_tokens: 'Size of the system prompt the window starts with, an estimate at four characters per token.',
     tools_tokens: 'Size of the tool definitions sent with every request, an estimate at four characters per token.',
-    capacity: 'The most tokens the context window can hold, taken from the provider the harness runs with.',
+    capacity: 'The context window size this run was given, which for these hand-written runs is set in the fixture.',
     origin: 'Where the model\'s replies come from: written by hand, recorded from a real model, or live.',
   },
   'user.message': {
@@ -15,7 +15,7 @@ export const FIELD_NOTES = {
   },
   'model.request': {
     tokens_in: 'Size of everything sent in this request, messages and tool definitions together, an estimate at four characters per token.',
-    cached_tokens: 'How many of the input tokens the provider reports as read from its cache, an estimate at four characters per token.',
+    cached_tokens: 'How many input tokens a provider says it read from a prompt cache, always 0 here because this course\'s scripted provider has no cache.',
     messages: 'The whole conversation so far, oldest first, which the harness sends again on every request.',
     tools: 'The tool definitions, each a name, a description and its parameters, that the model may ask the harness to run.',
   },

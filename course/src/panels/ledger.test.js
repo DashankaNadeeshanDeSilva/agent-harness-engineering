@@ -67,12 +67,36 @@ test('each note is one plain sentence', () => {
   }
 });
 
+// cached_tokens is not an estimate here: the scripted provider has no cache, so it is always 0.
+const NOT_ESTIMATES = new Set(['model.request.cached_tokens']);
+
 test('a note on a token count says it is an estimate at four characters per token', () => {
   for (const [type, notes] of Object.entries(FIELD_NOTES)) {
     for (const [field, note] of Object.entries(notes)) {
-      if (/tokens/.test(field)) assert.match(note, /estimate at four characters per token/, `${type}.${field}`);
+      if (!/tokens/.test(field) || NOT_ESTIMATES.has(`${type}.${field}`)) continue;
+      assert.match(note, /estimate at four characters per token/, `${type}.${field}`);
     }
   }
+});
+
+test('cached_tokens: the note says what a prompt cache count is, and that it is always 0 here', () => {
+  const note = FIELD_NOTES['model.request'].cached_tokens;
+  assert.match(note, /prompt cache/);
+  assert.match(note, /no cache/);
+  assert.match(note, /always 0/);
+  assert.doesNotMatch(note, /estimate/);
+  const requests = [RUN_02_2, ...VARIANTS].flatMap(r => r.steps.flatMap(s => s.events)).filter(e => e.type === 'model.request');
+  assert.ok(requests.length > 0);
+  assert.ok(requests.every(e => e.cached_tokens === 0), 'the note claims every request here reports 0');
+});
+
+test('capacity: the note says the run was given it, set in the fixture for hand-written runs', () => {
+  const note = FIELD_NOTES['run.start'].capacity;
+  assert.match(note, /context window size this run was given/);
+  assert.match(note, /fixture/);
+  assert.doesNotMatch(note, /provider/);
+  const starts = [RUN_02_2, ...VARIANTS].flatMap(r => r.steps.flatMap(s => s.events)).filter(e => e.type === 'run.start');
+  assert.ok(starts.every(e => e.origin === 'hand-written'), 'the note speaks of hand-written runs');
 });
 
 test('the notes name no vendor', () => {

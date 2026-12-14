@@ -55,9 +55,11 @@ export function createLedger(el, { onSelect, controls = null } = {}) {
   const body = h('tbody');
   const root = h('section', { class: 'ledger', 'aria-labelledby': `${uid}-h`, tabindex: '-1', 'data-ledger': '' },
     h('h3', { id: `${uid}-h` }, 'Ledger'),
-    h('div', { class: 'lg-scroll' },
+    // Focusable, so a keyboard user can reach columns that scroll out of view on narrow screens;
+    // data-own-keys tells the stage to leave the arrow keys to it.
+    h('div', { class: 'lg-scroll', tabindex: '0', role: 'region', 'aria-label': 'Ledger table', 'data-own-keys': '' },
       h('table', { class: 'lg' },
-        h('caption', null, 'Every event so far, one row each: the text form of the drawing. '
+        h('caption', null, 'Every message and tool event so far, one row each: the text form of the drawing. '
           + 'Choose a row to inspect the event. Token counts are estimates at four characters per token.'),
         h('thead', null, h('tr', null,
           h('th', { scope: 'col', class: 'num' }, 'No.'),
@@ -79,8 +81,18 @@ export function createLedger(el, { onSelect, controls = null } = {}) {
     }, h('span', { class: 'vh' }, 'Inspect: '), row.label);
     const tokens = typeof row.tokens === 'number'
       ? fmtInt(row.tokens)
-      : [h('span', { 'aria-hidden': 'true' }, '—'), h('span', { class: 'vh' }, 'none')];
-    const tr = h('tr', { class: `k-${row.kind}`, 'data-ledger-row': row.eventId, 'data-state': 'past' },
+      : [h('span', { 'aria-hidden': 'true' }, '—'), h('span', { class: 'vh' }, 'not counted')];
+    // A click anywhere in the row presses its own button. The handler belongs to this row, so
+    // no layout can send the click to another; dragging to select text is not a click on it.
+    const tr = h('tr', {
+      class: `k-${row.kind}`, 'data-ledger-row': row.eventId, 'data-state': 'past',
+      onclick: (e) => {
+        if (button.contains(e.target)) return;
+        const sel = typeof getSelection === 'function' ? getSelection() : null;
+        if (sel && !sel.isCollapsed && tr.contains(sel.anchorNode)) return;
+        button.click();
+      },
+    },
       h('td', { class: 'num' }, h('span', { class: 'lg-now' }, 'now'), h('span', { class: 'lg-n' }, fmtInt(row.n))),
       h('td', null, actor(row.from)),
       h('td', null, actor(row.to)),

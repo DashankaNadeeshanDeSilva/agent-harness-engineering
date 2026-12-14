@@ -242,7 +242,11 @@
 .ledger:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 .ledger h3, .insp-title { margin: 0; font: 600 22px/1.1 var(--font-display); letter-spacing: 0.01em; }
 
-.lg-scroll { overflow-x: auto; margin-top: 6px; }
+/* Positioned, so visually hidden text in the cells (.vh is absolute) is clipped by the scroller
+   and cannot widen the page. */
+.lg-scroll { position: relative; overflow-x: auto; margin-top: 6px; }
+.lg-scroll:focus { outline: none; }
+.lg-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .lg {
   width: 100%; min-width: 520px;
   border-collapse: collapse;
@@ -256,7 +260,8 @@
 }
 .lg td { padding: 0 8px; height: 44px; border-bottom: 1px solid var(--soft); white-space: nowrap; }
 .lg .num { text-align: right; }
-.lg tr[data-ledger-row] { position: relative; }
+/* The button fills its cell; a click elsewhere in the row presses it (ledger.js). */
+.lg tr[data-ledger-row] { cursor: pointer; }
 .lg tr[data-ledger-row]:hover { background: var(--soft); }
 .lg-now {
   display: none;
@@ -272,13 +277,12 @@
 .lg-mark .seq-mark.hollow { fill: transparent; }
 .lg-what { width: 100%; white-space: normal; }
 .lg-open {
-  display: inline-flex; align-items: center; gap: 8px;
+  display: flex; align-items: center; gap: 8px;
+  width: 100%; min-height: 44px;
   padding: 0; background: none; border: 0;
   color: var(--ink); font: inherit; text-align: left; cursor: pointer;
   text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px;
 }
-/* The whole row is the target; the button keeps the name, the role and the focus. */
-.lg-open::after { content: ""; position: absolute; inset: 0; }
 .lg-open:hover { text-decoration-color: currentColor; }
 .lg-open:focus-visible { outline: none; }
 .lg tr:has(.lg-open:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
