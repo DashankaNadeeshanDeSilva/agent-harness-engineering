@@ -13,6 +13,19 @@ SYSTEM = (
 )
 
 
+# The v1 read_file tool's description, offered so the model can ask for it. v0 does not run tools,
+# so a reply that asks for one ends the run with the stop reason tool_call.
+READ_FILE_SPEC = ToolSpec(
+    name="read_file",
+    description="Read a text file in the repository and return its contents.",
+    parameters={
+        "type": "object",
+        "properties": {"path": {"type": "string", "description": "Path relative to the repository root."}},
+        "required": ["path"],
+    },
+)
+
+
 def single_call(
     provider: Provider,
     prompt: str,

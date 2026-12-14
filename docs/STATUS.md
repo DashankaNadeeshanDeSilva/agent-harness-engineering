@@ -8,10 +8,10 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
 
 | Task | State | Worker / branch | Commit | Evidence | Open points |
 |---|---|---|---|---|---|
-| 1 Stage honesty fixes (a, c, d) | waiting | | | | |
-| 2 Bundler comment fix and minifier (b) | waiting | | | | |
-| 3 Lesson-done mark (e) | waiting | | | | |
-| 4 v0 on a tool-call reply (f) | waiting | | | | |
+| 1 Stage honesty fixes (a, c, d) | running | ctx_530572274fca / s01-stage-honesty | | | |
+| 2 Bundler comment fix and minifier (b) | running | ctx_6207b87f18ab / s02-minifier | | | |
+| 3 Lesson-done mark (e) | running | ctx_0c3e899da14b / s03-lesson-done | | | |
+| 4 v0 on a tool-call reply (f) | merged | ctx_af1ab3797b50 / s04-v0-tool-call | 3da341f | tests red→green; make test 98/195/199; reviewer re-ran v0 with `--offer-read-file`: golden trace byte-identical; single-call region md5 unchanged | review CLEAN (round 1) |
 | 5 Stage-key rule | waiting | | | | |
 | 6 Tokens and typography | waiting | | | | |
 | 7 Board layout and flat rack | waiting | | | | |
@@ -40,6 +40,15 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
   whole-stage `authored` label; sequence and window deleted; no "what changed" list (`data-new`
   instead); a passed lesson stays passed when an item is added; sheet 520 px; four speeds kept;
   rack cap 8 at 400 px; length test "shorter than today", guide checked at review.
+
+- 2026-12-14: Plan committed (fb35d4e). Orca Run run_6f1dd2538a92. Wave 1 started from
+  `strip-board`: Tasks 1 to 4 (agent claude, claude-opus-5-5, child worktrees with
+  `--base-branch strip-board`).
+- 2026-12-14: Task 4 review CLEAN, merged; `make test` 98/195/199 on the merge. Nits logged:
+  (a) the v0 tool-call fixture run without `--offer-read-file` writes a trace where the model
+  calls `read_file` with no tools offered (ScriptedProvider does not check offered tools);
+  (b) for Task 15: the lesson's suggested `diff -u` of v0 and v1 now also shows the
+  `READ_FILE_SPEC` block as v0-only noise.
 
 # Build status: first lesson
 
