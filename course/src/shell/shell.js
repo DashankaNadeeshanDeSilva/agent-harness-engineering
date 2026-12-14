@@ -1,10 +1,14 @@
-// The page shell: a faceplate header with the Core-path gauge, a sidebar of every lesson
-// (a drawer below 900px), and a main area that holds the home view, a lesson or an error.
-// Lesson rows that are not written yet are shown but are not links.
+// The page shell: a header (the course name, the Lessons button and the Core path count), the
+// Lessons drawer, and a main area that holds the home view, a lesson or an error. The drawer
+// is a modal dialog at every width, so the lesson sheet and its board keep the whole page.
+// Home is the course map as a strip board, then the plain lesson list, which is the
+// accessible navigation and the only part the tier filter acts on.
 
 import { h, svg, clear } from '../core/dom.js';
 import { fmtInt } from '../core/format.js';
+import { formatHash } from '../core/router.js';
 import { homeModel } from './model.js';
+import { createCourseMap, tierMark, plural, TIER_LABEL } from './map.js';
 
 const FILTERS = [
   { id: 'all', label: 'All' },
@@ -12,13 +16,6 @@ const FILTERS = [
   { id: 'depth', label: 'Depth' },
   { id: 'specialist', label: 'Specialist' },
 ];
-const TIER_LABEL = { core: 'Core', depth: 'Depth', specialist: 'Specialist' };
-const NARROW = '(max-width: 899px)';
-
-function tierMark(tier) {
-  return h('span', { class: 'tier', 'data-tier': tier },
-    h('span', { class: 'tm', 'aria-hidden': 'true' }), TIER_LABEL[tier] || tier);
-}
 
 function check() {
   return svg('svg', { class: 'ck', viewBox: '0 0 12 12', 'aria-hidden': 'true', focusable: 'false' },
@@ -26,24 +23,29 @@ function check() {
 }
 
 function doneMark() {
-  return h('span', { class: 'done' }, check(), 'Done');
-}
-
-function count(n, total) {
-  return `${fmtInt(n)} of ${fmtInt(total)}`;
+  return h('span', { class: 'done' }, check(), 'Passed');
 }
 
 function allLessons(model) {
   return model.parts.flatMap((p) => p.modules.flatMap((m) => m.lessons));
 }
 
+// The part and module that hold a lesson, for the Continue and Start plates.
+function placeOf(model, id) {
+  for (const p of model.parts) {
+    for (const mod of p.modules) {
+      const lesson = mod.lessons.find((l) => l.id === id);
+      if (lesson) return { part: p, mod, lesson };
+    }
+  }
+  return null;
+}
+
 export function createShell(root, { index, store, onNavigate }) {
-  const narrow = typeof matchMedia === 'function' ? matchMedia(NARROW) : { matches: false };
   let view = null;           // 'home' | 'lesson'
   let currentSlug = null;
   let lessonBody = null;     // where a lesson's content goes, while a lesson is shown
   let lessonTop = null;      // the lesson's head, handed to renderInto with the body
-  let drawerOpen = false;
 
   function tier() {
     const t = store.pref('tier', 'all');
@@ -56,58 +58,81 @@ export function createShell(root, { index, store, onNavigate }) {
 
   // ---- frame ----
   const menu = h('button', {
-    class: 'menu', type: 'button', 'aria-controls': 'nav', 'aria-expanded': 'false',
-    onclick: () => setDrawer(!drawerOpen),
-  }, h('span', { class: 'bars', 'aria-hidden': 'true' }), h('span', { class: 'menu-l' }, 'Lessons'));
-  const gauge = h('div', { class: 'gauge' });
+    class: 'menu', type: 'button', 'aria-controls': 'lessons', 'aria-expanded': 'false', 'aria-haspopup': 'dialog',
+    onclick: () => openDrawer(),
+  }, h('span', { class: 'bars', 'aria-hidden': 'true' }), h('span', null, 'Lessons'));
+  const count = h('p', { class: 'corepath' });
   const header = h('header', { class: 'top' },
     menu,
     h('a', { class: 'brand', href: '#home' }, index.title),
-    gauge);
-  const nav = h('nav', { id: 'nav', class: 'side', 'aria-label': 'Lessons' });
-  const scrim = h('div', { class: 'scrim', 'aria-hidden': 'true', onclick: () => setDrawer(false) });
+    count);
+  const nav = h('nav', { class: 'side', 'aria-label': 'All lessons' });
+  const close = h('button', { class: 'drawer-x', type: 'button', onclick: () => closeDrawer() },
+    svg('svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true', focusable: 'false' }, svg('path', { d: 'M3.5 3.5 12.5 12.5M12.5 3.5 3.5 12.5' })),
+    h('span', null, 'Close'));
+  const drawer = h('dialog', { id: 'lessons', class: 'drawer', 'aria-labelledby': 'lessons-t' },
+    h('div', { class: 'drawer-in' },
+      h('div', { class: 'drawer-head' }, h('h2', { id: 'lessons-t' }, 'Lessons'), close),
+      nav));
   const main = h('main', { id: 'main', class: 'main', tabindex: '-1' });
 
-  clear(root).append(header, h('div', { class: 'frame' }, nav, scrim, main));
+  clear(root).append(header, main, drawer);
   root.classList.add('shell');
 
-  function setDrawer(open) {
-    drawerOpen = Boolean(open) && narrow.matches;
-    root.toggleAttribute('data-drawer', drawerOpen);
-    menu.setAttribute('aria-expanded', String(drawerOpen));
-    if (drawerOpen) {
-      const target = nav.querySelector('[aria-current="page"]') || nav.querySelector('a');
-      if (target) target.focus();
+  // ---- the Lessons drawer: a modal dialog, so the page behind is inert ----
+  function drawerOpen() {
+    return drawer.hasAttribute('open');
+  }
+
+  function openDrawer() {
+    if (drawerOpen()) return;
+    if (typeof drawer.showModal === 'function') drawer.showModal();
+    else drawer.setAttribute('open', '');
+    root.setAttribute('data-drawer', '');
+    menu.setAttribute('aria-expanded', 'true');
+    const target = nav.querySelector('[aria-current="page"]') || nav.querySelector('a');
+    if (target) {
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: 'center' });
     }
   }
 
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && drawerOpen) {
-      setDrawer(false);
-      menu.focus();
+  function closeDrawer() {
+    if (!drawerOpen()) return;
+    if (typeof drawer.close === 'function') drawer.close();
+    else {
+      drawer.removeAttribute('open');
+      drawer.dispatchEvent(new Event('close'));
     }
-  });
-  if (typeof narrow.addEventListener === 'function') narrow.addEventListener('change', () => setDrawer(false));
-  nav.addEventListener('click', (e) => {
-    if (e.target.closest('a')) setDrawer(false);
-  });
+  }
 
-  // ---- header gauge: one segment per Core lesson ----
-  function drawGauge(m) {
+  // Escape closes the dialog by itself (its cancel event); every way of closing ends here.
+  drawer.addEventListener('close', () => {
+    root.removeAttribute('data-drawer');
+    menu.setAttribute('aria-expanded', 'false');
+    const active = document.activeElement;
+    if (!active || active === document.body || drawer.contains(active)) menu.focus({ preventScroll: true });
+  });
+  // A click on the backdrop lands on the dialog itself: the inner box fills the rest.
+  drawer.addEventListener('click', (e) => {
+    if (e.target === drawer || e.target.closest('a')) closeDrawer();
+  });
+  // While the drawer is open its keys are its own: the stage behind it never sees them.
+  // Stopping propagation leaves each key's default action (scroll, Tab, Escape) alone.
+  window.addEventListener('keydown', (e) => {
+    if (drawerOpen()) e.stopPropagation();
+  }, true);
+
+  // ---- header count ----
+  function drawCount(m) {
     const { corePassed, coreTotal } = m.progress;
-    const segs = [];
-    for (let i = 0; i < coreTotal; i++) segs.push(h('span', { class: i < corePassed ? 'on' : null }));
-    clear(gauge).append(
-      h('span', { class: 'gauge-l' }, 'Core path'),
-      h('span', { class: 'gauge-bar', 'aria-hidden': 'true', style: `--n:${Math.max(coreTotal, 1)}` }, segs),
-      h('span', { class: 'gauge-v' }, h('b', null, fmtInt(corePassed)), ` / ${fmtInt(coreTotal)}`,
-        h('span', { class: 'vh' }, ' Core lessons passed')));
+    clear(count).append('Core path ', h('b', null, fmtInt(corePassed)), ` of ${fmtInt(coreTotal)}`,
+      h('span', { class: 'vh' }, ' lessons passed'));
   }
 
-  // ---- sidebar: built once, then updated in place so its scroll position survives ----
+  // ---- drawer list: built once, then updated in place so its scroll position survives ----
   const navHome = h('a', { class: 'side-home', href: '#home' }, 'Course map');
-  const filterNote = h('p', { class: 'side-filter', hidden: true });
-  const navParts = [];   // [{el, modules: [{el, rows: [{lesson, li, link, meta}]}]}]
+  const navRows = [];   // [{lesson, li, link, meta}]
 
   function navRow(l) {
     const meta = h('span', { class: 'meta' }, tierMark(l.tier),
@@ -116,102 +141,56 @@ export function createShell(root, { index, store, onNavigate }) {
     const link = l.available ? h('a', { href: `#${l.slug}` }, inner) : null;
     const li = h('li', { 'data-nav-lesson': l.id, 'data-tier': l.tier },
       link || h('span', { class: 'off', 'aria-disabled': 'true' }, inner));
-    return { lesson: l, li, link, meta };
+    navRows.push({ lesson: l, li, link, meta });
+    return li;
   }
 
   function buildNav(m) {
-    const parts = m.parts.map((p) => {
-      const modules = p.modules.map((mod) => {
-        const rows = mod.lessons.map(navRow);
-        const el = h('section', { class: 'side-mod' },
-          h('h3', null, h('span', { class: 'mid' }, mod.id), mod.title),
-          h('ol', null, rows.map((r) => r.li)));
-        return { el, rows };
-      });
-      const el = h('section', { class: 'side-part' },
-        h('h2', null, h('span', { class: 'pn' }, `Part ${p.n}`), p.title),
-        modules.map((mod) => mod.el));
-      return { el, modules };
-    });
-    navParts.push(...parts);
-    clear(nav).append(filterNote, navHome, ...parts.map((p) => p.el));
+    clear(nav).append(navHome, ...m.parts.map((p) => h('section', { class: 'side-part' },
+      h('h3', null, h('span', { class: 'pn' }, `Part ${p.n}`), p.title),
+      p.modules.map((mod) => h('section', { class: 'side-mod' },
+        h('h4', null, h('span', { class: 'mid' }, mod.id), mod.title),
+        h('ol', null, mod.lessons.map(navRow)))))));
   }
 
   function updateNav(m) {
     if (view === 'home') navHome.setAttribute('aria-current', 'page');
     else navHome.removeAttribute('aria-current');
-    const t = tier();
-    const showNote = view === 'lesson' && t !== 'all';
-    filterNote.hidden = !showNote;
-    if (showNote) {
-      clear(filterNote).append(
-        h('span', null, `Showing ${TIER_LABEL[t]} lessons only.`),
-        h('button', { type: 'button', 'data-clear-filter': '', onclick: clearFilter }, 'Show all lessons'));
+    const passed = new Set(allLessons(m).filter((l) => l.passed).map((l) => l.id));
+    for (const row of navRows) {
+      if (row.link) {
+        if (row.lesson.slug === currentSlug) row.link.setAttribute('aria-current', 'page');
+        else row.link.removeAttribute('aria-current');
+      }
+      const done = row.meta.querySelector('.done');
+      if (passed.has(row.lesson.id) && !done) row.meta.append(doneMark());
+      if (!passed.has(row.lesson.id) && done) done.remove();
     }
-    m.parts.forEach((p, i) => {
-      const part = navParts[i];
-      let partShown = false;
-      p.modules.forEach((mod, j) => {
-        const module = part.modules[j];
-        let modShown = false;
-        mod.lessons.forEach((l, k) => {
-          const row = module.rows[k];
-          const current = l.available && l.slug === currentSlug;
-          row.li.hidden = !l.shown && !current;
-          if (!row.li.hidden) modShown = true;
-          if (row.link) {
-            if (current) row.link.setAttribute('aria-current', 'page');
-            else row.link.removeAttribute('aria-current');
-          }
-          const done = row.meta.querySelector('.done');
-          if (l.passed && !done) row.meta.append(doneMark());
-          if (!l.passed && done) done.remove();
-        });
-        module.el.hidden = !modShown;
-        if (modShown) partShown = true;
-      });
-      part.el.hidden = !partShown;
-    });
-  }
-
-  function clearFilter() {
-    store.setPref('tier', 'all');
-    refreshProgress();
-    navHome.focus({ preventScroll: true });
   }
 
   // ---- home ----
-  function lamp(l) {
-    const state = l.passed ? 'passed' : l.available ? 'written' : 'unwritten';
-    return h('span', { class: 'lamp', 'data-tier': l.tier, 'data-state': state, 'data-dim': l.shown ? null : 'true' });
+  // The Continue plate (from resume) or the Start plate (from start): a solid plate with the
+  // part and module, beside the lesson's lifted strip.
+  function goPlate(m) {
+    const target = m.resume
+      ? { id: (allLessons(m).find((l) => l.state === 'current') || {}).id, slug: m.resume.slug, step: m.resume.step, verb: 'Continue' }
+      : m.start ? { id: m.start.id, slug: m.start.slug, step: null, verb: 'Start' } : null;
+    const place = target && placeOf(m, target.id);
+    if (!place) return null;
+    const { part, mod, lesson } = place;
+    const href = `#${formatHash({ view: 'lesson', slug: target.slug, step: target.step })}`;
+    const where = target.step ? `step ${fmtInt(target.step)}` : lesson.minutes ? `${fmtInt(lesson.minutes)} min` : null;
+    return h('a', { class: 'go-plate', href, 'data-continue': '', 'data-go': target.verb.toLowerCase() },
+      h('span', { class: 'gp-plate' },
+        h('span', { class: 'gp-verb' }, target.verb),
+        h('span', { class: 'gp-where' }, `Part ${part.n}, module ${mod.id}: ${mod.title}`)),
+      h('span', { class: 'gp-strip' },
+        h('span', { class: 'ms-band' }, h('span', { class: 'ms-id' }, lesson.id)),
+        h('span', { class: 'gp-t' }, lesson.title),
+        where ? h('span', { class: 'gp-m' }, where) : null));
   }
 
-  // The key's lamps: the same marks as the panel, larger.
-  function keyLamp(tierId, state) {
-    return h('span', { class: 'lamp', 'data-tier': tierId, 'data-state': state });
-  }
-
-  function panel(m) {
-    const lessons = allLessons(m);
-    const written = lessons.filter((l) => l.available).length;
-    const rows = Math.max(1, ...m.parts.flatMap((p) => p.modules.map((mod) => mod.lessons.length)));
-    return h('figure', { class: 'panel' },
-      h('div', {
-        class: 'panel-grid', role: 'img', style: `--rows:${rows}`,
-        'aria-label': `Course map: ${fmtInt(lessons.length)} lessons in ${fmtInt(m.parts.length)} parts; ${fmtInt(written)} written, ${fmtInt(m.progress.passed)} passed.`,
-      },
-      m.parts.map((p) => h('div', { class: 'pgrp', style: `--n:${p.modules.length}` },
-        h('div', { class: 'pcols' }, p.modules.map((mod) => h('div', { class: 'mcol' },
-          h('div', { class: 'lamps' }, mod.lessons.map(lamp)),
-          h('span', { class: 'mcol-id' }, mod.id)))),
-        h('div', { class: 'plabel' }, h('b', null, `Part ${p.n}`), h('span', null, p.title))))),
-      h('figcaption', { class: 'key' },
-        ['core', 'depth', 'specialist'].map((t) => h('span', null, keyLamp(t, 'unwritten'), TIER_LABEL[t])),
-        h('span', null, keyLamp('core', 'written'), 'Written: ringed'),
-        h('span', null, keyLamp('core', 'passed'), 'Passed: lit, with a check')));
-  }
-
-  function filterBar(m) {
+  function filterBar() {
     const lessons = allLessons(homeModel(index, store, 'all'));
     const n = (id) => (id === 'all' ? lessons.length : lessons.filter((l) => l.tier === id).length);
     const current = tier();
@@ -222,19 +201,12 @@ export function createShell(root, { index, store, onNavigate }) {
           store.setPref('tier', f.id);
           refreshProgress();
           const again = main.querySelector(`[data-tier-filter="${f.id}"]`);
-          if (again) again.focus();
+          if (again) again.focus({ preventScroll: true });
         },
       }, f.id === 'all' ? null : h('span', { class: 'tm', 'data-tier': f.id, 'aria-hidden': 'true' }), f.label, h('span', { class: 'n' }, fmtInt(n(f.id))))));
   }
 
-  function readouts(m) {
-    const { corePassed, coreTotal, passed, total } = m.progress;
-    return h('dl', { class: 'readouts' },
-      h('div', null, h('dt', null, 'Core path'), h('dd', null, h('b', null, fmtInt(corePassed)), ` of ${fmtInt(coreTotal)} passed`)),
-      h('div', null, h('dt', null, 'All lessons'), h('dd', null, h('b', null, fmtInt(passed)), ` of ${fmtInt(total)} passed`)));
-  }
-
-  function mapRow(l) {
+  function listRow(l) {
     const meta = h('span', { class: 'meta' }, tierMark(l.tier),
       l.available && l.minutes ? h('span', null, `${fmtInt(l.minutes)} min`) : null,
       l.available ? null : h('span', { class: 'nw' }, 'Not written yet'),
@@ -249,31 +221,38 @@ export function createShell(root, { index, store, onNavigate }) {
       l.available ? h('a', { href: `#${l.slug}` }, inner) : h('span', { class: 'off', 'aria-disabled': 'true' }, inner));
   }
 
+  function lessonList(m) {
+    const t = tier();
+    const shown = allLessons(m).filter((l) => l.shown).length;
+    return h('section', { class: 'list', 'aria-labelledby': 'list-t' },
+      h('div', { class: 'list-head' },
+        h('h2', { id: 'list-t' }, 'Every lesson'),
+        filterBar(),
+        h('p', { class: 'list-n', role: 'status' }, t === 'all'
+          ? `Showing all ${plural(shown, 'lesson', 'lessons')}.`
+          : `Showing ${plural(shown, `${TIER_LABEL[t]} lesson`, `${TIER_LABEL[t]} lessons`)}.`)),
+      m.parts.map((p) => h('section', { class: 'part', 'aria-label': `Part ${p.n}: ${p.title}`, hidden: !p.shown },
+        h('h3', null, h('span', { class: 'pn' }, `Part ${p.n}`), p.title),
+        h('div', { class: 'mods' }, p.modules.map((mod) => h('section', { class: 'mod', hidden: !mod.shown },
+          h('h4', null, h('span', { class: 'mid' }, mod.id), mod.title),
+          h('ol', { class: 'rows' }, mod.lessons.map(listRow))))))));
+  }
+
   function drawHome(m) {
-    const resume = m.resume
-      ? h('button', {
-        type: 'button', class: 'go', 'data-continue': '',
-        onclick: () => onNavigate({ view: 'lesson', slug: m.resume.slug, step: m.resume.step }),
-      }, h('span', null, 'Continue'), h('span', { class: 'go-t' },
-        m.resume.title, m.resume.step ? `, step ${fmtInt(m.resume.step)}` : ''))
-      : null;
+    const modules = m.parts.reduce((n, p) => n + p.modules.length, 0);
     const written = allLessons(m).filter((l) => l.available).length;
     clear(main).append(h('div', { class: 'home' },
-      h('section', { class: 'intro' },
+      h('header', { class: 'home-head' },
         h('h1', { tabindex: '-1' }, index.title),
-        h('p', { class: 'lede' },
-          `${fmtInt(index.counts.lessons)} lessons in ${fmtInt(m.parts.length)} parts. An agent is a model plus a harness; `
-          + 'the course follows one agent at work and opens one more layer of its harness in each module.'),
-        panel(m),
-        h('div', { class: 'deck' }, filterBar(m), readouts(m), resume),
-        h('p', { class: 'note' }, `${fmtInt(written)} of ${fmtInt(index.counts.lessons)} lessons are written so far. The rest are listed so you can see where each one fits.`)),
-      m.parts.map((p) => h('section', { class: 'part', 'aria-label': `Part ${p.n}: ${p.title}`, hidden: !p.shown },
-        h('h2', null, h('span', { class: 'pn' }, `Part ${p.n}`), p.title),
-        h('div', { class: 'mods' }, p.modules.map((mod) => h('section', {
-          class: 'mod', hidden: !mod.shown,
-        },
-        h('h3', null, h('span', { class: 'mid' }, mod.id), mod.title),
-        h('ol', { class: 'rows' }, mod.lessons.map(mapRow)))))))));
+        h('p', { class: 'lead' },
+          `${fmtInt(index.counts.lessons)} lessons on AI agents and the harness around them, in `
+          + `${plural(m.parts.length, 'part', 'parts')} and ${plural(modules, 'module', 'modules')}. `
+          + 'Each lesson is a strip on this board.'),
+        h('p', { class: 'note' }, `${fmtInt(written)} of ${fmtInt(index.counts.lessons)} written so far. `
+          + 'The rest are on the board so you can see where each one fits.'),
+        goPlate(m)),
+      createCourseMap(m),
+      lessonList(m)));
   }
 
   // ---- lesson ----
@@ -300,12 +279,13 @@ export function createShell(root, { index, store, onNavigate }) {
   // ---- public ----
   function showHome() {
     const first = view !== 'home';
+    if (first) closeDrawer();
     setView('home');
     currentSlug = null;
     lessonBody = null;
     lessonTop = null;
     const m = model();
-    drawGauge(m);
+    drawCount(m);
     updateNav(m);
     drawHome(m);
     if (first) {
@@ -319,10 +299,11 @@ export function createShell(root, { index, store, onNavigate }) {
   // renderInto(body, head) gets the head too, to fill in around the heading.
   function showLesson(entry, renderInto) {
     const first = view !== 'lesson' || currentSlug !== entry.slug || !lessonBody;
+    if (first) closeDrawer();
     setView('lesson');
     currentSlug = entry.slug;
     const m = model();
-    drawGauge(m);
+    drawCount(m);
     updateNav(m);
     if (first) {
       lessonBody = h('div', { class: 'lbody' });
@@ -345,7 +326,7 @@ export function createShell(root, { index, store, onNavigate }) {
       svg('svg', { class: 'alert-mark', viewBox: '0 0 20 20', 'aria-hidden': 'true', focusable: 'false' },
         svg('path', { d: 'M10 2 19 18H1Z' }), svg('path', { class: 'bang', d: 'M10 8v4.5M10 14.6v.4' })),
       h('div', null, h('p', { class: 'alert-t' }, message),
-        h('p', null, 'Check the connection, then try again. The rest of the course still works from the list of lessons.'),
+        h('p', null, 'Check the connection, then try again. The rest of the course still works from the Lessons button.'),
         onRetry ? retry : null));
     const active = document.activeElement;
     const ours = !active || active === document.body || main.contains(active);
@@ -355,7 +336,7 @@ export function createShell(root, { index, store, onNavigate }) {
 
   function refreshProgress() {
     const m = model();
-    drawGauge(m);
+    drawCount(m);
     updateNav(m);
     if (view === 'home') drawHome(m);
   }

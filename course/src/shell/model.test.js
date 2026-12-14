@@ -84,3 +84,43 @@ test('lessonRouteAction', () => {
   assert.equal(lessonRouteAction({slug: 'a', status: 'loading'}, lesson('a', 3)), 'remember');
   assert.equal(lessonRouteAction({slug: 'a', status: 'failed'}, lesson('a', 3)), 'open');     // retry
 });
+
+function find(m, id) {
+  return lessons(m).find((l) => l.id === id);
+}
+
+test('map states', () => {
+  const m = homeModel(INDEX, storeWith({passed: {'02.2': 'x'}, last: {slug: 'from-one-call-to-a-loop', step: 4}}), 'all');
+  assert.equal(find(m, '02.2').state, 'current');
+  assert.equal(find(m, '01.1').state, 'blank');
+  assert.equal(m.parts.flatMap(p => p.modules).find(x => x.id === '02').current, true);
+  const fresh = homeModel(INDEX, storeWith({}), 'all');
+  assert.equal(find(fresh, '02.2').state, 'written');
+  assert.deepEqual(fresh.start, {slug: 'from-one-call-to-a-loop', title: 'From one call to a loop', id: '02.2'});
+  assert.equal(fresh.parts.length, 6);
+  assert.equal(fresh.parts.flatMap(p => p.modules).length, 19);
+});
+
+test('a passed lesson that is not the resume lesson is passed; only one module is current', () => {
+  const m = homeModel(INDEX, storeWith({passed: {'02.2': 'x'}}), 'all');
+  assert.equal(find(m, '02.2').state, 'passed');
+  const mods = m.parts.flatMap((p) => p.modules);
+  assert.ok(mods.every((mod) => mod.current === false), 'no resume, no current module');
+  const r = homeModel(INDEX, storeWith({last: {slug: 'from-one-call-to-a-loop', step: 2}}), 'core');
+  assert.deepEqual(r.parts.flatMap((p) => p.modules).filter((mod) => mod.current).map((mod) => mod.id), ['02']);
+  assert.equal(lessons(r).filter((l) => l.state === 'current').length, 1);
+});
+
+test('the map state ignores the tier filter, and a stale resume makes nothing current', () => {
+  const states = (tier, fields) => lessons(homeModel(INDEX, storeWith(fields), tier)).map((l) => l.state);
+  assert.deepEqual(states('specialist', {}), states('all', {}));
+  const stale = homeModel(INDEX, storeWith({last: {slug: 'nope', step: 3}}), 'all');
+  assert.equal(lessons(stale).filter((l) => l.state === 'current').length, 0);
+  assert.equal(find(stale, '02.2').state, 'written');
+  assert.ok(lessons(stale).filter((l) => !l.available).every((l) => l.state === 'blank'));
+});
+
+test('start is null when nothing is written', () => {
+  assert.equal(homeModel({parts: []}, storeWith({}), 'all').start, null);
+  assert.equal(homeModel(null, storeWith({}), 'all').start, null);
+});
