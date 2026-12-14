@@ -22,8 +22,8 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
 | 12 Lesson page | merged | ctx_974dcf2dd64c (follow-up ctx_f99c28449198) / s12-lesson-page | e19f3b9, 8b3ac92 | tests red→green; make test 98/239/329 on the merge; shell 193,569 B; coordinator DevTools 1280 light/dark, 400 dark: hot lines, status line, section index, keys off past Try it, chips uncut, no overflow, 0 animations | round 1 FINDINGS (caption off screen); round 2 by coordinator: **fix ineffective in a real viewport** (lesson.js:340 measures `boardCol.firstElementChild`, not the stage; `--pin-top` stays 46 px; caption bottom 932 > 860 at missing-file step 9). Carried to Task 17 Step 5 (two-review rule) |
 | 13 Checks in the strip language | merged | ctx_bd2ea20e8d93 (follow-up ctx_2a248cbe690b) / s13-checks | 06c3970, 6d3b110 | tests red→green; make test 98/239/314 on the merge; shell 188,117 B; coordinator DevTools 1280 light, real Enter on a focused checkbox: wrong, verdicts and reasons, focus on Try again | review round 1: 1 should-fix (focus); round 2 by coordinator (tests, DevTools). Open: focus falls to body after a RIGHT answer submitted from an input (for Task 17's review round) |
 | 14 Home, header and drawer | merged | ctx_da77f4a54aed / s14-home | 3339df9, 6068361 | tests red→green; coordinator DevTools: 1280 dark Continue to -s4, 02.2 current, bay 02 current; 400 light after fold: page 6,014 px (was ~20,300), only bay 02 open, fold buttons aria-expanded, state said once, no overflow | review round 1 FINDINGS (home.css) + coordinator's 400 px finding; round 2 by coordinator DevTools + diff |
-| 15 Rewrite 02.2 shorter | running | ctx_d39cc1cca7cf / s15-rewrite-02-2 | | | |
-| 16 Fact-check 02.2 | waiting | | | | |
+| 15 Rewrite 02.2 shorter | in review | ctx_d39cc1cca7cf / s15-rewrite-02-2 | | | |
+| 16 Fact-check 02.2 | running | coordinator's fresh web-enabled reader | | | |
 | 17 Finish: docs, checks, review, stop | waiting | | | | |
 
 ### Log
@@ -208,6 +208,10 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
   PUBLISH.md); 196 commits, tree identical, only the noreply email. Owner to decide at the end:
   redact artifact slugs and local paths (tree only or history too), keep or trim run ids.
   **GitHub Pages: later, at the end** (owner), not part of the first publish.
+- 2026-12-14: Task 15 reported (5ac8d2c): 2,121 learner-facing words (baseline 2,823; guide
+  1,500 to 2,000, accepted: nothing important cut), captions one or two lines at 600 px, strict
+  build ok, bundle 47,658 B. Its round 1 review is Task 16's fresh fact-check plus the
+  coordinator's read-through; round 2 is the coordinator's check of the fixes.
 
 # Build status: first lesson
 
