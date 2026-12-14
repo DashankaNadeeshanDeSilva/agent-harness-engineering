@@ -1,5 +1,7 @@
 # Syllabus (draft 1, 2026-12-13)
 
+The machine-readable source is `course/syllabus.yaml`. If the two disagree, the YAML is right.
+
 130 lessons in 6 parts and 19 modules. This is the lesson-level draft that goes with
 `docs/superpowers/specs/2026-12-13-agent-harness-course-design.md`.
 
