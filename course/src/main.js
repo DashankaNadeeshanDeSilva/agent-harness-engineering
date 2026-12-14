@@ -1,25 +1,13 @@
 // The course runtime's entry point: load the course index, build the shell, and route on
-// the hash. A lesson's bundle is fetched when the lesson is opened, and its stage is
-// mounted in "Watch it run". Every storage access goes through the store; window.__ahc
-// exposes the store and the stage for checks from the console.
+// the hash. A lesson's bundle is fetched when the lesson is opened and drawn by the lesson
+// page, which mounts the stage in "Watch it run". Every storage access goes through the
+// store; window.__ahc exposes the store and the stage for checks from the console.
 import { h, clear } from './core/dom.js';
 import { parseHash, formatHash } from './core/router.js';
 import { createStore } from './core/store.js';
 import { createShell } from './shell/shell.js';
 import { lessonBySlug, lessonRouteAction } from './shell/model.js';
-import { compileRun } from './core/run.js';
-import { createStage } from './lesson/stage.js';
-
-const SECTIONS = [
-  ['problem', 'The problem'],
-  ['watch', 'Watch it run'],
-  ['hood', 'Under the hood'],
-  ['try', 'Try it'],
-  ['production', 'In production'],
-  ['frameworks', 'In the frameworks'],
-  ['check', 'Check'],
-  ['build', 'Build step'],
-];
+import { renderLesson } from './lesson/lesson.js';
 
 const app = document.getElementById('app');
 
@@ -57,30 +45,14 @@ function clampStep(step, bundle) {
   return step && count ? Math.min(step, count) : null;
 }
 
-function hasSteps(bundle) {
-  return Boolean(bundle && bundle.stage && Array.isArray(bundle.stage.steps) && bundle.stage.steps.length);
-}
-
-// The section HTML comes from the course's own build (Markdown rendered at build time).
-// "Watch it run" is always drawn when the lesson has a stage, since the stage lives there.
-function renderLesson(el, bundle) {
-  const sections = bundle.sections || {};
-  for (const [key, label] of SECTIONS) {
-    const watch = key === 'watch' && hasSteps(bundle);
-    if (!Object.hasOwn(sections, key) && !watch) continue;
-    const prose = h('div', { class: 'prose' });
-    prose.innerHTML = Object.hasOwn(sections, key) ? sections[key] : '';
-    el.append(h('section', { class: 'lsec', 'data-section': key, 'aria-label': label }, h('h2', null, label), prose));
-  }
-}
-
 function start(index) {
   const slugs = slugsOf(index);
   // The lesson on screen or loading: {slug, status: 'loading'|'ready'|'failed', step}, or
   // null on the home view. `step` is the latest step the hash asked for.
   let current = null;
   let ticket = 0;     // the latest load wins; older responses are dropped
-  let stage = null;   // the stage of the lesson on screen
+  let page = null;    // the lesson page on screen: {stage, destroy()}
+  let stage = null;   // its stage; a what-if switch keeps the same stage
   const shell = createShell(app, {
     index,
     store,
@@ -91,15 +63,19 @@ function start(index) {
 
   // The stage owns the saved position from here on: it calls store.setLast on every step
   // change, the first one included.
-  function mountStage(el, bundle, slug, step) {
-    if (!hasSteps(bundle)) return;
-    const watch = el.querySelector('[data-section="watch"]');
-    stage = createStage(watch, { run: compileRun(bundle.stage), store, slug, initialStep: clampStep(step, bundle) || 1 });
+  function mountPage(el, head, bundle, step) {
+    page = renderLesson(el, {
+      bundle, index, store, head,
+      initialStep: clampStep(step, bundle) || 1,
+      onProgress: () => shell.refreshProgress(),
+    });
+    stage = page.stage;
     window.__ahc.stage = stage;
   }
 
-  function dropStage() {
-    if (stage) stage.destroy();
+  function dropPage() {
+    if (page) page.destroy();
+    page = null;
     stage = null;
     window.__ahc.stage = null;
   }
@@ -107,7 +83,7 @@ function start(index) {
   function open(slug, step) {
     const entry = lessonBySlug(index, slug);
     const mine = ++ticket;
-    dropStage();
+    dropPage();
     const load = { slug, status: 'loading', step };
     current = load;
     shell.showLesson(entry, (el) => el.append(h('p', { class: 'loading', 'aria-busy': 'true' }, 'Loading the lesson…')));
@@ -115,14 +91,11 @@ function start(index) {
       .then((bundle) => {
         if (mine !== ticket) return;
         load.status = 'ready';
-        shell.showLesson(entry, (el) => {
-          renderLesson(el, bundle);
-          mountStage(el, bundle, slug, load.step);
-        });
+        shell.showLesson(entry, (el, head) => mountPage(el, head, bundle, load.step));
       })
       .catch(() => {
         if (mine !== ticket) return;
-        dropStage();
+        dropPage();
         load.status = 'failed';
         shell.showError('This lesson did not load.', () => open(slug, load.step));
       });
@@ -134,7 +107,7 @@ function start(index) {
       case 'home':
         ticket++;
         current = null;
-        dropStage();
+        dropPage();
         shell.showHome();
         return;
       case 'step': {

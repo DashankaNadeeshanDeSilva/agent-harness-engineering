@@ -1,0 +1,101 @@
+/* The code view in "Under the hood": a harness region as the build highlighted it
+   (Pygments classes), with the lines the current step runs marked. Syntax colour is kept
+   quiet and apart from the six harness roles: keywords in ink-blue, strings in teal,
+   numbers in rust, comments in grey italic. A marked line is told by its tint, a solid
+   gutter mark and a bold line number, and the lines are also named in words above the code.
+   Colours are six-digit hex so the test can compute contrast; the two dark blocks are
+   identical copies, as in tokens.css. */
+:root {
+  --code-bg: #f4f4f1;
+  --code-hot: #e4e7fa;
+  --code-ink: #15171a;
+  --code-kw: #2532a8;
+  --code-str: #0b6559;
+  --code-num: #9a3412;
+  --code-com: #5a5f66;
+  --code-fn: #15171a;
+  --code-bi: #6a3a9c;
+  --code-op: #4c5058;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --code-bg: #1a1d20;
+    --code-hot: #262b44;
+    --code-ink: #eeefeb;
+    --code-kw: #a3adff;
+    --code-str: #6fd0bd;
+    --code-num: #f2a27e;
+    --code-com: #a0a6ad;
+    --code-fn: #eeefeb;
+    --code-bi: #c9aaf5;
+    --code-op: #b8bcc2;
+  }
+}
+
+:root[data-theme="dark"] {
+  --code-bg: #1a1d20;
+  --code-hot: #262b44;
+  --code-ink: #eeefeb;
+  --code-kw: #a3adff;
+  --code-str: #6fd0bd;
+  --code-num: #f2a27e;
+  --code-com: #a0a6ad;
+  --code-fn: #eeefeb;
+  --code-bi: #c9aaf5;
+  --code-op: #b8bcc2;
+}
+
+.code { margin: 20px 0 0; min-width: 0; border-top: 2px solid var(--ink); }
+.code + .code { margin-top: 28px; }
+.code-cap {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px;
+  padding: 10px 0 8px;
+  font-size: 14px; color: var(--muted);
+}
+.code-file { font: 500 14px/1.4 var(--font-mono); color: var(--ink); overflow-wrap: anywhere; }
+.code-region b { font-weight: 600; color: var(--ink); font-family: var(--font-mono); }
+.code-hotl { flex-basis: 100%; margin: 0; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.code-hotl b { color: var(--ink); font-weight: 600; }
+
+/* The block scrolls on its own, both ways; the page never does. */
+.code-scroll {
+  position: relative;
+  max-height: min(26em, 60vh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--code-bg);
+  border: 1px solid var(--rule);
+  border-top: 0;
+  scrollbar-color: var(--rule) var(--code-bg);
+}
+.code-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.code-pre { margin: 0; padding: 8px 0; min-width: max-content; font: 400 14px/1.6 var(--font-mono); color: var(--code-ink); tab-size: 4; }
+.code-pre::selection, .code-pre ::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); }
+
+.cl { display: grid; grid-template-columns: 4.5ch 14px max-content; padding-right: 20px; }
+.cl-n {
+  padding-right: 1ch;
+  text-align: right; color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+.cl-m { align-self: stretch; }
+.cl-t { white-space: pre; }
+
+.cl[data-hot] { background: var(--code-hot); }
+.cl[data-hot] .cl-n { color: var(--ink); font-weight: 600; }
+.cl[data-hot] .cl-m { background: var(--accent); clip-path: polygon(0 18%, 70% 50%, 0 82%); }
+
+/* Pygments token classes. */
+.code-pre .k, .code-pre .kc, .code-pre .kd, .code-pre .kn, .code-pre .kp,
+.code-pre .kr, .code-pre .kt, .code-pre .ow { color: var(--code-kw); font-weight: 600; }
+.code-pre .s, .code-pre .s1, .code-pre .s2, .code-pre .sa, .code-pre .sb, .code-pre .sc,
+.code-pre .se, .code-pre .sh, .code-pre .si, .code-pre .sx, .code-pre .sr, .code-pre .ss { color: var(--code-str); }
+.code-pre .m, .code-pre .mi, .code-pre .mf, .code-pre .mh, .code-pre .mo, .code-pre .mb, .code-pre .il { color: var(--code-num); }
+.code-pre .c, .code-pre .c1, .code-pre .cm, .code-pre .ch, .code-pre .cs, .code-pre .cp,
+.code-pre .cpf, .code-pre .sd { color: var(--code-com); font-style: italic; }
+.code-pre .nf, .code-pre .fm { color: var(--code-fn); font-weight: 600; }
+.code-pre .nb, .code-pre .bp, .code-pre .nc, .code-pre .ne, .code-pre .nd { color: var(--code-bi); }
+.code-pre .o, .code-pre .p { color: var(--code-op); }
+.code-pre .err { text-decoration: underline wavy var(--k-error); }
