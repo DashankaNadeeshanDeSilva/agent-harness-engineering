@@ -41,13 +41,17 @@ function pressable(target) {
   return tag === 'BUTTON' || tag === 'SUMMARY' || role === 'button';
 }
 
-// What a keydown asks of the stage, or null to leave the key to the page.
+// What a keydown asks of the stage, or null to leave the key to the page. Any modifier
+// leaves the key to the browser (Shift+Space scrolls up, Shift+Arrow selects). A held
+// Space toggles once; its repeats are 'hold', taken so the page does not scroll.
 export function keyCommand(e, count) {
-  if (!e || e.ctrlKey || e.metaKey || e.altKey || inFormField(e.target)) return null;
+  if (!e || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || inFormField(e.target)) return null;
   switch (e.key) {
     case 'ArrowRight': return { type: 'next' };
     case 'ArrowLeft': return { type: 'back' };
-    case ' ': return e.repeat || pressable(e.target) ? null : { type: 'toggle' };
+    case ' ':
+      if (pressable(e.target)) return null;
+      return e.repeat ? { type: 'hold' } : { type: 'toggle' };
     case 'r':
     case 'R': return e.repeat ? null : { type: 'replay' };
     default: {
@@ -180,8 +184,9 @@ export function createStage(el, { run, store, slug, initialStep = 1, controls = 
     root.setAttribute('data-step', String(n));
     if (store) store.setLast(slug, n);
     if (typeof location !== 'undefined') {
+      // Replace the history entry, so stepping adds none: Back leaves the lesson.
       const hash = '#' + formatHash({ view: 'lesson', slug, step: n });
-      if (location.hash !== hash) location.hash = hash;
+      if (location.hash !== hash) location.replace(hash);
     }
     if (typeof onStep === 'function') onStep(n);
   }

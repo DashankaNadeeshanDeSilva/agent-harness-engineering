@@ -45,6 +45,13 @@ test('no keys with a modifier, so browser shortcuts keep working', () => {
   assert.equal(key('ArrowRight', { ctrlKey: true }), null);
 });
 
+test('no keys with Shift held: Shift+Space scrolls up and Shift+Arrow selects text', () => {
+  assert.equal(key(' ', { shiftKey: true }), null);
+  assert.equal(key('ArrowRight', { shiftKey: true }), null);
+  assert.equal(key('ArrowLeft', { shiftKey: true }), null);
+  assert.equal(key('R', { shiftKey: true }), null);
+});
+
 test('Space on a focused button is left to the button, so it is pressed once', () => {
   assert.equal(keyCommand({ key: ' ', target: BUTTON }, 9), null);
   assert.deepEqual(keyCommand({ key: 'ArrowRight', target: BUTTON }, 9), { type: 'next' });
@@ -52,8 +59,13 @@ test('Space on a focused button is left to the button, so it is pressed once', (
 
 test('a held key repeats Next and Back but not play or replay', () => {
   assert.deepEqual(key('ArrowRight', { repeat: true }), { type: 'next' });
-  assert.equal(key(' ', { repeat: true }), null);
   assert.equal(key('r', { repeat: true }), null);
+});
+
+test('held Space toggles once: its repeats are still taken, so the page does not scroll, but do nothing', () => {
+  assert.deepEqual(key(' '), { type: 'toggle' });
+  assert.deepEqual(key(' ', { repeat: true }), { type: 'hold' });
+  assert.equal(keyCommand({ key: ' ', repeat: true, target: BUTTON }, 9), null);
 });
 
 test('animate only a learner move forward by exactly one step, or a replay, never with reduced motion', () => {
