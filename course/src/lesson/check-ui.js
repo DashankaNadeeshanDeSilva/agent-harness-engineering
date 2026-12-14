@@ -1,14 +1,15 @@
-// The lesson's check: one form per item, with its options as radio buttons (one answer) or
-// checkboxes (several), a Check answer button and a feedback region that is announced.
-// A wrong attempt shows why, for each chosen option and each missed right one, and leaves
-// the answer open to change; attempts are unlimited. A right answer is saved with
-// store.markCheck. When every item is right for the first time the lesson is passed:
-// store.markPassed, then onPassed. "Lesson done" shows only while every current item is
-// done; a lesson passed before a check was added shows a note instead, keeps its passed
-// record, and calls onPassed (not markPassed) once its new item is answered. A predict item shows
-// the context window as a flat rack, frozen after the step before the one asked about; a right
-// answer adds a second rack at that step. Every result is told in words and a drawn mark, never
-// by colour alone.
+// The lesson's check: one form per item. Its legend is a strip band "Q1" and the prompt; its
+// options are whole-row cards with native radio buttons (one answer) or checkboxes (several);
+// "Check my answer" grades it and the result is told in a status region. After grading, every
+// chosen or right option shows a drawn mark, a word (Right, Not right, Also right) and its
+// reason, so a result is never told by colour alone. A wrong answer locks the choice and offers
+// "Try again", which clears the marks and the choice; attempts are unlimited. A right answer is
+// saved with store.markCheck and the item settles. When every item is right for the first time
+// the lesson is passed: store.markPassed, then onPassed. "Lesson done" shows only while every
+// current item is done; a lesson passed before a check was added shows a note instead, keeps
+// its passed record, and calls onPassed (not markPassed) once its new item is answered. A
+// predict item shows the context window as a flat rack, frozen after the step before the one
+// asked about; a right answer adds a second rack at that step.
 
 import { h, svg, clear } from '../core/dom.js';
 import { fmtInt } from '../core/format.js';
@@ -24,11 +25,12 @@ const MARKS = {
 };
 
 function mark(kind) {
-  return svg('svg', { class: `chk-ico chk-ico-${kind}`, viewBox: '0 0 12 12', 'aria-hidden': 'true', focusable: 'false' },
+  return svg('svg', { class: 'ck-mk', viewBox: '0 0 12 12', 'aria-hidden': 'true', focusable: 'false' },
     svg('path', { d: MARKS[kind] }));
 }
 
-const TAGS = { 'chosen-right': 'Right', 'chosen-wrong': 'Not right', missed: 'Missed' };
+const WORDS = { 'chosen-right': 'Right', 'chosen-wrong': 'Not right', missed: 'Also right' };
+const WRONG_TITLE = 'Not quite. The note under each option says why.';
 
 function rackAt(run, n, title) {
   return createFlatRack(run.steps[n - 1], { title, job: 'The context window, kept by the harness' });
@@ -52,15 +54,17 @@ export function createChecks(el, { items, stage: stageDef, store, lessonId, onPa
   const list = Array.isArray(items) ? items : [];
   const uid = `chk${++ids}`;
 
-  const tally = h('p', { class: 'chk-tally', 'data-check-tally': '' });
-  const doneNote = h('p', { class: 'chk-passed', 'data-lesson-done': '', hidden: true },
+  const tally = h('p', { class: 'ck-tally', 'data-check-tally': '' });
+  const doneNote = h('p', { class: 'ck-done', 'data-lesson-done': '', hidden: true },
     mark('right'), h('span', null, 'Lesson done'),
-    h('span', { class: 'chk-passed-t' }, 'Every check is answered right. The course map shows this lesson as passed.'));
-  const reopenedNote = h('p', { class: 'chk-tally', 'data-lesson-reopened': '', hidden: true },
+    h('span', { class: 'ck-done-t' }, 'Every check is answered right. The course map shows this lesson as passed.'));
+  const reopenedNote = h('p', { class: 'ck-tally', 'data-lesson-reopened': '', hidden: true },
     'You passed this lesson before a check was added. Answer the new one to finish it again.');
-  const status = h('div', { class: 'chk-status', role: 'status' }, tally, doneNote, reopenedNote);
+  // Not a live region: each item's result announces its own answer, and says so when that
+  // answer finishes the lesson, so one answer is announced once.
+  const status = h('div', { class: 'ck-status' }, tally, doneNote, reopenedNote);
 
-  const root = h('div', { class: 'checks', 'data-checks': '' });
+  const root = h('div', { class: 'ck-list', 'data-checks': '' });
   if (list.length) root.append(status);
   el.append(root);
 
@@ -102,7 +106,7 @@ export function createChecks(el, { items, stage: stageDef, store, lessonId, onPa
     // ---- the predict item's racks ----
     let run = null;
     let steps = null;
-    const stageHost = item.kind === 'predict' ? h('div', { class: 'chk-stage', 'data-check-stage': '' }) : null;
+    const stageHost = item.kind === 'predict' ? h('div', { class: 'ck-stage', 'data-check-stage': '' }) : null;
     if (stageHost && stageDef && Array.isArray(stageDef.steps) && stageDef.steps.length) {
       run = compileRun(stageDef);
       steps = predictSteps(run, item);   // the build has checked `before`
@@ -110,55 +114,61 @@ export function createChecks(el, { items, stage: stageDef, store, lessonId, onPa
       if (already) stageHost.append(revealRack(run, steps));
     }
 
-    // ---- prompt and options ----
+    // ---- prompt and options: each option a card, its verdict and reason under it ----
     const promptId = `${base}-p`;
     const hintId = `${base}-h`;
-    const inputs = [];
-    const tags = [];
-    const options = item.options.map((option, index) => {
+    const rows = item.options.map((option, index) => {
+      const id = `${base}-o${index}`;
       const input = h('input', {
-        type: multiple ? 'checkbox' : 'radio', name: base, value: String(index), id: `${base}-o${index}`,
-        'aria-describedby': hintId,
+        type: multiple ? 'checkbox' : 'radio', name: base, value: String(index), id,
+        'aria-describedby': `${hintId} ${id}-v`,
       });
-      inputs.push(input);
-      const tag = h('span', { class: 'chk-tag', hidden: true });
-      tags.push(tag);
-      return h('li', { class: 'chk-opt', 'data-option': index },
-        h('label', { for: `${base}-o${index}` }, input, h('span', { class: 'chk-text' }, option.text), tag));
+      const word = h('span', { class: 'ck-word' });
+      const why = h('span', { class: 'ck-why' });
+      const verdict = h('div', { class: 'ck-verdict', id: `${id}-v`, hidden: true }, word, why);
+      const li = h('li', { class: 'ck-opt', 'data-option': index },
+        h('label', { for: id }, input, h('span', { class: 'ck-text' }, option.text)), verdict);
+      return { option, input, word, why, verdict, li };
     });
-    const fieldset = h('fieldset', { class: 'chk-set' },
-      h('legend', { id: promptId, class: 'chk-prompt' }, item.prompt),
-      h('p', { id: hintId, class: 'chk-hint' }, multiple ? 'Choose every answer that is right.' : 'Choose one answer.'),
-      h('ul', { class: 'chk-opts' }, options));
+    const inputs = rows.map((r) => r.input);
+    const fieldset = h('fieldset', { class: 'ck-set' },
+      h('legend', { id: promptId, class: 'ck-legend' },
+        h('span', { class: 'ck-q' }, `Q${fmtInt(at + 1)}`), ' ', h('span', { class: 'ck-prompt' }, item.prompt)),
+      stageHost,
+      h('p', { id: hintId, class: 'ck-hint' }, multiple ? 'Choose every answer that is right.' : 'Choose one answer.'),
+      h('ul', { class: 'ck-opts' }, rows.map((r) => r.li)));
 
-    const submit = h('button', { type: 'submit', class: 'go chk-go' }, 'Check answer');
-    const feedback = h('div', { class: 'chk-fb', 'aria-live': 'polite', 'data-feedback': '' });
+    const submit = h('button', { type: 'submit', class: 'ck-go' }, 'Check my answer');
+    const again = h('button', { type: 'button', class: 'ck-again', hidden: true }, 'Try again');
+    const result = h('div', { class: 'ck-result', role: 'status', 'data-feedback': '' });
     const form = h('form', {
-      class: 'chk', 'data-check': item.id, 'data-kind': item.kind, 'aria-labelledby': promptId, novalidate: true,
-    }, stageHost, fieldset, h('div', { class: 'chk-row' }, submit), feedback);
+      class: 'ck-item', 'data-check': item.id, 'data-kind': item.kind, 'aria-labelledby': promptId, novalidate: true,
+    }, fieldset, h('div', { class: 'ck-row' }, submit, again), result);
 
     function chosen() {
       return inputs.filter((input) => input.checked).map((input) => Number(input.value));
     }
 
-    function showTags(lines) {
-      tags.forEach((tag) => { tag.hidden = true; tag.textContent = ''; });
-      options.forEach((li) => li.removeAttribute('data-fb'));
+    // Marks each option in lines (from explain) with its drawn mark, word and reason; clears the rest.
+    function showMarks(lines) {
+      for (const r of rows) {
+        r.verdict.hidden = true;
+        clear(r.word);
+        clear(r.why);
+        r.li.removeAttribute('data-fb');
+      }
       for (const line of lines) {
-        tags[line.index].hidden = false;
-        tags[line.index].textContent = TAGS[line.mark];
-        options[line.index].setAttribute('data-fb', line.mark);
+        const r = rows[line.index];
+        r.verdict.hidden = false;
+        r.word.append(mark(line.mark === 'chosen-wrong' ? 'wrong' : 'right'), WORDS[line.mark]);
+        r.why.textContent = r.option.why;
+        r.li.setAttribute('data-fb', line.mark);
       }
     }
 
-    function showFeedback(result, extra) {
-      // Native append writes a null child as the text "null": add the extra line only when there is one.
-      clear(feedback).append(
-        h('p', { class: 'chk-fb-t' }, mark(result.title === 'Right.' ? 'right' : 'wrong'), h('span', null, result.title)),
-        h('ul', { class: 'chk-why' }, result.lines.map((line) => h('li', { 'data-fb': line.mark },
-          h('b', null, line.label), ' ', line.why))));
-      if (extra) feedback.append(h('p', { class: 'chk-fb-x' }, extra));
-      showTags(result.lines);
+    function say(kind, title, extra) {
+      clear(result).append(h('p', { class: 'ck-result-t' }, kind ? mark(kind) : null, h('span', null, title)));
+      if (extra) result.append(h('p', { class: 'ck-result-x' }, extra));
     }
 
     // Done: the right options are shown chosen, the answer is closed and the button says so.
@@ -166,41 +176,62 @@ export function createChecks(el, { items, stage: stageDef, store, lessonId, onPa
       fieldset.disabled = true;
       submit.setAttribute('aria-disabled', 'true');
       submit.textContent = 'Answered';
+      again.hidden = true;
       form.setAttribute('data-result', 'right');
       form.setAttribute('data-done', '');
     }
 
+    // A wrong answer stays on show, locked, until the learner presses Try again.
+    function lock(on) {
+      for (const input of inputs) input.disabled = on;
+      submit.hidden = on;
+      again.hidden = !on;
+    }
+
     function onSubmit(e) {
       e.preventDefault();
-      if (form.hasAttribute('data-done')) return;
+      if (form.hasAttribute('data-done') || form.getAttribute('data-result') === 'wrong') return;
       const picked = chosen();
       if (!picked.length) {
-        clear(feedback).append(h('p', { class: 'chk-fb-t' }, 'Choose an answer first.'));
+        say(null, 'Choose an answer first.');
         return;
       }
       const { right } = grade(item, picked);
+      const { lines } = explain(item, picked);
+      showMarks(lines);
       form.setAttribute('data-result', right ? 'right' : 'wrong');
       if (!right) {
-        showFeedback(explain(item, picked));
+        say('wrong', WRONG_TITLE);
+        lock(true);
+        // Always: the answer may come from Enter on an option (now disabled) or from a click
+        // that left focus nowhere (Safari), and focus must not drop to the page.
+        if (typeof again.focus === 'function') again.focus();
         return;
       }
-      const reveal = run && steps ? `The window at step ${fmtInt(steps.reveal)} is shown above.` : null;
-      showFeedback(explain(item, picked), reveal);
+      say('right', 'Right.', run && steps ? `The window at step ${fmtInt(steps.reveal)} is shown above.` : null);
       settle();
       const was = currentStatus();
       if (store) store.markCheck(lessonId, item.id);
+      if (currentStatus() === 'done') result.append(h('p', { class: 'ck-result-x' }, 'Lesson done: every check is answered right.'));
       if (run && steps) stageHost.append(revealRack(run, steps));
       passIfDone(was);
     }
     form.addEventListener('submit', onSubmit);
 
+    again.addEventListener('click', () => {
+      for (const input of inputs) input.checked = false;
+      showMarks([]);
+      form.removeAttribute('data-result');
+      clear(result);
+      lock(false);
+      if (typeof inputs[0].focus === 'function') inputs[0].focus();
+    });
+
     if (already) {
       const right = item.options.map((o, i) => (o.correct ? i : -1)).filter((i) => i >= 0);
       for (const i of right) inputs[i].checked = true;
-      clear(feedback).append(h('p', { class: 'chk-fb-t' }, mark('right'), h('span', null, 'Answered right earlier.')),
-        h('ul', { class: 'chk-why' }, right.map((i) => h('li', { 'data-fb': 'chosen-right' },
-          h('b', null, `“${item.options[i].text}”: right.`), ' ', item.options[i].why))));
-      showTags(right.map((index) => ({ index, mark: 'chosen-right' })));
+      say('right', 'Answered right earlier.');
+      showMarks(right.map((index) => ({ index, mark: 'chosen-right' })));
       settle();
     }
     return form;

@@ -20,7 +20,7 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
 | 10 Ledger and strip-back inspector | merged | ctx_f3dddcce9b35 (follow-up ctx_6a5790dbae7c) / s10-ledger | 4cbaadb, 6489d0b | tests red→green; make test 98/239/297 on the merge; shell 181,883 B; coordinator DevTools 400 dark + reduced motion: every step of both runs ledger ids and board strips equal the snapshot, 0 animations; one ledger, none in Check; e3 opens with est. | review round 1: 1 should-fix closed by the rebase; round 2 by coordinator (tests, DevTools) |
 | 11 The board at 400 px | merged | ctx_273488455264 / s11-narrow-board | 35bf049 | tests red→green; make test 98/239/305 on the merge; shell 186,625 B; coordinator DevTools 400x800 light and dark: fit script [] on every step of both runs (largest station span 540 of 560), strips + '+N' = blocks, no overflow, 0 animations; board, controls and caption on one screen | review CLEAN (round 1) |
 | 12 Lesson page | running | ctx_974dcf2dd64c / s12-lesson-page | | | |
-| 13 Checks in the strip language | fixing | ctx_bd2ea20e8d93 / s13-checks | | | |
+| 13 Checks in the strip language | merged | ctx_bd2ea20e8d93 (follow-up ctx_2a248cbe690b) / s13-checks | 06c3970, 6d3b110 | tests red→green; make test 98/239/314 on the merge; shell 188,117 B; coordinator DevTools 1280 light, real Enter on a focused checkbox: wrong, verdicts and reasons, focus on Try again | review round 1: 1 should-fix (focus); round 2 by coordinator (tests, DevTools). Open: focus falls to body after a RIGHT answer submitted from an input (for Task 17's review round) |
 | 14 Home, header and drawer | merged | ctx_da77f4a54aed / s14-home | 3339df9, 6068361 | tests red→green; coordinator DevTools: 1280 dark Continue to -s4, 02.2 current, bay 02 current; 400 light after fold: page 6,014 px (was ~20,300), only bay 02 open, fold buttons aria-expanded, state said once, no overflow | review round 1 FINDINGS (home.css) + coordinator's 400 px finding; round 2 by coordinator DevTools + diff |
 | 15 Rewrite 02.2 shorter | waiting | | | | |
 | 16 Fact-check 02.2 | waiting | | | | |
@@ -175,6 +175,10 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
   tick test partly repeats its formula; `.bd-view { overflow-x: clip }` could hide in-board
   overflow from the scrollWidth test (screenshots showed no clipped plates beyond the planned
   ellipsis on job lines).
+- 2026-12-14: Task 13 merged; shell 188,117 of 200,000 B with only Task 12 (lesson page) still
+  to change the shell. Open point carried to Task 17 Step 5: after a RIGHT answer submitted with
+  Enter from a focused input, the inputs lock and focus falls to body (same class as the fixed
+  wrong-answer case). Not sent back now: Task 13 has used its two review rounds.
 
 # Build status: first lesson
 

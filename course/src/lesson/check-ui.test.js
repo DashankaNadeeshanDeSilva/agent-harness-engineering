@@ -61,6 +61,7 @@ class FakeElement extends FakeNode {
   removeAttribute(k) { this.attrs.delete(k); }
   hasAttribute(k) { return this.attrs.has(k); }
   toggleAttribute(k, on) { if (on) this.attrs.set(k, ''); else this.attrs.delete(k); }
+  focus() { if (globalThis.document) globalThis.document.activeElement = this; }
   addEventListener(type, f) {
     if (!this.listeners.has(type)) this.listeners.set(type, []);
     this.listeners.get(type).push(f);
@@ -158,6 +159,13 @@ function answer(host, id, indexes) {
 }
 function feedbackText(host, id) { return one(form(host, id), byAttr('data-feedback')).textContent; }
 function doneShown(host) { return !one(host, byAttr('data-lesson-done')).hidden; }
+// The words shown under option i: its verdict and its reason, or '' when it shows none.
+function verdict(host, id, i) {
+  const li = one(form(host, id), byAttr('data-option', String(i)));
+  const v = one(li, (el) => el.attrs.get('class') === 'ck-verdict');
+  return v.hidden ? '' : all(v, (el) => el.tagName === 'SPAN').map((el) => el.textContent).join(' ');
+}
+function button(host, id, text) { return one(form(host, id), (el) => el.tagName === 'BUTTON' && el.textContent === text); }
 
 // ---- tests ----
 
@@ -173,10 +181,10 @@ test('a wrong answer records nothing, sets data-result="wrong" and says why for 
     assert.deepEqual(calls, []);
     assert.deepEqual(store.checksDone('L'), []);
     assert.equal(passed, 0);
-    const text = feedbackText(host, 'who');
-    assert.match(text, /Not quite/);
-    assert.match(text, /You chose “The model”: not right\. It only asks\./);
-    assert.match(text, /You missed “The harness”: it is right\. It runs tools\./);
+    assert.match(feedbackText(host, 'who'), /Not quite/);
+    assert.equal(verdict(host, 'who', 0), 'Not right It only asks.');
+    assert.equal(verdict(host, 'who', 1), 'Also right It runs tools.');
+    assert.equal(verdict(host, 'who', 2), '');                           // neither chosen nor right
     assert.equal(form(host, 'who').hasAttribute('data-done'), false);   // the answer stays open
   });
 });
@@ -214,6 +222,7 @@ test('the first full pass calls markPassed with an ISO time, then onPassed, once
     const order = [];
     createChecks(host, { items: [WHO, BOTH], store, lessonId: 'L', onPassed: () => order.push(['onPassed', store.isPassed('L')]) });
     answer(host, 'both', [0, 1]);           // wrong first: nothing
+    button(host, 'both', 'Try again').dispatch('click');
     answer(host, 'both', [0, 2]);
     answer(host, 'who', [1]);
     answer(host, 'who', [1]);               // a done item cannot be answered again
@@ -298,6 +307,7 @@ test('the predict item shows the window frozen before the asked step, then the s
     const right = item.options.findIndex((o) => o.correct);
     answer(host, item.id, [right === 0 ? 1 : 0]);
     assert.equal(racks(host).length, 1);                       // a wrong answer reveals nothing
+    button(host, item.id, 'Try again').dispatch('click');
     answer(host, item.id, [right]);
     assert.deepEqual(racks(host), [MAIN.steps[2].window.blocks.map((b) => b.id), MAIN.steps[3].window.blocks.map((b) => b.id)]);
     assert.equal(calls.some((c) => c[0] === 'setLast'), false);
@@ -351,5 +361,129 @@ test('a lesson never passed shows neither Lesson done nor the reopened note unti
     answer(host, 'both', [0, 2]);
     assert.equal(doneShown(host), true);
     assert.equal(reopenedShown(host), false);
+  });
+});
+
+test('each item is a fieldset whose legend is a Q band and the prompt, with Check my answer and a status region', () => {
+  withFakePage(() => {
+    const host = new FakeElement('div');
+    createChecks(host, { items: [WHO, BOTH], store: recordingStore().store, lessonId: 'L' });
+    const legends = all(host, (el) => el.tagName === 'LEGEND');
+    assert.deepEqual(legends.map((el) => el.textContent), ['Q1 Who runs the tool?', 'Q2 Which go in the window?']);
+    for (const id of ['who', 'both']) {
+      assert.ok(button(host, id, 'Check my answer'), id);
+      assert.equal(one(form(host, id), byAttr('data-feedback')).getAttribute('role'), 'status');
+    }
+  });
+});
+
+test('a missed right option reads Also right with its reason; a chosen right one reads Right', () => {
+  withFakePage(() => {
+    const host = new FakeElement('div');
+    createChecks(host, { items: [BOTH], store: recordingStore().store, lessonId: 'L' });
+    answer(host, 'both', [0]);
+    assert.equal(verdict(host, 'both', 0), 'Right Appended.');
+    assert.equal(verdict(host, 'both', 1), '');
+    assert.equal(verdict(host, 'both', 2), 'Also right Appended too.');
+    assert.doesNotMatch(host.textContent, /Missed/);
+  });
+});
+
+test('after a wrong answer Try again shows, and pressing it clears the choice, every mark and data-result', () => {
+  withFakePage(() => {
+    const host = new FakeElement('div');
+    const { store, calls } = recordingStore();
+    createChecks(host, { items: [WHO], store, lessonId: 'L' });
+    assert.equal(button(host, 'who', 'Try again').hidden, true);
+    answer(host, 'who', [0]);
+    const again = button(host, 'who', 'Try again');
+    assert.equal(again.hidden, false);
+    assert.equal(button(host, 'who', 'Check my answer').hidden, true);
+    const inputs = all(form(host, 'who'), (el) => el.tagName === 'INPUT');
+    assert.ok(inputs.every((el) => el.disabled), 'the graded answer is locked until Try again');
+    again.dispatch('click');
+    assert.ok(inputs.every((el) => !el.checked && !el.disabled));
+    assert.deepEqual([0, 1, 2].map((i) => verdict(host, 'who', i)), ['', '', '']);
+    assert.equal(all(form(host, 'who'), byAttr('data-fb')).length, 0);
+    assert.equal(form(host, 'who').hasAttribute('data-result'), false);
+    assert.equal(feedbackText(host, 'who'), '');
+    assert.equal(again.hidden, true);
+    assert.equal(button(host, 'who', 'Check my answer').hidden, false);
+    answer(host, 'who', [1]);                                // and it can be answered again
+    assert.equal(form(host, 'who').getAttribute('data-result'), 'right');
+    assert.deepEqual(calls.filter((c) => c[0] === 'markCheck'), [['markCheck', 'L', 'who']]);
+  });
+});
+
+test('a graded wrong answer cannot be submitted again until Try again', () => {
+  withFakePage(() => {
+    const host = new FakeElement('div');
+    const { store, calls } = recordingStore();
+    createChecks(host, { items: [WHO], store, lessonId: 'L' });
+    answer(host, 'who', [0]);
+    answer(host, 'who', [1]);                                // the locked form ignores it
+    assert.equal(form(host, 'who').getAttribute('data-result'), 'wrong');
+    assert.equal(verdict(host, 'who', 0), 'Not right It only asks.');
+    assert.deepEqual(calls, []);
+  });
+});
+
+test('a right answer hides Try again', () => {
+  withFakePage(() => {
+    const host = new FakeElement('div');
+    createChecks(host, { items: [WHO], store: recordingStore().store, lessonId: 'L' });
+    answer(host, 'who', [1]);
+    assert.equal(form(host, 'who').getAttribute('data-result'), 'right');
+    assert.equal(button(host, 'who', 'Try again').hidden, true);
+    assert.equal(verdict(host, 'who', 1), 'Right It runs tools.');
+  });
+});
+
+test('an item answered right earlier shows Right under its right options and no Try again', () => {
+  withFakePage(() => {
+    const host = new FakeElement('div');
+    createChecks(host, { items: [BOTH], store: recordingStore({ checks: { L: { both: true } } }).store, lessonId: 'L' });
+    assert.equal(verdict(host, 'both', 0), 'Right Appended.');
+    assert.equal(verdict(host, 'both', 2), 'Right Appended too.');
+    assert.equal(button(host, 'both', 'Try again').hidden, true);
+  });
+});
+
+test('a wrong answer sent from a focused option moves focus to Try again, and Try again to the first option', () => {
+  withFakePage(() => {
+    const host = new FakeElement('div');
+    createChecks(host, { items: [WHO], store: recordingStore().store, lessonId: 'L' });
+    const inputs = all(form(host, 'who'), (el) => el.tagName === 'INPUT');
+    inputs[0].focus();                                       // Enter on a focused radio submits the form
+    answer(host, 'who', [0]);
+    assert.equal(document.activeElement, button(host, 'who', 'Try again'));
+    button(host, 'who', 'Try again').dispatch('click');
+    assert.equal(document.activeElement, inputs[0]);
+  });
+});
+
+test('a wrong answer moves focus to Try again even when nothing in the form had focus', () => {
+  withFakePage(() => {
+    const host = new FakeElement('div');
+    createChecks(host, { items: [WHO], store: recordingStore().store, lessonId: 'L' });
+    document.activeElement = null;                           // Safari does not focus a clicked button
+    answer(host, 'who', [0]);
+    assert.equal(document.activeElement, button(host, 'who', 'Try again'));
+  });
+});
+
+const live = (el) => el.attrs.get('role') === 'status' || el.attrs.has('aria-live');
+
+test('each answer is announced once: the item result is the only live region, and it says when the lesson is done', () => {
+  withFakePage(() => {
+    const host = new FakeElement('div');
+    createChecks(host, { items: [WHO, BOTH], store: recordingStore().store, lessonId: 'L' });
+    const regions = all(host, live);
+    assert.deepEqual(regions.map((el) => el.attrs.has('data-feedback')), [true, true]);
+    answer(host, 'who', [1]);
+    assert.doesNotMatch(feedbackText(host, 'who'), /Lesson done/);
+    answer(host, 'both', [0, 2]);
+    assert.match(feedbackText(host, 'both'), /Lesson done/);
+    assert.equal(doneShown(host), true);
   });
 });
