@@ -60,7 +60,9 @@ export function createChecks(el, { items, stage: stageDef, store, lessonId, onPa
     h('span', { class: 'ck-done-t' }, 'Every check is answered right. The course map shows this lesson as passed.'));
   const reopenedNote = h('p', { class: 'ck-tally', 'data-lesson-reopened': '', hidden: true },
     'You passed this lesson before a check was added. Answer the new one to finish it again.');
-  const status = h('div', { class: 'ck-status', role: 'status' }, tally, doneNote, reopenedNote);
+  // Not a live region: each item's result announces its own answer, and says so when that
+  // answer finishes the lesson, so one answer is announced once.
+  const status = h('div', { class: 'ck-status' }, tally, doneNote, reopenedNote);
 
   const root = h('div', { class: 'ck-list', 'data-checks': '' });
   if (list.length) root.append(status);
@@ -199,16 +201,18 @@ export function createChecks(el, { items, stage: stageDef, store, lessonId, onPa
       showMarks(lines);
       form.setAttribute('data-result', right ? 'right' : 'wrong');
       if (!right) {
-        const hadFocus = typeof document !== 'undefined' && document.activeElement === submit;
         say('wrong', WRONG_TITLE);
         lock(true);
-        if (hadFocus && typeof again.focus === 'function') again.focus();
+        // Always: the answer may come from Enter on an option (now disabled) or from a click
+        // that left focus nowhere (Safari), and focus must not drop to the page.
+        if (typeof again.focus === 'function') again.focus();
         return;
       }
       say('right', 'Right.', run && steps ? `The window at step ${fmtInt(steps.reveal)} is shown above.` : null);
       settle();
       const was = currentStatus();
       if (store) store.markCheck(lessonId, item.id);
+      if (currentStatus() === 'done') result.append(h('p', { class: 'ck-result-x' }, 'Lesson done: every check is answered right.'));
       if (run && steps) stageHost.append(revealRack(run, steps));
       passIfDone(was);
     }

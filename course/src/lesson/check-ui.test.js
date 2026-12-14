@@ -61,6 +61,7 @@ class FakeElement extends FakeNode {
   removeAttribute(k) { this.attrs.delete(k); }
   hasAttribute(k) { return this.attrs.has(k); }
   toggleAttribute(k, on) { if (on) this.attrs.set(k, ''); else this.attrs.delete(k); }
+  focus() { if (globalThis.document) globalThis.document.activeElement = this; }
   addEventListener(type, f) {
     if (!this.listeners.has(type)) this.listeners.set(type, []);
     this.listeners.get(type).push(f);
@@ -445,5 +446,44 @@ test('an item answered right earlier shows Right under its right options and no 
     assert.equal(verdict(host, 'both', 0), 'Right Appended.');
     assert.equal(verdict(host, 'both', 2), 'Right Appended too.');
     assert.equal(button(host, 'both', 'Try again').hidden, true);
+  });
+});
+
+test('a wrong answer sent from a focused option moves focus to Try again, and Try again to the first option', () => {
+  withFakePage(() => {
+    const host = new FakeElement('div');
+    createChecks(host, { items: [WHO], store: recordingStore().store, lessonId: 'L' });
+    const inputs = all(form(host, 'who'), (el) => el.tagName === 'INPUT');
+    inputs[0].focus();                                       // Enter on a focused radio submits the form
+    answer(host, 'who', [0]);
+    assert.equal(document.activeElement, button(host, 'who', 'Try again'));
+    button(host, 'who', 'Try again').dispatch('click');
+    assert.equal(document.activeElement, inputs[0]);
+  });
+});
+
+test('a wrong answer moves focus to Try again even when nothing in the form had focus', () => {
+  withFakePage(() => {
+    const host = new FakeElement('div');
+    createChecks(host, { items: [WHO], store: recordingStore().store, lessonId: 'L' });
+    document.activeElement = null;                           // Safari does not focus a clicked button
+    answer(host, 'who', [0]);
+    assert.equal(document.activeElement, button(host, 'who', 'Try again'));
+  });
+});
+
+const live = (el) => el.attrs.get('role') === 'status' || el.attrs.has('aria-live');
+
+test('each answer is announced once: the item result is the only live region, and it says when the lesson is done', () => {
+  withFakePage(() => {
+    const host = new FakeElement('div');
+    createChecks(host, { items: [WHO, BOTH], store: recordingStore().store, lessonId: 'L' });
+    const regions = all(host, live);
+    assert.deepEqual(regions.map((el) => el.attrs.has('data-feedback')), [true, true]);
+    answer(host, 'who', [1]);
+    assert.doesNotMatch(feedbackText(host, 'who'), /Lesson done/);
+    answer(host, 'both', [0, 2]);
+    assert.match(feedbackText(host, 'both'), /Lesson done/);
+    assert.equal(doneShown(host), true);
   });
 });

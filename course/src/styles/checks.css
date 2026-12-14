@@ -23,7 +23,7 @@
 .ck-opts { display: grid; gap: 8px; margin: 10px 14px 0; padding: 0; list-style: none; }
 .ck-opt { display: grid; grid-template-columns: minmax(0, 1fr) auto; border-radius: 2px; background: var(--page); box-shadow: inset 0 0 0 1px var(--line); }
 .ck-opt label { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; min-height: 44px; padding: 10px 12px; font-size: 16px; line-height: 1.45; cursor: pointer; }
-.ck-opt input { width: 17px; height: 17px; margin: 4px 0 0; }
+.ck-opt input { width: 17px; height: 17px; margin: 4px 0 0; accent-color: var(--ink); }
 .ck-opt:has(:disabled) label { cursor: default; }
 .ck-opt:has(:enabled) label:hover { background: var(--stock-back); }
 .ck-opt:has(:checked):not([data-fb]) { box-shadow: inset 0 0 0 2px var(--ink); }
