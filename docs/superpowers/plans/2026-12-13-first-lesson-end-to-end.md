@@ -167,11 +167,75 @@ Default arrow labels: `user.message` "message"; `model.request` "window · N tok
 ## How tasks are run
 
 - Implementation tasks: the implementer invokes `superpowers:test-driven-development` and `superpowers:verification-before-completion`. Tasks that draw UI also invoke `impeccable` and read the artifact guide topics `pages` and `design` (`mcp__claude-artifacts__guide`). Tasks with a browser check invoke `claude-in-chrome`.
-- All work happens on a branch named `first-lesson`, created from `main` before Task 1. The owner merges it; nothing is pushed.
-- Each task is followed by a fresh adversarial reviewer before the next starts.
-- Tasks 2 and 3 to 5 do not depend on each other and may run in parallel. Everything else is in order.
+- All work happens on a branch named `first-lesson`, created from `main` before Task 0. The owner merges it; nothing is pushed.
+- Each task is reviewed by a fresh adversarial reviewer before it is merged into `first-lesson`.
+- A task may start once every task it depends on is merged. At most four run at once.
+- Browser checks in a task serve the build with `python3 -m http.server <8700 + task number> -d course/dist` from that task's own checkout, open their own browser tab and close it afterwards. `make serve` (port 8765) is for a person working alone.
+- `docs/KICKOFF.md` holds the orchestration brief for running this plan with Orca workers.
+
+| Task | Depends on | Can run alongside |
+|---|---|---|
+| 0 Project instructions and skills | none | 1 |
+| 1 Scaffold and runtime probe | none | 0 |
+| 2 Research brief | 0, 1 | 3, 6, 12 |
+| 3 Harness plumbing | 0, 1 | 2, 6, 12 |
+| 4 Harness v0 | 3 | 5, 7 |
+| 5 Harness v1 | 3 | 4, 7 |
+| 6 Syllabus and index | 0, 1 | 2, 3, 12 |
+| 7 Lesson parser | 6 | 4, 5 |
+| 8 Stage compiler | 3, 5, 7 | |
+| 9 Code regions | 4, 5, 8 | |
+| 10 Bundler and build | 9 | |
+| 11 Run compiler | 10 | 13 |
+| 12 Player, router, store, format | 0, 1 | 2, 3, 6 |
+| 13 Visual system and shell | 10, 12 | 11 |
+| 14 Stage and sequence renderer | 11, 12, 13 | |
+| 15 Window renderer | 14 | 16, 17 |
+| 16 Ledger and inspector | 14 | 15, 17 |
+| 17 Lesson page, code view, what-if | 14 | 15, 16 |
+| 18 Checks and progress | 15, 16, 17 | |
+| 19 Write lesson 02.2 | 2, 18 | |
+| 20 Fact-check, publish, hand over | 19 | |
+
+Tasks 15 and 16 both edit `course/src/lesson/stage.js` and `course/src/styles/stage.css`. Merge whichever finishes first; the other rebases onto `first-lesson` before it is merged.
 
 ---
+
+### Task 0: Project instructions and skills
+
+**Files:**
+- Create: `CLAUDE.md`, `docs/README.md`, `tools/check_project_docs.py`
+- Create: `.claude/skills/write-lesson/SKILL.md`, `.claude/skills/verify-in-browser/SKILL.md`, `.claude/skills/add-renderer/SKILL.md`, `.claude/skills/add-harness-stage/SKILL.md`, `.claude/skills/publish-course/SKILL.md`
+
+**Interfaces:**
+- Produces: the instructions every later worker reads first, and five project skills that later tasks name.
+
+The worker invokes `superpowers:writing-skills` for the skills and `claude-md-audit` for `CLAUDE.md`. It reads this plan and the spec in full first. It does not create or change any permission or settings file.
+
+`CLAUDE.md` holds only what is true, stable, not derivable from the code, and needed often, in at most 100 lines:
+- what the project is, in two sentences, and who it is for
+- the command table from this plan
+- the hard rules, compressed from Global Constraints: vendor-neutral wording; no runtime library; no provider calls or keys; lesson code only from harness regions; dated facts only in `course/volatile/`; every number computed, sourced or labelled; nothing copied from the reference sites; "state first, motion second"; the route and storage rules; the size budgets
+- git rules: work on the task's branch, commit when verified, no `Co-Authored-By` trailer, never push
+- a pointer to `docs/README.md` for where everything is, and to each skill by name
+
+`docs/README.md` is an index: one line per document in `docs/` and `research/` saying what it is and when to read it.
+
+Each skill has front matter with `name` (equal to its folder) and a `description` that says when to use it, and a body of at most 120 lines that cites the plan or spec section it rests on. Where the code it describes does not exist yet, it states the contract from this plan and says which task builds it. No invented commands.
+
+| Skill | Covers |
+|---|---|
+| `write-lesson` | The lesson template (spec 7.3), voice (7.4), neutrality rules (7.5), the lesson file format (Task 7), stage blocks and traces (Task 8), code refs (Task 9), the research brief format and source rules (spec 12, Task 2), and the read-through and fact-check before a lesson loses `draft` |
+| `verify-in-browser` | Build, serve on the task's own port, the DOM hooks, the rapid-input check, reduced motion, 1280px and 400px, light and dark, console errors, screenshot limits, closing the tab |
+| `add-renderer` | The renderer contract: a pure layout function with tests, a thin DOM applier, state first and motion second, the registry, colour roles with a non-colour mark |
+| `add-harness-stage` | A stage folder, shared plumbing, fixtures and their `origin`, golden traces, region markers, the trace schema, the README |
+| `publish-course` | Strict build, reading the live version, publishing in replace mode to the one private artifact in `course/publish.json`, checking the published page, recording the version; never publishing a draft; never sharing |
+
+- [ ] **Step 1: Write `tools/check_project_docs.py`** (standard library only; exit status 1 with one line per problem). It checks: `CLAUDE.md` exists, has at most 100 lines, contains each of the six `make` commands and the words `never push`; `docs/README.md` mentions the spec, this plan, `docs/syllabus.md`, `docs/KICKOFF.md` and `research/recon/`; each of the five skill folders has a `SKILL.md` whose front matter `name` equals the folder, whose `description` is at least 40 characters, and whose body is at most 120 lines; every path in backticks beginning `docs/` or `research/` in any of these files exists.
+- [ ] **Step 2: Run `python3 tools/check_project_docs.py`.** Expected: fails, listing the missing files.
+- [ ] **Step 3: Write `CLAUDE.md`, `docs/README.md` and the five skills.**
+- [ ] **Step 4: Run `python3 tools/check_project_docs.py`.** Expected: exit status 0.
+- [ ] **Step 5: Commit.** `git commit -m "Add project instructions, docs index and project skills"`
 
 ### Task 1: Repository scaffold and artifact runtime probe
 
@@ -211,8 +275,8 @@ This is a research task for a general-purpose agent with web search. It invokes 
 ### Task 3: Harness plumbing and the trace schema
 
 **Files:**
-- Create: `schema/trace-events.schema.json`, `harness/shared/__init__.py`, `types.py`, `provider.py`, `scripted.py`, `trace.py`, `tokens.py`
-- Test: `harness/tests/test_tokens.py`, `test_scripted.py`, `test_trace.py`
+- Create: `schema/trace-events.schema.json`, `harness/shared/__init__.py`, `types.py`, `provider.py`, `scripted.py`, `trace.py`, `tokens.py`, `harness/stages/__init__.py` (empty, so Tasks 4 and 5 can run side by side)
+- Test: `harness/tests/conftest.py` (the fixture helpers `write_fixture`, `reply`, `tool_reply`), `test_tokens.py`, `test_scripted.py`, `test_trace.py`
 
 **Interfaces:**
 - Produces:
@@ -289,7 +353,7 @@ Add one schema test that builds a valid sample of each of the eleven event types
 ### Task 4: Harness stage v0, a single model call
 
 **Files:**
-- Create: `harness/stages/__init__.py`, `harness/stages/v00_single_call/__init__.py`, `call.py`, `__main__.py`, `harness/fixtures/v00_single_call.json`, `harness/traces/v00_single_call.jsonl`
+- Create: `harness/stages/v00_single_call/__init__.py`, `call.py`, `__main__.py`, `harness/fixtures/v00_single_call.json`, `harness/traces/v00_single_call.jsonl`
 - Test: `harness/tests/test_v00.py`
 
 **Interfaces:**
@@ -1221,8 +1285,9 @@ def test_lesson_02_2_is_complete():
 - [ ] **Step 3: Run `make test` and the strict build.** Expected: all pass.
 - [ ] **Step 4: Publish.** Read the current version with `mcp__claude-artifacts__get_artifact` using the slug in `course/publish.json`, then publish every file in `course/dist/` with `mcp__claude-artifacts__publish_files` in `replace` mode with that `base_version`, keeping each file's path under `dist/` as its served path. Record the new version in `course/publish.json`.
 - [ ] **Step 5: Check the published artifact in the browser.** Open the url. Expected: the home view with 130 lessons; lesson 02.2 opens, steps, plays, switches variant and completes its checks; a reload keeps progress when the storage line in the runtime notes was `ok`. Take at most three screenshots. Record what was confirmed in `docs/artifact-runtime-notes.md`.
-- [ ] **Step 6: Remove `course/probe/` and commit.** `git commit -m "Publish the first lesson and record the runtime results"`
-- [ ] **Step 7: Stop for the owner.** Report: the artifact url; what works; what was not verified; sizes against budgets; and the questions for them: the look, the feel of stepping, the depth and length of the lesson, and the lesson template. Do not start the second plan until they answer.
+- [ ] **Step 6: Bring the project instructions up to date.** Re-read `CLAUDE.md` and the five project skills against the code that now exists, correct anything that no longer matches, remove every "which task builds it" note, and run `python3 tools/check_project_docs.py`. Expected: exit status 0.
+- [ ] **Step 7: Remove `course/probe/` and commit.** `git commit -m "Publish the first lesson and record the runtime results"`
+- [ ] **Step 8: Stop for the owner.** Report: the artifact url; what works; what was not verified; sizes against budgets; and the questions for them: the look, the feel of stepping, the depth and length of the lesson, and the lesson template. Do not start the second plan until they answer.
 
 ---
 
