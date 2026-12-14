@@ -46,6 +46,12 @@ export function eventActors(event) {
   return pair ? { from: pair[0], to: pair[1] } : null;
 }
 
+// "1 token", "1,200 tokens": the number as shown, singular only for one.
+function tokensText(n) {
+  const shown = fmtInt(n);
+  return shown + (shown === '1' ? ' token' : ' tokens');
+}
+
 function toolNames(event) {
   return event.tool_calls.map(c => c.name).join(', ');
 }
@@ -53,13 +59,13 @@ function toolNames(event) {
 export function defaultLabel(event) {
   switch (event.type) {
     case 'user.message': return 'message';
-    case 'model.request': return 'window · ' + fmtInt(event.tokens_in) + ' tokens';
+    case 'model.request': return 'window · ' + tokensText(event.tokens_in);
     case 'model.response': return hasToolCalls(event) ? 'tool call: ' + toolNames(event) : 'reply';
     case 'tool.call': return event.name;
-    case 'tool.result': return event.ok === false ? 'error' : 'result · ' + fmtInt(event.tokens) + ' tokens';
+    case 'tool.result': return event.ok === false ? 'error' : 'result · ' + tokensText(event.tokens);
     case 'assistant.deliver': return 'answer';
     case 'context.append': return event.label;
-    case 'context.compact': return 'summary · ' + fmtInt(event.summary_tokens) + ' tokens';
+    case 'context.compact': return 'summary · ' + tokensText(event.summary_tokens);
     case 'permission.decision': return event.decision + ': ' + event.tool;
     case 'run.end': return 'end: ' + event.reason;
     default: return event.type;
@@ -109,10 +115,10 @@ function windowAfter(blocks, event) {
     case 'context.compact': {
       const replaced = new Set(event.replaced);
       const first = blocks.findIndex(b => replaced.has(b.id));
+      if (first === -1) throw new Error('context.compact ' + id + ' replaces no block in the window');
       const kept = blocks.filter(b => !replaced.has(b.id));
-      const at = first === -1 ? kept.length : first;
       const summary = block(id, 'system', 'Summary', event.summary_tokens, true);
-      return kept.slice(0, at).concat([summary], kept.slice(at));
+      return kept.slice(0, first).concat([summary], kept.slice(first));
     }
     default:
       return blocks;
@@ -147,7 +153,7 @@ function changedLines(prevBlocks, blocks, metricsDef, prevMetrics, metrics, chan
   const after = new Set(blocks.map(b => b.id));
   const lines = [];
   for (const b of blocks) {
-    if (!before.has(b.id)) lines.push('+ ' + b.label + ' (' + fmtInt(b.tokens) + ' tokens)');
+    if (!before.has(b.id)) lines.push('+ ' + b.label + ' (' + tokensText(b.tokens) + ')');
   }
   for (const b of prevBlocks) {
     if (!after.has(b.id)) lines.push('− ' + b.label);
@@ -164,6 +170,8 @@ function emptyMetrics(metricsDef, capacity) {
   const empty = { modelCalls: 0, toolCalls: 0, total: 0, capacity };
   const out = {};
   for (const def of metricsDef) out[def.id] = metricValue(def, empty, null, undefined);
+  // Before the first step the window is empty, so it is 0% full whatever the capacity.
+  if ('window_fill' in out) out.window_fill = 0;
   return out;
 }
 
@@ -227,7 +235,10 @@ function advance(prev, step, number, metricsDef) {
   const counts = { modelCalls, toolCalls, total, capacity };
   const metrics = {};
   for (const def of metricsDef) metrics[def.id] = metricValue(def, counts, step.values, prev.metrics[def.id]);
-  const changedMetrics = metricsDef.map(d => d.id).filter(id => metrics[id] !== prev.metrics[id]);
+  // Changed means the learner sees a different number, so compare the shown values.
+  const changedMetrics = metricsDef
+    .filter(d => fmtMetric(metrics[d.id], d.format) !== fmtMetric(prev.metrics[d.id], d.format))
+    .map(d => d.id);
   const changed = Array.isArray(step.changed)
     ? step.changed.slice()
     : changedLines(prev.blocks, blocks, metricsDef, prev.metrics, metrics, changedMetrics);

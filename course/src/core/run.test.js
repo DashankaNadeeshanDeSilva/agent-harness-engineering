@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { compileRun, eventKind, eventActors, defaultLabel, BUILTIN_METRICS } from './run.js';
 
+const BUNDLE = new URL('../../dist/data/lessons/02-2.json', import.meta.url);
+
 let nextSeq = 1;
 
 function ev(type, fields) {
@@ -151,7 +153,47 @@ test('window_fill is the share of capacity in use', () => {
   const run = compileRun(s);
   assert.equal(BUILTIN_METRICS.window_fill.format, 'pct');
   assert.equal(run.steps[3].metrics.window_fill, 0.163);
-  assert.deepEqual(run.steps[3].changed.at(-1), '~ Window used 16% → 16%');
+});
+
+test('a metric counts as changed only when its shown value changes', () => {
+  const run = compileRun(loopStage({ metrics: ['window_fill'] }));
+  assert.deepEqual(run.steps.map(x => x.changedMetrics), [['window_fill'], [], ['window_fill'], []]);
+  assert.equal(run.steps[0].changed.at(-1), '~ Window used 0% → 15%');
+  assert.equal(run.steps[2].changed.at(-1), '~ Window used 15% → 16%');
+  assert.deepEqual(run.steps[3].changed, ['+ Tool error (3 tokens)']);
+});
+
+test('real bundle with window_fill: no step shows two equal numbers as a change', () => {
+  const stageData = JSON.parse(readFileSync(BUNDLE, 'utf8')).stage;
+  const run = compileRun({ ...stageData, metrics: ['window_fill', ...stageData.metrics] });
+  for (const snap of run.steps) {
+    assert.ok(!snap.changedMetrics.includes('window_fill'), `step ${snap.index + 1} marks window_fill changed`);
+    assert.ok(!snap.changed.some(l => l.startsWith('~ Window used')), `step ${snap.index + 1}: ${snap.changed}`);
+  }
+});
+
+test('one token is singular', () => {
+  const s = stage([
+    [ev('run.start', { system_tokens: 1, tools_tokens: 0, capacity: 100, origin: 'hand-written' }), ev('user.message', { text: 'a', tokens: 1 })],
+    [ev('model.request', { tokens_in: 1, cached_tokens: 0, messages: [], tools: [] })],
+    [ev('tool.result', { id: 'c1', ok: true, output: 'x', tokens: 1 })],
+    [ev('context.compact', { replaced: ['e2'], summary_tokens: 1 })],
+  ]);
+  const run = compileRun(s);
+  assert.deepEqual(run.steps[0].changed.slice(0, 2), ['+ System prompt (1 token)', '+ Your message (1 token)']);
+  assert.deepEqual(run.steps[3].sequence.messages.map(m => m.label), ['message', 'window · 1 token', 'result · 1 token']);
+  assert.equal(run.steps[2].changed[0], '+ Tool result (1 token)');
+  assert.equal(run.steps[3].changed[0], '+ Summary (1 token)');
+  assert.equal(run.steps[3].ledger.at(-1).label, 'summary · 1 token');
+  assert.equal(defaultLabel({ type: 'context.compact', summary_tokens: 2 }), 'summary · 2 tokens');
+});
+
+test('context.compact that replaces no block in the window throws', () => {
+  const s = stage([
+    [ev('run.start', { system_tokens: 10, tools_tokens: 0, capacity: 100, origin: 'hand-written' }), ev('user.message', { text: 'a', tokens: 5 })],
+    [ev('context.compact', { replaced: ['e7', 'e9'], summary_tokens: 3 })],
+  ]);
+  assert.throws(() => compileRun(s), (err) => err instanceof Error && err.message.includes('context.compact e3 replaces no block in the window'));
 });
 
 test('an authored changed list replaces the computed one', () => {
@@ -225,8 +267,6 @@ function checkAccounting(run) {
     assert.equal(sum, req.tokens_in, `model.request e${req.seq}: window blocks sum to ${sum}, tokens_in is ${req.tokens_in}`);
   }
 }
-
-const BUNDLE = new URL('../../dist/data/lessons/02-2.json', import.meta.url);
 
 test('real bundle: the window agrees with the harness accounting', () => {
   const stageData = JSON.parse(readFileSync(BUNDLE, 'utf8')).stage;
