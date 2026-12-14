@@ -201,7 +201,7 @@ export function createRoom(host, run) {
     });
     if (n) {
       const p = iso(P.x + 1.4, P.y - 0.6, 0);
-      text(g, p[0], p[1], 'requests, tokens', 'note', { 'text-anchor': 'end' });
+      text(g, p[0], p[1], 'requests, tokens est.', 'note', { 'text-anchor': 'end' });
     }
     return nodes;
   }
@@ -294,6 +294,32 @@ export function createRoom(host, run) {
     return `translate(${c.tx.toFixed(1)}px, ${c.ty.toFixed(1)}px) scale(${c.s.toFixed(4)})`;
   }
 
+  // Keep every label inside the framed area, measured at the final camera: a label the
+  // frame cuts is nudged back in when at least 30% of it shows, and hidden otherwise.
+  function fitLabels() {
+    const s = camNow.s, m = 4;
+    for (const t of svg.querySelectorAll('text')) {
+      if (t.closest('.layer-travel')) continue;
+      t.removeAttribute('dx');
+      t.removeAttribute('dy');
+      t.style.visibility = '';
+      let b;
+      try { b = t.getBBox(); } catch (e) { continue; }
+      if (!b.width) continue;
+      const x0 = camNow.tx + s * b.x, x1 = x0 + s * b.width;
+      const y0 = camNow.ty + s * b.y, y1 = y0 + s * b.height;
+      if (x1 <= 0 || x0 >= vw || y1 <= 0 || y0 >= vh) continue; // wholly out of frame
+      const visW = Math.min(x1, vw - m) - Math.max(x0, m);
+      const visH = Math.min(y1, vh - m) - Math.max(y0, m);
+      if (visW >= x1 - x0 - 0.5 && visH >= y1 - y0 - 0.5) continue;
+      if (visW < 0.3 * (x1 - x0) || visH < 0.3 * (y1 - y0)) { t.style.visibility = 'hidden'; continue; }
+      const sx = x0 < m ? m - x0 : x1 > vw - m ? vw - m - x1 : 0;
+      const sy = y0 < m ? m - y0 : y1 > vh - m ? vh - m - y1 : 0;
+      if (sx) t.setAttribute('dx', (sx / s).toFixed(1));
+      if (sy) t.setAttribute('dy', (sy / s).toFixed(1));
+    }
+  }
+
   // ---------- apply ----------
 
   function apply(prev, snap, opts = {}) {
@@ -317,6 +343,7 @@ export function createRoom(host, run) {
     const drawer = drawCabinet(st);
     const deskCard = drawDesk(st);
     const runlog = drawRunLog(st);
+    fitLabels();
 
     svg.setAttribute('aria-label', describe(snap, st));
     last = snap;
@@ -511,7 +538,7 @@ export function createRoom(host, run) {
   }
 
   function resize() {
-    if (last) apply(null, last, { animate: false });
+    if (last && svg.isConnected) apply(null, last, { animate: false });
   }
 
   function destroy() {
@@ -521,5 +548,7 @@ export function createRoom(host, run) {
   }
 
   measure();
+  // Label widths change when the web fonts arrive; refit then.
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(resize);
   return { apply, destroy, resize };
 }
