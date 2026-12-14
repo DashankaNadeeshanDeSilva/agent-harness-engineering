@@ -27,6 +27,14 @@ export const ORIGIN_NOTES = {
 };
 const REDUCED = '(prefers-reduced-motion: reduce)';
 
+// Stage keys act only when focus is inside the stage or at least this share of its view is
+// on screen; otherwise the page keeps them, so Space scrolls.
+export const KEYS_MIN_VISIBLE = 0.3;
+
+export function keysLive({ focusInside, ratio }) {
+  return Boolean(focusInside) || ratio >= KEYS_MIN_VISIBLE;
+}
+
 // '1'..'9' -> a 0-based step index within count, else null.
 export function stepFromKey(key, count) {
   if (typeof key !== 'string' || !/^[1-9]$/.test(key)) return null;
@@ -43,11 +51,16 @@ function inFormField(target) {
   return tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || Boolean(target && target.isContentEditable);
 }
 
-// Elements that Space presses by itself: leave Space to them, so they are pressed once.
+// Roles whose element acts on Space by itself, or scrolls the page as the browser does.
+const SPACE_ROLES = new Set(['button', 'link', 'checkbox', 'radio', 'switch', 'tab', 'menuitem', 'option']);
+
+// Focused links and controls: leave Space to them, so they are pressed once and a link
+// keeps the browser's own Space.
 function pressable(target) {
   const tag = tagOf(target);
   const role = target && typeof target.getAttribute === 'function' ? target.getAttribute('role') : null;
-  return tag === 'BUTTON' || tag === 'SUMMARY' || role === 'button';
+  const link = tag === 'A' && typeof target.hasAttribute === 'function' && target.hasAttribute('href');
+  return tag === 'BUTTON' || tag === 'SUMMARY' || link || SPACE_ROLES.has(role);
 }
 
 // The focused element itself needs its own keys, such as a focusable horizontal scroller.
@@ -156,11 +169,12 @@ export function createStage(el, { run, store, slug, initialStep = 1, controls = 
         ui.replay),
       ui.dots,
       h('p', { class: 'keys' },
-        h('kbd', null, '←'), ' ', h('kbd', null, '→'), ' step, ', h('kbd', null, 'Space'), ' play or pause, ',
-        h('kbd', null, 'R'), ' replay, ', h('kbd', null, '1'), '–', h('kbd', null, '9'), ' jump'));
+        'While the stage is on screen: ', h('kbd', null, 'Left'), ' and ', h('kbd', null, 'Right'), ' step, ',
+        h('kbd', null, 'Space'), ' plays or pauses, ', h('kbd', null, 'R'), ' replays, ',
+        h('kbd', null, '1'), ' to ', h('kbd', null, '9'), ' jump.'));
   }
 
-  const root = h('div', { class: 'stage', 'data-stage': '', 'data-step': '' },
+  const root = h('div', { class: 'stage', 'data-stage': '', 'data-step': '', 'data-keys': 'off' },
     views,
     h('div', { class: 'stage-deck' },
       h('div', { class: 'stage-main' }, capHost, controlsEl),
@@ -168,6 +182,26 @@ export function createStage(el, { run, store, slug, initialStep = 1, controls = 
     books,
     origin);
   el.append(root);
+
+  // ---- the key rule: how much of the view is on screen ----
+  // Without IntersectionObserver the ratio stays 0, so keys act only with focus inside.
+  let ratio = 0;
+  let observer = null;
+
+  // An observer that cannot be made is treated as no observer: the ratio stays 0.
+  function watchView() {
+    if (!controls || typeof IntersectionObserver !== 'function') return;
+    try {
+      observer = new IntersectionObserver((entries) => {
+        for (const entry of entries) if (entry.target === views) ratio = entry.intersectionRatio;
+        root.setAttribute('data-keys', ratio >= KEYS_MIN_VISIBLE ? 'on' : 'off');
+      }, { threshold: [0, KEYS_MIN_VISIBLE, 1] });
+      observer.observe(views);
+    } catch {
+      if (observer) observer.disconnect();
+      observer = null;
+    }
+  }
 
   function rowButton(id) {
     return id ? ledgerHost.querySelector(`[data-ledger-row="${id}"] .lg-open`) : null;
@@ -354,6 +388,7 @@ export function createStage(el, { run, store, slug, initialStep = 1, controls = 
 
   function onKey(e) {
     if (e.defaultPrevented || !count()) return;
+    if (!keysLive({ focusInside: root.contains(e.target), ratio })) return;
     const cmd = keyCommand(e, count());
     if (!cmd) return;
     e.preventDefault();
@@ -364,6 +399,8 @@ export function createStage(el, { run, store, slug, initialStep = 1, controls = 
     if (destroyed) return;
     destroyed = true;
     if (controls) document.removeEventListener('keydown', onKey);
+    if (observer) observer.disconnect();
+    observer = null;
     unmount();
     caption.destroy();
     changed.destroy();
@@ -381,7 +418,10 @@ export function createStage(el, { run, store, slug, initialStep = 1, controls = 
     destroy();
     throw err;
   }
-  if (controls) document.addEventListener('keydown', onKey);
+  if (controls) {
+    watchView();
+    document.addEventListener('keydown', onKey);
+  }
 
   return {
     goto,

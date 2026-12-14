@@ -12,7 +12,7 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
 | 2 Bundler comment fix and minifier (b) | merged | ctx_6207b87f18ab / s02-minifier | 568e005 | tests red→green; make test 98/234/209 on the merge; shell 145,241 B minified (was 176,460+); node --check ok; reviewer: 30+ JS and CSS probes identical before/after, suite-on-minified test mutation-checked | review CLEAN (round 1) |
 | 3 Lesson-done mark (e) | merged | ctx_0c3e899da14b / s03-lesson-done | 682a29e | tests red→green; make test 98/195/203 on the merge; worker browser check on 8803: done, reopened note, passed time unchanged | review CLEAN (round 1); no coordinator DevTools check (no layout change) |
 | 4 v0 on a tool-call reply (f) | merged | ctx_af1ab3797b50 / s04-v0-tool-call | 3da341f | tests red→green; make test 98/195/199; reviewer re-ran v0 with `--offer-read-file`: golden trace byte-identical; single-call region md5 unchanged | review CLEAN (round 1) |
-| 5 Stage-key rule | in review | ctx_fe600d15aef5 / s05-stage-keys | | | |
+| 5 Stage-key rule | merged | ctx_fe600d15aef5 / s05-stage-keys | edabdda, 4179f54 | tests red→green; make test 98/234/253; worker real-key browser check on 8805: Space off screen scrolls (4749→6381, step 1), on screen steps/plays without scrolling, own-keys scrollers keep arrows, Space on Next presses once | review round 1 FINDINGS (1 should-fix), round 2 from the diff; **coordinator DevTools check pending** (profile locked) |
 | 6 Tokens and typography | waiting | | | | |
 | 7 Board layout and flat rack | merged | ctx_9b7ff1455b36 / s07-board-layout | 2e32922, 5a03c26 | tests red→green, 6 mutations caught; reviewer computed every step of both 02.2 runs: rack = window blocks, bundles sum to tokens_in, plates = metrics | review round 1 FINDINGS (2 should-fix), round 2 checked by coordinator from the diff |
 | 8 Board renderer, switch to it | waiting | | | | |
@@ -78,6 +78,13 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
   `callBlock` and `max` untested; turn-limit test fakes its own `run.end`.
 - 2026-12-14: The chrome-devtools profile is held by a Chrome (pid 73701) started at 15:38 by
   another session's chrome-devtools-mcp (pid 61085). Not stopped: asked the owner.
+- 2026-12-14: Task 5 review: one should-fix sent back: Space toggled play on a focused link,
+  role=link or role=checkbox (the rule says links too). Fixed (interactive roles and `a[href]`
+  keep Space; observer made in try/catch before the listener), checked from the diff, merged.
+  Nits logged: for Task 11, `intersectionRatio` is of the view's own area, so a view taller than
+  about 3.3 viewports can never reach 0.3 (keys then need focus); for Task 14, visibility ignores
+  overlays (drawer open over a visible stage still takes arrows); help line says "on screen" but
+  focus inside also works. Task 6 started.
 
 # Build status: first lesson
 
