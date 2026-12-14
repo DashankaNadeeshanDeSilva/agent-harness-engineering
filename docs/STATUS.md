@@ -24,7 +24,7 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
 | 14 Home, header and drawer | merged | ctx_da77f4a54aed / s14-home | 3339df9, 6068361 | tests red→green; coordinator DevTools: 1280 dark Continue to -s4, 02.2 current, bay 02 current; 400 light after fold: page 6,014 px (was ~20,300), only bay 02 open, fold buttons aria-expanded, state said once, no overflow | review round 1 FINDINGS (home.css) + coordinator's 400 px finding; round 2 by coordinator DevTools + diff |
 | 15 Rewrite 02.2 shorter | merged | ctx_d39cc1cca7cf / s15-rewrite-02-2 | 5ac8d2c, 5695d8f | length test red→green; 2,149 learner words (was 2,823); strict build ok; captions ≤ 2 lines at 600 px; coordinator read-through of all 9 captions against the trace | round 1 = Task 16 fact-check + coordinator read-through; round 2 coordinator diff check (Gemini claim matches brief L73/L76, source 17) |
 | 16 Fact-check 02.2 | done | coordinator's fresh web-enabled reader | (n/a) | 17 sources opened, ~80 claims; both Build-step commands and both fixtures re-run byte-identical; all six framework entries on their one linked page; 6 vendors alphabetical | FINDINGS: 1 should-fix + 4 nits, sent to Task 15 | | | |
-| 17 Finish: docs, checks, review, stop | waiting | | | | |
+| 17 Finish: docs, checks, review, stop | running | ctx_461a5903fb25 / s17-finish (Steps 1-3); coordinator Steps 4-7 | | | |
 
 ### Log
 
@@ -219,7 +219,8 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
   named for one vendor only (Anthropic is 8 of 15 sources); "no answer" vs CLI printing refusal
   text.
 - 2026-12-14: Task 15 merged after the fact-check fixes. Task 17 started (worker for Steps 1 to
-  3; coordinator Steps 4 to 7).
+  3; coordinator Steps 4 to 7). Step 5 `/code-review high` on first-lesson...strip-board started
+  in parallel (code unaffected by the docs step).
 
 # Build status: first lesson
 
