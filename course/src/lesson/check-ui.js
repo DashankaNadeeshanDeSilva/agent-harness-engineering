@@ -131,9 +131,11 @@ export function createChecks(el, { items, stage: stageDef, store, lessonId, onPa
       return { option, input, word, why, verdict, li };
     });
     const inputs = rows.map((r) => r.input);
+    // tabindex -1: focus can land here when a right answer disables the inputs.
+    const legend = h('legend', { id: promptId, class: 'ck-legend', tabindex: '-1' },
+      h('span', { class: 'ck-q' }, `Q${fmtInt(at + 1)}`), ' ', h('span', { class: 'ck-prompt' }, item.prompt));
     const fieldset = h('fieldset', { class: 'ck-set' },
-      h('legend', { id: promptId, class: 'ck-legend' },
-        h('span', { class: 'ck-q' }, `Q${fmtInt(at + 1)}`), ' ', h('span', { class: 'ck-prompt' }, item.prompt)),
+      legend,
       stageHost,
       h('p', { id: hintId, class: 'ck-hint' }, multiple ? 'Choose every answer that is right.' : 'Choose one answer.'),
       h('ul', { class: 'ck-opts' }, rows.map((r) => r.li)));
@@ -210,6 +212,9 @@ export function createChecks(el, { items, stage: stageDef, store, lessonId, onPa
       }
       say('right', 'Right.', run && steps ? `The window at step ${fmtInt(steps.reveal)} is shown above.` : null);
       settle();
+      // The inputs are disabled now; keep focus in the item, on its question, not the page.
+      // The result is announced by its own status region, so focus is not put on it.
+      if (typeof legend.focus === 'function') legend.focus();
       const was = currentStatus();
       if (store) store.markCheck(lessonId, item.id);
       if (currentStatus() === 'done') result.append(h('p', { class: 'ck-result-x' }, 'Lesson done: every check is answered right.'));

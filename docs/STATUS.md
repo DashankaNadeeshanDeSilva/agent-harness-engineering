@@ -233,6 +233,9 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
   reference design, so it is **put to the owner** at the stop, not changed. The two carried
   findings sent in one round: Task 12's worker (pinned offset measures `firstElementChild`) and
   Task 13's worker (focus to body after a right answer).
+- 2026-12-14: Task 13 carried fix merged: after a right answer focus goes to the item's legend
+  (tabindex -1), one status announcement, nothing focused on mount; 2 tests (first red before);
+  worker real-key check. Checked by the coordinator from the diff and tests.
 
 # Build status: first lesson
 
