@@ -17,10 +17,10 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
 | 7 Board layout and flat rack | merged | ctx_9b7ff1455b36 / s07-board-layout | 2e32922, 5a03c26 | tests red→green, 6 mutations caught; reviewer computed every step of both 02.2 runs: rack = window blocks, bundles sum to tokens_in, plates = metrics | review round 1 FINDINGS (2 should-fix), round 2 checked by coordinator from the diff |
 | 8 Board renderer, switch to it | merged | ctx_19f689ab7bb9 / s08-board | 616e7d9 | tests red→green; strict build ok; coordinator DevTools (port 8908): snapshot equality after rapid input, 0 animations under reduced motion, light/dark 1280/400; reviewer traced state-first in apply() | review round 1: 1 should-fix (predict flat racks unstyled) covered by Task 9's flat-rack styles, checked at Task 9 rebase |
 | 9 Controls, caption, Compare runs | merged | ctx_d00678e97242 (follow-ups ctx_b1bdce135d39, ctx_7124c2af188d) / s09-stage-controls | 0dcb84c, 02ec707 | tests red→green; make test 98/239/274 on the merge; shell 178,685 B; coordinator DevTools 400 light: Compare at s4 racks SYS SYS USR CALL RSLT / ... ERR, diff line computed, board hidden, no overflow, 0 animations under reduced motion; 1280 dark controls | review round 1: 2 should-fix (rebase-tied); round 2 by coordinator (diff, tests, DevTools) |
-| 10 Ledger and strip-back inspector | fixing | ctx_f3dddcce9b35 / s10-ledger | | | |
+| 10 Ledger and strip-back inspector | merged | ctx_f3dddcce9b35 (follow-up ctx_6a5790dbae7c) / s10-ledger | 4cbaadb, 6489d0b | tests red→green; make test 98/239/297 on the merge; shell 181,883 B; coordinator DevTools 400 dark + reduced motion: every step of both runs ledger ids and board strips equal the snapshot, 0 animations; one ledger, none in Check; e3 opens with est. | review round 1: 1 should-fix closed by the rebase; round 2 by coordinator (tests, DevTools) |
 | 11 The board at 400 px | running | ctx_273488455264 / s11-narrow-board | | | |
 | 12 Lesson page | waiting | | | | |
-| 13 Checks in the strip language | running | ctx_bd2ea20e8d93 / s13-checks | | | |
+| 13 Checks in the strip language | in review | ctx_bd2ea20e8d93 / s13-checks | | | |
 | 14 Home, header and drawer | merged | ctx_da77f4a54aed / s14-home | 3339df9, 6068361 | tests red→green; coordinator DevTools: 1280 dark Continue to -s4, 02.2 current, bay 02 current; 400 light after fold: page 6,014 px (was ~20,300), only bay 02 open, fold buttons aria-expanded, state said once, no overflow | review round 1 FINDINGS (home.css) + coordinator's 400 px finding; round 2 by coordinator DevTools + diff |
 | 15 Rewrite 02.2 shorter | waiting | | | | |
 | 16 Fact-check 02.2 | waiting | | | | |
@@ -160,6 +160,10 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
 - 2026-12-14: Task 10 sent its rebase with the review items (follow-up ctx_6a5790dbae7c). Task 11
   started from e48ae04, also carrying Task 8's slot nits (est. labels, tested tick arithmetic,
   focus when a strip leaves the rack).
+- 2026-12-14: Task 10 merged after its rebase. Lesson for checks: a DevTools page kept a stale
+  app.js across a same-URL navigation even with ignoreCache; always hard-reload after a rebuild
+  and confirm a hook unique to the new build before trusting a check. Task 13 reported
+  (06c3970, shell 182,107 B before Task 10); in review. Task 12 started.
 
 # Build status: first lesson
 

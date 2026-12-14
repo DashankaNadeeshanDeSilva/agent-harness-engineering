@@ -904,3 +904,70 @@ test('a chip click with a modifier or another button is left to the browser', ()
     assert.equal(stage.step(), 5);
   });
 });
+
+// ---- Task 10: the ledger, in the stage or in a host the page gives (ledgerEl) ----
+
+function ledgerStage(fn, { ledgerEl = null } = {}) {
+  RENDERERS.fine = () => ({ apply() {}, destroy() {} });
+  try {
+    withFakeDocument((keydown) => withFakeObserver((made) => {
+      const host = new FakeElement('div');
+      const stage = createStage(host, { run: threeSteps(), store: STORE, slug: 'x', route: false, ledgerEl });
+      try {
+        fn({ stage, host, root: host.children[0], keydown, made });
+      } finally {
+        stage.destroy();
+      }
+    }));
+  } finally {
+    delete RENDERERS.fine;
+  }
+}
+const isLedger = n => n.hasAttribute('data-ledger');
+
+test('without ledgerEl the ledger is inside the stage, after the caption', () => {
+  ledgerStage(({ root }) => {
+    const [ledger] = findAll(root, isLedger);
+    assert.ok(ledger);
+    assert.deepEqual(findAll(ledger, n => n.hasAttribute('data-ledger-row')).map(n => n.getAttribute('data-ledger-row')), ['e2']);
+  });
+});
+
+test('with ledgerEl the ledger goes there, follows the steps, and destroy takes it away', () => {
+  const out = new FakeElement('div');
+  let stageRef = null;
+  ledgerStage(({ stage, root }) => {
+    stageRef = stage;
+    assert.equal(findAll(root, isLedger).length, 0);
+    const [ledger] = findAll(out, isLedger);
+    assert.ok(ledger);
+    stage.goto(2);
+    assert.deepEqual(findAll(out, n => n.hasAttribute('data-ledger-row')).map(n => n.getAttribute('data-ledger-row')), ['e2', 'e3']);
+  }, { ledgerEl: out });
+  assert.ok(stageRef);
+  assert.equal(out.children.length, 0);
+});
+
+test('off screen, focus in a ledger outside the stage still counts as inside: ArrowRight steps', () => {
+  const out = new FakeElement('div');
+  ledgerStage(({ stage, keydown, made }) => {
+    made[0].see(0);
+    const [btn] = findAll(out, n => n.hasAttribute('data-ledger-open'));
+    assert.equal(press(keydown, 'ArrowRight', btn), true);
+    assert.equal(stage.step(), 2);
+    assert.equal(press(keydown, 'ArrowRight', BODY), false);
+    assert.equal(stage.step(), 2);
+  }, { ledgerEl: out });
+});
+
+test('the stage has no separate inspector: a ledger row turns over in place', () => {
+  ledgerStage(({ root }) => {
+    assert.equal(findAll(root, n => n.hasAttribute('data-inspector')).length, 0);
+  });
+});
+
+test('Space on a focused tab panel, such as a back view\'s Neutral format, is left to it, so it scrolls', () => {
+  assert.equal(keyCommand({ key: ' ', target: fakeTarget('DIV', { role: 'tabpanel' }) }, 9), null);
+  assert.equal(keyCommand({ key: ' ', target: fakeTarget('DIV', { role: 'tabpanel' }), repeat: true }, 9), null);
+  assert.deepEqual(keyCommand({ key: 'ArrowRight', target: fakeTarget('DIV', { role: 'tabpanel' }) }, 9), { type: 'next' });
+});
