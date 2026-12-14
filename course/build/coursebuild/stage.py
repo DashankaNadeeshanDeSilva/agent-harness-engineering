@@ -14,7 +14,10 @@ from jsonschema.exceptions import best_match
 
 from .regions import build_code_block, extract_region, resolve_stage_code
 
-RENDERERS = ("sequence", "window", "graph", "code")
+# Exactly the keys of RENDERERS in course/src/lesson/stage.js: the build accepts only what the runtime can draw.
+RENDERERS = ("sequence", "window")
+# A trace's run.start origin, or "authored" when any step of the stage or of a variant gives inline events.
+ORIGINS = ("hand-written", "recorded", "live", "authored")
 ROLES = ("problem", "technique", "solution", "trade-off", "insight")
 BUILT_IN_METRICS = ("model_calls", "tool_calls", "window_tokens", "window_fill")
 METRIC_FORMATS = ("int", "pct", "usd")
@@ -228,8 +231,31 @@ def _compile_step(raw: dict, n: int, cursor: dict, trace: list[dict] | None, roo
             "code": raw.get("code") or {}}
 
 
+def _check_compaction(steps: list[dict]):
+    """Every context.compact replaces at least one block, and only blocks in the window at that point.
+
+    Follows the block ids of `windowAfter` in course/src/core/run.js.
+    """
+    window: list[str] = []
+    for event in (e for s in steps for e in s["events"]):
+        eid = f"e{event['seq']}"
+        kind = event["type"]
+        if kind == "run.start":
+            window += [bid for bid, key in (("system", "system_tokens"), ("tools", "tools_tokens")) if event[key] > 0]
+        elif kind in ("user.message", "model.response", "tool.result", "context.append"):
+            window.append(eid)
+        elif kind == "context.compact":
+            if not event["replaced"]:
+                _fail(f"context.compact {eid} replaces nothing")
+            for bid in event["replaced"]:
+                if bid not in window:
+                    _fail(f"context.compact {eid} replaces {bid!r}, which is not in the window at that point")
+            window = [bid for bid in window if bid not in event["replaced"]] + [eid]
+
+
 def _compile_run(raw: dict, root: Path, draft: bool, custom_metrics: set[str]) -> tuple[list[dict], str]:
-    """Compile the steps of the stage or of a variant. Returns (steps, origin)."""
+    """Compile the steps of the stage or of a variant. Returns (steps, origin): the trace's origin, or
+    "authored" when any step gives inline events."""
     trace = _load_trace(root, raw["trace"]) if "trace" in raw else None
     steps_raw = raw["steps"]
     if not steps_raw:
@@ -251,8 +277,9 @@ def _compile_run(raw: dict, root: Path, draft: bool, custom_metrics: set[str]) -
         unused = len(trace) - cursor["used"]
         _fail(f"{unused} event{'s' if unused != 1 else ''} of the trace {'are' if unused != 1 else 'is'} not used: "
               f"the steps take {cursor['used']} of {len(trace)}")
-    origin = trace[0]["origin"] if trace is not None else "hand-written"
-    return steps, origin
+    _check_compaction(steps)
+    authored = trace is None or any("events" in step for step in steps_raw)
+    return steps, "authored" if authored else trace[0]["origin"]
 
 
 def compile_stage(block: dict, *, root: Path, draft: bool = False) -> dict:
@@ -265,7 +292,7 @@ def compile_stage(block: dict, *, root: Path, draft: bool = False) -> dict:
         _fail(problem)
     for renderer in block["renderers"]:
         if renderer not in RENDERERS:
-            _fail(f"unknown renderer {renderer!r}, expected one of {', '.join(RENDERERS)}")
+            _fail(f"unknown renderer {renderer!r}: the course runtime has {', '.join(RENDERERS)}")
     if len(block["renderers"]) > 2:
         _fail(f"a stage has at most two renderers, this one has {len(block['renderers'])}")
     if len(set(block["renderers"])) != len(block["renderers"]):
@@ -274,7 +301,7 @@ def compile_stage(block: dict, *, root: Path, draft: bool = False) -> dict:
 
     steps, origin = _compile_run(block, root, draft, custom)
 
-    variants, variant_ids = [], set()
+    variants, variant_ids, variant_origins = [], set(), []
     for n, raw in enumerate(block.get("variants") or [], 1):
         label = repr(raw["id"]) if isinstance(raw.get("id"), str) else str(n)
         try:
@@ -285,12 +312,15 @@ def compile_stage(block: dict, *, root: Path, draft: bool = False) -> dict:
                 _fail("duplicate variant id")
             variant_ids.add(raw["id"])
             variant_steps, variant_origin = _compile_run(raw, root, draft, custom)
-            if variant_origin != origin:
+            if "authored" not in (variant_origin, origin) and variant_origin != origin:
                 _fail(f"its origin {variant_origin!r} differs from the stage's {origin!r}")
+            variant_origins.append(variant_origin)
         except StageError as exc:
             raise StageError(f"variant {label}: {exc}") from None
         variants.append({"id": raw["id"], "label": raw["label"], "steps": variant_steps})
 
+    if "authored" in variant_origins:
+        origin = "authored"
     return {"renderers": list(block["renderers"]), "origin": origin, "metrics": metrics, "steps": steps,
             "variants": variants}
 

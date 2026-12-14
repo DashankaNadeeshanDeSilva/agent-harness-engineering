@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { RENDERERS, stepFromKey, keyCommand, shouldAnimate, createStage } from './stage.js';
+import { RENDERERS, ORIGIN_NOTES, stepFromKey, keyCommand, shouldAnimate, createStage } from './stage.js';
 import { compileRun } from '../core/run.js';
 import { createSequence } from '../renderers/sequence.js';
 
@@ -154,8 +154,20 @@ class FakeElement extends FakeNode {
   removeAttribute(k) { this.attrs.delete(k); }
   hasAttribute(k) { return this.attrs.has(k); }
   toggleAttribute(k, on) { if (on) this.attrs.set(k, ''); else this.attrs.delete(k); }
-  addEventListener() {}
+  addEventListener(type, f) { (this.listeners ||= {})[type] = f; }
   querySelectorAll() { return []; }
+}
+
+// Every element under node (itself included) for which pred is true, in document order.
+function findAll(node, pred, out = []) {
+  if (node instanceof FakeElement) {
+    if (pred(node)) out.push(node);
+    for (const child of node.children) findAll(child, pred, out);
+  }
+  return out;
+}
+function textOf(node) {
+  return node instanceof FakeText ? node.text : node.children.map(textOf).join('');
 }
 
 // Installs the fake globals, runs fn with the set of document keydown listeners, restores.
@@ -282,4 +294,109 @@ test('with route: false stepping saves nothing and leaves the location alone', (
   } finally {
     delete RENDERERS.fine;
   }
+});
+
+// ---- Strip Board plan Task 1: a renderer the runtime lacks, and the origin note ----
+
+function runWith(renderers, origin = 'hand-written') {
+  const run = tinyRun('fine');
+  return { ...run, renderers, origin };
+}
+
+function errorsIn(host) {
+  return findAll(host, (n) => n.hasAttribute('data-stage-error'));
+}
+
+test('a renderer the runtime lacks shows a visible message; the ones it has still mount', () => {
+  const mounted = [];
+  RENDERERS.fine = (el) => { mounted.push(el); return { apply() {}, destroy() {} }; };
+  try {
+    withFakeDocument(() => {
+      const host = new FakeElement('div');
+      const stage = createStage(host, { run: runWith(['fine', 'graph']), store: STORE, slug: 'x', route: false });
+      assert.equal(mounted.length, 1);
+      assert.equal(mounted[0].getAttribute('data-view-of'), 'fine');
+      const errors = errorsIn(host);
+      assert.equal(errors.length, 1);
+      assert.equal(textOf(errors[0]), "This stage needs the renderer 'graph', which this version of the course does not have.");
+      stage.destroy();
+    });
+  } finally {
+    delete RENDERERS.fine;
+  }
+});
+
+test('the sequence view mounts beside the message for graph', () => {
+  withFakeDocument(() => {
+    const host = new FakeElement('div');
+    const stage = createStage(host, { run: runWith(['sequence', 'graph']), store: STORE, slug: 'x', route: false });
+    const views = findAll(host, (n) => n.getAttribute('data-view-of') !== null);
+    assert.deepEqual(views.map((n) => n.getAttribute('data-view-of')), ['sequence']);
+    assert.equal(errorsIn(host).length, 1);
+    assert.match(textOf(errorsIn(host)[0]), /'graph'/);
+    stage.destroy();
+  });
+});
+
+test('a stage with no renderer it can draw still shows the message, and its controls still step', () => {
+  withFakeDocument(() => {
+    const host = new FakeElement('div');
+    const stage = createStage(host, { run: runWith(['graph']), store: STORE, slug: 'x', route: false });
+    assert.equal(errorsIn(host).length, 1);
+    assert.match(textOf(errorsIn(host)[0]), /'graph'/);
+    const [next] = findAll(host, (n) => n.getAttribute('data-ctl') === 'next');
+    next.listeners.click();
+    assert.equal(stage.step(), 2);
+    assert.equal(host.children[0].getAttribute('data-step'), '2');
+    stage.destroy();
+  });
+});
+
+test('setRun replaces the message: no message is left once every renderer is known', () => {
+  RENDERERS.fine = () => ({ apply() {}, destroy() {} });
+  try {
+    withFakeDocument(() => {
+      const host = new FakeElement('div');
+      const stage = createStage(host, { run: runWith(['graph', 'code']), store: STORE, slug: 'x', route: false });
+      assert.deepEqual(errorsIn(host).map(textOf).map((t) => t.match(/'(\w+)'/)[1]), ['graph', 'code']);
+      stage.setRun(runWith(['fine']));
+      assert.equal(errorsIn(host).length, 0);
+      stage.destroy();
+    });
+  } finally {
+    delete RENDERERS.fine;
+  }
+});
+
+function originNote(host) {
+  const [note] = findAll(host, (n) => n.getAttribute('class') === 'stage-origin');
+  return note.hidden ? null : textOf(note);
+}
+
+test('the origin note follows the run: hand-written and authored have one, recorded and live none', () => {
+  RENDERERS.fine = () => ({ apply() {}, destroy() {} });
+  try {
+    withFakeDocument(() => {
+      const host = new FakeElement('div');
+      const stage = createStage(host, { run: runWith(['fine'], 'authored'), store: STORE, slug: 'x', route: false });
+      assert.equal(originNote(host), ORIGIN_NOTES.authored);
+      stage.setRun(runWith(['fine'], 'recorded'));
+      assert.equal(originNote(host), null);
+      stage.setRun(runWith(['fine'], 'hand-written'));
+      assert.equal(originNote(host), ORIGIN_NOTES['hand-written']);
+      stage.setRun(runWith(['fine'], 'live'));
+      assert.equal(originNote(host), null);
+      stage.destroy();
+    });
+  } finally {
+    delete RENDERERS.fine;
+  }
+});
+
+test('the origin notes say what the shared contract says', () => {
+  assert.deepEqual(Object.keys(ORIGIN_NOTES).sort(), ['authored', 'hand-written']);
+  assert.equal(ORIGIN_NOTES['hand-written'], "Example run. The model's replies were written by hand. The harness steps are real "
+    + 'output from the companion code. Token counts are estimates at four characters per token.');
+  assert.equal(ORIGIN_NOTES.authored, 'Example run, written by hand for this lesson. Some or all of its steps did not come '
+    + 'from the companion code, and their numbers are examples.');
 });
