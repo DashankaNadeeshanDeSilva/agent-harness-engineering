@@ -54,6 +54,19 @@ export function createChecks(el, { items, stage: stageDef, store, lessonId, onPa
     return Boolean(store && store.isPassed(lessonId));
   }
 
+  // The lesson passes the first time every current item is done: on a right answer, or on
+  // mount when the items done already cover them all (an unanswered item was removed or
+  // renamed), so a lesson never sticks as not passed with nothing left to answer.
+  function passIfDone() {
+    if (store && passesNow(list, store.checksDone(lessonId), isPassed())) {
+      store.markPassed(lessonId, new Date().toISOString());
+      syncStatus();
+      if (typeof onPassed === 'function') onPassed();
+    } else {
+      syncStatus();
+    }
+  }
+
   function syncStatus() {
     const done = doneSet(store, lessonId);
     const n = list.filter((item) => done.has(item.id)).length;
@@ -165,14 +178,7 @@ export function createChecks(el, { items, stage: stageDef, store, lessonId, onPa
         stageLabel.textContent = revealText(steps);
         mini.goto(steps.reveal, { animate: true });
       }
-      const wasPassed = isPassed();
-      if (store && passesNow(list, store.checksDone(lessonId), wasPassed)) {
-        store.markPassed(lessonId, new Date().toISOString());
-        syncStatus();
-        if (typeof onPassed === 'function') onPassed();
-      } else {
-        syncStatus();
-      }
+      passIfDone();
     }
     form.addEventListener('submit', onSubmit);
 
@@ -190,7 +196,7 @@ export function createChecks(el, { items, stage: stageDef, store, lessonId, onPa
 
   try {
     root.append(...list.map(buildItem));
-    syncStatus();
+    passIfDone();
   } catch (err) {
     destroy();
     throw err;
