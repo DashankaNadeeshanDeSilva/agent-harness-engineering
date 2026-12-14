@@ -8,17 +8,17 @@ review and merge.
 |---|---|---|---|---|---|
 | 0 Project instructions and skills | merged | ctx_51f3ae1aae59 / t00-project-docs | 25ec0cc, 95f00fa | checker red (7 missing) → exit 0; mutation test of checker (13 defects caught); CLAUDE.md 75 lines; skill bodies 63-116 lines | skill pressure tests not run (no sub-agents for workers); T20 must strip 'which task builds it' notes |
 | 1 Scaffold and runtime probe | merged | ctx_d463b9192425 / t01-scaffold-probe | ba93fdf | make test red→green (3 suites); probe: script, module, fetch, storage, hash all ok; artifact private, v1797235442-f27a | make build fails until T10 (expected) |
-| 2 Research brief | waiting | | | | |
-| 3 Harness plumbing | waiting | | | | |
+| 2 Research brief | running | ctx_ae72a56cb266 / t02-research-brief | | | |
+| 3 Harness plumbing | in review | ctx_dca763cf35e7 / t03-harness-plumbing | 011899d | make test-harness red (import) → 69 passed | message_tokens estimates the concatenation; TraceWriter truncates on creation |
 | 4 Harness v0 | waiting | | | | |
 | 5 Harness v1 | waiting | | | | |
-| 6 Syllabus and index | waiting | | | | |
-| 7 Lesson parser | waiting | | | | |
+| 6 Syllabus and index | merged | ctx_6bfafe031c83 / t06-syllabus-index | c4708aa | make test-build red (import) → 11 passed; YAML cross-checked against syllabus.md (130 rows) | extra rule: ids must be quoted strings; course title taken from CLAUDE.md |
+| 7 Lesson parser | running | ctx_170ff0e8b50c / t07-lesson-parser | | | |
 | 8 Stage compiler | waiting | | | | |
 | 9 Code regions | waiting | | | | |
 | 10 Bundler and build | waiting | | | | |
 | 11 Run compiler | waiting | | | | |
-| 12 Player, router, store, format | waiting | | | | |
+| 12 Player, router, store, format | in review | ctx_e14fa58570c9 / t12-player-router-store | a438100 | make test-js red → 65 tests pass; 8 mutation breaks each caught | choices where plan is silent listed in report |
 | 13 Visual system and shell | waiting | | | | |
 | 14 Stage and sequence renderer | waiting | | | | |
 | 15 Window renderer | waiting | | | | |
@@ -53,3 +53,11 @@ review and merge.
   (9a45863); `make test` and `check_project_docs.py` green on first-lesson. Nits for T20 Step 6:
   publish-course should confirm the T20 fact-check ran before publishing (rule only stated in
   write-lesson); write-lesson body is at 119 of 120 lines.
+- 2026-12-14: Wave 1 started from first-lesson 47af582: T2, T3, T6, T12. T3 told to keep
+  `jsonschema` a dev dependency as the plan says (`uv run` installs the dev group by default).
+  T6 told to stop and ask if docs/syllabus.md disagrees with the plan's counts.
+- 2026-12-14: T6 review CLEAN, merged (f01da54); `make test` green. Reviewer re-derived all 130
+  rows independently: 0 differences. Nits logged, not sent back: `stage` given as a bare string
+  would load as a tuple of characters; a missing field raises a bare KeyError without the lesson
+  id. Revisit if a later task edits `course/syllabus.yaml` by hand.
+- 2026-12-14: T7 started (depends only on T6).
