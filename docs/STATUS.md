@@ -6,8 +6,8 @@ review and merge.
 
 | Task | State | Worker / branch | Commit | Evidence | Open points |
 |---|---|---|---|---|---|
-| 0 Project instructions and skills | waiting | | | | |
-| 1 Scaffold and runtime probe | waiting | | | | |
+| 0 Project instructions and skills | running | ctx_51f3ae1aae59 / t00-project-docs | | | |
+| 1 Scaffold and runtime probe | merged | ctx_d463b9192425 / t01-scaffold-probe | ba93fdf | make test red→green (3 suites); probe: script, module, fetch, storage, hash all ok; artifact private, v1797235442-f27a | make build fails until T10 (expected) |
 | 2 Research brief | waiting | | | | |
 | 3 Harness plumbing | waiting | | | | |
 | 4 Harness v0 | waiting | | | | |
@@ -34,3 +34,13 @@ review and merge.
   `first-lesson` created. Toolchain: uv 0.11.7, Python 3.13.5, Node 22.18.0. Orca 1.4.304.
   Workers: Orca agent `claude`, model `claude-opus-5-5`, each in a child worktree based on
   `first-lesson`.
+- 2026-12-14: Orca Run run_1d779cab7a7f. Wave 0 started: T0 (ctx_51f3ae1aae59), T1
+  (ctx_d463b9192425). T1 authorised to also add `uv.lock` files and a root `.gitignore`
+  (dist, venvs, caches), which the plan's file list leaves out.
+- 2026-12-14: T1 reported. Artifact slug 2080f559-2dc9-4d81-bdec-531492320089, read mode owner
+  (checked with get_artifact). Runtime: classic script, ES modules, fetch, localStorage and hash
+  routing all work in the artifact frame.
+- 2026-12-14: T1 review CLEAN, merged (9b646c3); `make test` green on first-lesson. Nits kept
+  for later: (a) `node --test` with a glob that matches nothing exits 0, so `make test-js` can
+  pass with zero JS tests (plan's own command; watch in later tasks); (b) the probe writes and
+  removes a temporary `ahc-probe` key; the probe is deleted in T20.
