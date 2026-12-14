@@ -1,0 +1,87 @@
+/* Home: the drawing set's sheet index. The cell grid is the structure: each cell a lesson. */
+
+:root { --pitch: 30px; }
+
+.set-sub { color: var(--muted); }
+
+.intro { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px 40px; align-items: end; margin-bottom: 36px; }
+.lead { font-size: 21px; line-height: 31px; margin: 12px 0 0; max-width: 40em; text-wrap: pretty; }
+
+.setblock { display: grid; grid-template-columns: repeat(5, auto); margin: 0; border: 1.5px solid var(--ink); background: var(--sheet); }
+.setblock div { padding: 6px 14px 8px; border-left: 1px solid var(--ink); }
+.setblock div:first-child { border-left: 0; }
+.setblock dt { font: 400 12px/16px var(--text); font-variation-settings: "wdth" 87.5; color: var(--muted); }
+.setblock dd { margin: 2px 0 0; font: 500 26px/1 var(--display); font-variant-numeric: tabular-nums; }
+
+.index-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; margin-bottom: 10px; }
+.continue { margin: 0; font: 600 15px/22px var(--text); font-variation-settings: "wdth" 87.5; }
+
+.key { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 0 0 12px; padding: 0; list-style: none;
+  font: 400 13.5px/20px var(--text); font-variation-settings: "wdth" 87.5; }
+.key li { display: flex; align-items: center; gap: 8px; }
+.key .cell { width: 20px; height: 20px; }
+.sample { color: var(--muted); }
+.rule-key { width: 2px; height: 20px; background: var(--ink); }
+
+/* The sheet: a construction grid at the cell pitch; bands of cells sit exactly on it. */
+.sheetgrid {
+  border: 1.5px solid var(--ink);
+  background-color: var(--sheet);
+  background-image:
+    linear-gradient(to right, var(--grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+  background-size: var(--pitch) var(--pitch);
+}
+.band { display: grid; grid-template-columns: 156px minmax(0, 1fr); border-top: 1.5px solid var(--ink); }
+.band:first-child { border-top: 0; }
+.band-label { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-content: start; padding: 8px 12px 10px;
+  border-right: 1.5px solid var(--ink); background: var(--sheet); }
+.band-n { grid-row: span 2; font: 600 40px/0.9 var(--display); font-variant-numeric: tabular-nums; }
+.band-t { font: 600 19px/22px var(--display); }
+.band-c { font: 400 12px/16px var(--text); font-variation-settings: "wdth" 87.5; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cells { display: grid; grid-template-columns: repeat(auto-fill, var(--pitch)); grid-auto-rows: var(--pitch); align-content: start; padding: var(--pitch) 0; }
+
+.cell { position: relative; display: grid; place-items: center; width: var(--pitch); height: var(--pitch); color: var(--muted); text-decoration: none; }
+.cell span { position: relative; font: 400 9px/1 var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -0.04em; }
+.cell i { position: absolute; inset: 3px; }
+.cell.m-start { box-shadow: inset 2px 0 0 var(--ink); }
+.s-none i { border: 1px dashed var(--rule); }
+.s-written { color: var(--ink); }
+.s-written i { border: 1.5px solid var(--ink); }
+.s-passed { color: var(--ink); }
+.s-passed i { border: 1px solid var(--ink); background: repeating-linear-gradient(45deg, var(--hatch) 0 1px, transparent 1px 5px), var(--sheet); }
+.s-passed span { background: var(--sheet); padding: 1px 1px; }
+.s-current { color: var(--sheet); }
+.s-current i { background: var(--ink); outline: 2px solid var(--mark); outline-offset: 1px; }
+.s-current span { position: relative; font-weight: 500; }
+a.cell:hover i { outline: 2px solid var(--focus); outline-offset: 1px; }
+
+/* The plain list: the accessible navigation for all 130 lessons. */
+.list-sec { margin-top: 48px; }
+.list-sec h2 { margin-bottom: 14px; }
+.lessonlist { columns: 3 300px; column-gap: 36px; column-rule: 1px solid var(--rule); }
+.lp { break-inside: avoid-column; margin-bottom: 18px; }
+.lp h3 { font: 600 20px/24px var(--display); margin: 0 0 4px; }
+.lp h4 { margin: 10px 0 2px; font: 600 14px/20px var(--text); font-variation-settings: "wdth" 87.5; color: var(--muted); }
+.lp ol { margin: 0; padding: 0; list-style: none; }
+.lp li { font: 400 14px/22px var(--text); font-variation-settings: "wdth" 87.5; break-inside: avoid; }
+.lp .ln { font: 400 12px/1 var(--mono); font-variant-numeric: tabular-nums; color: var(--muted); margin-right: 4px; }
+.lp li.s-none { color: var(--muted); }
+.lt { font-size: 12px; color: var(--muted); border: 1px solid var(--rule); border-radius: 2px; padding: 0 4px; white-space: nowrap; }
+.lp a { font-weight: 600; }
+
+@media (max-width: 900px) {
+  .intro { grid-template-columns: 1fr; }
+  .band { grid-template-columns: 1fr; }
+  .band-label { border-right: 0; border-bottom: 1px solid var(--ink); }
+}
+
+@media (max-width: 720px) {
+  :root { --pitch: 30px; }
+  .setblock { grid-template-columns: repeat(3, auto); }
+  .setblock div:nth-child(4) { border-left: 0; }
+  .setblock div:nth-child(n + 4) { border-top: 1px solid var(--ink); }
+  .setblock dd { font-size: 22px; }
+  .band-n { font-size: 32px; }
+  .cells { padding: calc(var(--pitch) / 2) 0; }
+}
