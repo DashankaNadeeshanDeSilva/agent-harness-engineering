@@ -1,0 +1,55 @@
+{
+  "origin": "hand-written",
+  "note": "An example run, written by hand: the model first asks for a file that does not exist. The harness returns the error as a tool result, the model reads it, corrects the path and finishes as in v01_slugify.",
+  "context_window": 200000,
+  "responses": [
+    {
+      "expect_last_role": "user",
+      "stop": "tool_call",
+      "text": "",
+      "tool_calls": [
+        {
+          "id": "c1",
+          "name": "read_file",
+          "args": {
+            "path": "test/test_slugify.py"
+          }
+        }
+      ]
+    },
+    {
+      "expect_last_role": "tool",
+      "stop": "tool_call",
+      "text": "There is no test/ folder. The tests may be under tests/ instead.",
+      "tool_calls": [
+        {
+          "id": "c2",
+          "name": "read_file",
+          "args": {
+            "path": "tests/test_slugify.py"
+          }
+        }
+      ]
+    },
+    {
+      "expect_last_role": "tool",
+      "stop": "tool_call",
+      "text": "",
+      "tool_calls": [
+        {
+          "id": "c3",
+          "name": "read_file",
+          "args": {
+            "path": "slug/utils.py"
+          }
+        }
+      ]
+    },
+    {
+      "expect_last_role": "tool",
+      "stop": "end",
+      "text": "test_slugify fails on its second assertion. slugify in slug/utils.py replaces each space with a dash, so \"Hello  World\", with two spaces, becomes \"hello--world\" with two dashes, but the test expects \"hello-world\". To fix it, collapse runs of whitespace first: return \"-\".join(title.lower().split()).",
+      "tool_calls": []
+    }
+  ]
+}
