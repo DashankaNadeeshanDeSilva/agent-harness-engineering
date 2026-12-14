@@ -16,10 +16,10 @@ review and merge.
 | 7 Lesson parser | merged | ctx_170ff0e8b50c / t07-lesson-parser | ac3e88e, b61422d | make test-build red → 97 passed after fixes; 10 mutation breaks caught | 5 rules added beyond the plan's table, under review |
 | 8 Stage compiler | merged | ctx_9fab508b2daa / t08-stage-compiler | 5d90bcc, a6b9810 | make test-build red (import) → 133 passed after fixes; main 9 steps [2,1,1,2,1,3,1,1,2]; variant 9 steps, 18 events | 5 decisions beyond the plan under review |
 | 9 Code regions | merged | ctx_b36a32c7ceed / t09-code-regions | 85cf39f | make test-build red → 160 passed; refs on all 9 main and 9 variant steps, checked against trace events by a test | provides `compile_lesson_stage` for T10; extra guards (nested markers, empty region, files outside harness/) |
-| 10 Bundler and build | running | ctx_2da409a03d2c / t10-bundler-build | | | |
-| 11 Run compiler | waiting | | | | |
+| 10 Bundler and build | merged | ctx_2da409a03d2c / t10-bundler-build | 5bd9504 | make test-build red → 191 passed; build: 02-2.json 32,208 B, index 23,889 B, shell 4,427 B; browser check on 8710: title, '130 lessons', no console errors, failure message | 9 decisions/departures under review |
+| 11 Run compiler | running | ctx_45a6c60df6de / t11-run-compiler | | | |
 | 12 Player, router, store, format | merged | ctx_e14fa58570c9 / t12-player-router-store | ed78877, 4ea2418 | make test-js red → 70 tests pass; 8 mutation breaks each caught; re-review all FIXED | choices where plan is silent listed in report |
-| 13 Visual system and shell | waiting | | | | |
+| 13 Visual system and shell | running | ctx_44562e0c8e84 / t13-visual-shell | | | |
 | 14 Stage and sequence renderer | waiting | | | | |
 | 15 Window renderer | waiting | | | | |
 | 16 Ledger and inspector | waiting | | | | |
@@ -128,3 +128,13 @@ review and merge.
   markers (e.g. `# endregion: r`) are silently treated as code; `to` is not searched after `from`;
   the lesson test checks required lines are highlighted but not that extra lines are not (watch
   when T19 edits refs). T10 started.
+- 2026-12-14: T10 review CLEAN, merged (635fb80); `make test` green (92, 191, 70). Reviewer's
+  bundler probes all correct (name collisions, shared modules run once, ../ paths, refusals).
+  Nits logged: the bundler reads line by line, so an `import`/`export` line inside a template
+  literal or block comment yields a broken app.js that `build_site` does not catch (no
+  `node --check` in the build; workers now told to avoid it and run `node --check`);
+  `export const a = 1, b = 2` and destructured exports refused with a misleading message;
+  budget boundary not tested at exactly N; `SEARCH_DESCRIPTION` overclaims (T13 may change it,
+  T20 must check it). All nine worker decisions accepted.
+- 2026-12-14: T11 and T13 started in parallel. T13 allowed to change `GOOGLE_FONT_FAMILIES` and
+  `SEARCH_DESCRIPTION` in site.py.
