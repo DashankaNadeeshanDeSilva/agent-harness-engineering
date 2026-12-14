@@ -25,8 +25,8 @@ review and merge.
 | 16 Ledger and inspector | merged | ctx_72de18246aa5 / t16-ledger-inspector | 0265a9d, 011f3dd, e7e4190 | 176 JS tests after merge; browser on 8716: Step 5, rapid input, held ArrowRight by DOM query, no console errors | 400px via iframe; remembered-tab pref not done (one tab); copies sequence kind names |
 | 17 Lesson page, code view, what-if | merged | ctx_acec3000267c / t17-lesson-page | 344992f, d3c5068 | 153 JS tests; browser on 8717: Step 5 by DOM query incl. rapid input and page not scrolling with a code block | 16-row ledger check deferred (T16 not merged); 400px via iframe; reduced motion not verified |
 | 18 Checks and progress | merged | ctx_8decb0cb76ae / t18-checks-progress | 9831559, fae3f50 | 199 JS, 193 build tests; browser on 8718: wrong/right, predict plays step 4, Lesson done, 1 of 64 on home, survives reload, hash/main step/last unchanged by predict stage, rapid input exact | shell 176,140 of 200,000 B; header gauge reads '1 / 64'; reduced motion not verified |
-| 19 Write lesson 02.2 | fixing (merged; fact-check) | ctx_81c6fec55d39 / t19-write-lesson | 27c13e1, 7d45563 | make test 92/195/199; strict build passes, 02-2.json 50,991 of 60,000 B; browser read-through on 8719, checks wrong then right to Lesson done | edited test_site.py and test_lesson.py beyond its list; minutes 11; run.end has no stage row |
-| 20 Fact-check, publish, hand over | running (Steps 1-2 by coordinator) | | | | |
+| 19 Write lesson 02.2 | merged | ctx_81c6fec55d39 / t19-write-lesson | 27c13e1, 7d45563, 28b43af | make test 92/195/199; strict build passes, 02-2.json 50,991 of 60,000 B; browser read-through on 8719, checks wrong then right to Lesson done | edited test_site.py and test_lesson.py beyond its list; minutes 11; run.end has no stage row |
+| 20 Fact-check, publish, hand over | running | (starting) / t20-publish | | | |
 
 ## Log
 
@@ -265,3 +265,6 @@ review and merge.
   load"; (5) a passed lesson keeps "Lesson done" after an item is added while the tally shows
   open items; (6) v0 `single_call` crashes on a `tool_call` reply (owner's open plan question).
   Fact-check should-fix items sent to T19's worker (follow-up ctx_88d981abbc9c).
+- 2026-12-14: Fact-check fixes checked from the diff (each framework entry now states only what
+  its one linked page says; the AI SDK one-step default dropped because the live page no longer
+  says it; tool-error advice also cites OpenAI [12]), merged. T20 worker started for Steps 3-7.
