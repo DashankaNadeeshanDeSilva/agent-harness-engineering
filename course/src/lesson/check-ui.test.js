@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createStore } from '../core/store.js';
-import { RENDERERS } from './stage.js';
+import { readFileSync } from 'node:fs';
+import { compileRun } from '../core/run.js';
 import { createChecks } from './check-ui.js';
 
 // ---- a small fake DOM: enough for the check forms and a stage with no controls ----
@@ -149,15 +150,6 @@ const PREDICT = {
   options: [{ text: 'A reply', correct: true, why: 'The model answers.' }, { text: 'Nothing', correct: false, why: 'Something does.' }],
 };
 
-function withBlankRenderer(fn) {
-  RENDERERS.blank = () => ({ apply() {}, destroy() {} });
-  try {
-    return fn();
-  } finally {
-    delete RENDERERS.blank;
-  }
-}
-
 function form(host, id) { return one(host, byAttr('data-check', id)); }
 function answer(host, id, indexes) {
   const f = form(host, id);
@@ -285,33 +277,45 @@ test('a lesson with no items never passes on mount', () => {
   });
 });
 
-test('the predict item\'s stage freezes and reveals with no setLast, no hash write and no document keys', () => {
-  withBlankRenderer(() => withFakePage(({ keydown, hashWrites }) => {
+const racks = (host) => all(host, byAttr('data-rack-strip')).reduce((out, el) => {
+  const list = all(host, (n) => n.attrs.get('class') === 'flat-rack');
+  const at = list.findIndex((r) => r.contains(el));
+  (out[at] ||= []).push(el.attrs.get('data-rack-strip'));
+  return out;
+}, []);
+
+test('the predict item shows the window frozen before the asked step, then the step itself', () => {
+  const lesson = JSON.parse(readFileSync(new URL('../../dist/data/lessons/02-2.json', import.meta.url), 'utf8'));
+  const MAIN = compileRun(lesson.stage);
+  const item = lesson.checks.find((c) => c.kind === 'predict');
+  withFakePage(({ keydown, hashWrites }) => {
     const host = new FakeElement('div');
     const { store, calls } = recordingStore();
-    const checks = createChecks(host, { items: [PREDICT], stage: stageDef(), store, lessonId: 'L' });
-    const mini = one(host, byAttr('data-stage'));
-    assert.equal(mini.getAttribute('data-step'), '2');   // frozen on the step before s3
-    answer(host, 'next', [1]);
-    assert.equal(mini.getAttribute('data-step'), '2');   // a wrong answer reveals nothing
-    answer(host, 'next', [0]);
-    assert.equal(mini.getAttribute('data-step'), '3');
+    const checks = createChecks(host, { items: [item], stage: lesson.stage, store, lessonId: '02.2' });
+    assert.deepEqual(racks(host), [MAIN.steps[2].window.blocks.map((b) => b.id)]);
+    assert.match(host.textContent, new RegExp(`The run, stopped after step 3: ${MAIN.steps[2].name}`));
+    assert.equal(all(host, byAttr('data-stage')).length, 0);   // no second stage any more
+    const right = item.options.findIndex((o) => o.correct);
+    answer(host, item.id, [right === 0 ? 1 : 0]);
+    assert.equal(racks(host).length, 1);                       // a wrong answer reveals nothing
+    answer(host, item.id, [right]);
+    assert.deepEqual(racks(host), [MAIN.steps[2].window.blocks.map((b) => b.id), MAIN.steps[3].window.blocks.map((b) => b.id)]);
     assert.equal(calls.some((c) => c[0] === 'setLast'), false);
     assert.deepEqual(hashWrites, []);
-    assert.equal(globalThis.location.hash, '#lesson-s2');
     assert.equal(keydown.size, 0);
     checks.destroy();
     assert.equal(host.children.length, 0);
-  }));
+  });
 });
 
-test('a predict item already done opens on the revealed step', () => {
-  withBlankRenderer(() => withFakePage(() => {
+test('a predict item already done shows both racks', () => {
+  withFakePage(() => {
     const host = new FakeElement('div');
     const { store } = recordingStore({ checks: { L: { next: true } }, passed: { L: '2026-12-14T10:00:00.000Z' } });
     createChecks(host, { items: [PREDICT], stage: stageDef(), store, lessonId: 'L' });
-    assert.equal(one(host, byAttr('data-stage')).getAttribute('data-step'), '3');
-  }));
+    const run = compileRun(stageDef());
+    assert.deepEqual(racks(host), [run.steps[1].window.blocks.map((b) => b.id), run.steps[2].window.blocks.map((b) => b.id)]);
+  });
 });
 
 function reopenedShown(host) { return !one(host, byAttr('data-lesson-reopened')).hidden; }

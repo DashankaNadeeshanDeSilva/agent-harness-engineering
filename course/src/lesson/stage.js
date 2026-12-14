@@ -7,8 +7,7 @@ import { h, svg, clear } from '../core/dom.js';
 import { createPlayer, SPEEDS } from '../core/player.js';
 import { formatHash } from '../core/router.js';
 import { fmtInt } from '../core/format.js';
-import { createSequence } from '../renderers/sequence.js';
-import { createWindow } from '../renderers/window.js';
+import { createBoard } from '../renderers/board.js';
 import { createCaption } from '../panels/caption.js';
 import { createMetrics } from '../panels/metrics.js';
 import { createChanged } from '../panels/changed.js';
@@ -16,7 +15,7 @@ import { createLedger } from '../panels/ledger.js';
 import { createInspector } from '../panels/inspector.js';
 
 // The build accepts exactly these names (RENDERERS in course/build/coursebuild/stage.py; a test holds them equal).
-export const RENDERERS = { sequence: createSequence, window: createWindow };
+export const RENDERERS = { board: createBoard };
 
 // The note under the stage, by the run's origin. Recorded and live runs have none yet.
 export const ORIGIN_NOTES = {
@@ -109,8 +108,8 @@ const ICONS = {
 };
 
 // route: false makes a stage that keeps no position: it never calls store.setLast and never
-// writes the hash. For a second stage on the page, such as a predict check's (Task 18).
-export function createStage(el, { run, store, slug, initialStep = 1, controls = true, route = true, onStep } = {}) {
+// writes the hash. `registry` maps renderer names to their makers; tests pass a stub.
+export function createStage(el, { run, store, slug, initialStep = 1, controls = true, route = true, onStep, registry = RENDERERS } = {}) {
   const reducedQuery = typeof matchMedia === 'function' ? matchMedia(REDUCED) : null;
   let current = null;        // the Run on screen
   let player = null;
@@ -323,7 +322,7 @@ export function createStage(el, { run, store, slug, initialStep = 1, controls = 
     const sides = h('div', { class: 'stage-row', 'data-count': '0' });
     renderers = [];
     for (const name of current.renderers || []) {
-      const make = Object.hasOwn(RENDERERS, name) ? RENDERERS[name] : null;
+      const make = Object.hasOwn(registry, name) ? registry[name] : null;
       if (!make) {
         // A stage this version cannot draw says so, never an empty view; the rest still works.
         views.append(h('p', { class: 'stage-error', 'data-stage-error': '', role: 'note' },
@@ -427,6 +426,9 @@ export function createStage(el, { run, store, slug, initialStep = 1, controls = 
     goto,
     step,
     setRun,
+    get run() {
+      return current;
+    },
     get player() {
       return player;
     },

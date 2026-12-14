@@ -89,6 +89,16 @@ def test_unminified_build_keeps_the_layout(tmp_path):
     assert "/* tokens.css */" not in (tmp_path / "plain/styles.css").read_text()       # no file headers
 
 
+def test_budgets_are_measured_on_the_minified_build_only(tmp_path, monkeypatch):
+    import coursebuild.budgets as budgets
+    monkeypatch.setattr(budgets, "SHELL_BUDGET", 1_000)       # every build is now over
+    build_site(ROOT, tmp_path / "plain", minify=False)        # unminified: written, not checked
+    assert (tmp_path / "plain/app.js").is_file()
+    with pytest.raises(BuildError) as info:
+        build_site(ROOT, tmp_path / "small")
+    assert "over budget" in str(info.value)
+
+
 def test_app_js_renders_from_main(tmp_path):
     build_site(ROOT, tmp_path)
     app = (tmp_path / "app.js").read_text()

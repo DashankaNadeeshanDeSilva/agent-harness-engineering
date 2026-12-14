@@ -61,7 +61,7 @@ with `loop.`. Entries are shown sorted by `name`.
 ## The stage block
 
 ```yaml
-renderers: [sequence, window]           # one or two of sequence, window, graph, code
+renderers: [board]                      # the runtime has only board; the build refuses any other name
 metrics: [model_calls, tool_calls, window_tokens]
 trace: harness/traces/v01_slugify.jsonl
 steps:

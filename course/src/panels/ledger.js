@@ -4,9 +4,9 @@
 
 import { h, svg } from '../core/dom.js';
 import { fmtInt } from '../core/format.js';
-import { ACTORS } from '../renderers/sequence.layout.js';
 
-const ACTOR_LABEL = new Map(ACTORS.map(a => [a.id, a.label]));
+// The ledger's own names for the four actors.
+const ACTOR_LABEL = new Map([['user', 'You'], ['harness', 'Harness'], ['model', 'Model'], ['tool', 'Tool']]);
 
 // The same names and shapes as the sequence key, so a kind reads the same in both places.
 const KIND_NAME = {

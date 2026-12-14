@@ -1,0 +1,344 @@
+/* The Strip Board: a control board in three-quarter perspective (CSS 3D on HTML), its four
+   stations with solid name plates, strips as printed slabs, the loop lamp and the motion layer.
+   A station the step does not touch dims its drawing only: plates, numerals, labels and strips
+   keep full contrast, so no text ever sits under a dimmed ancestor. Kind colours fill bands,
+   slices and edges only; text on a band uses the kind's ink. */
+
+.bd-view {
+  container: board / inline-size;
+  perspective: 1500px;
+  perspective-origin: 50% -12%;
+  padding: 2px 2px 18px;
+  overflow-x: clip;
+}
+
+.bd-board {
+  position: relative;
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) 50px 172px;
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas: "pad rack lamp slot" "pad rack lamp ." "pad rack lamp printer" "more more more more";
+  gap: 14px;
+  min-height: 440px;
+  padding: 14px;
+  background: var(--board);
+  border-radius: 6px;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--stock) 40%, transparent), 0 26px 40px -24px var(--shadow);
+  transform: rotateX(18deg) rotateZ(-1.4deg);
+  transform-origin: 50% 100%;
+  transform-style: preserve-3d;
+  color: var(--ink);
+  font-family: var(--font-text);
+}
+
+/* The board's front edge. */
+.bd-board::after {
+  content: '';
+  position: absolute; left: 0; right: 0; top: 100%;
+  height: 14px;
+  background: var(--rail-deep);
+  border-radius: 0 0 6px 6px;
+  transform-origin: 50% 0;
+  transform: rotateX(-90deg);
+}
+
+/* ---- Name plates: solid, never dimmed ---- */
+
+.bd-station { position: relative; display: flex; flex-direction: column; gap: 9px; min-width: 0; }
+
+.bd-plate {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  padding: 7px 9px 8px;
+  background: var(--ink); color: var(--page);
+  border-radius: 3px;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--ink) 60%, #000000), 0 8px 12px -8px var(--shadow);
+}
+
+.bd-pn { margin: 0; display: flex; flex-direction: column; gap: 3px; font: 600 20px/1.02 var(--font-display); }
+.bd-pj { font: 500 13.5px/1.22 var(--font-text); font-variation-settings: 'wdth' var(--wdth-chrome); }
+.bd-rack-col .bd-plate { padding: 9px 12px 10px; }
+.bd-rack-col .bd-pn { font-size: 26px; }
+
+/* ---- Metrics: struck numerals on the plates they count ---- */
+
+.bd-metric { margin: 0; font: 500 24px/1 var(--font-display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bd-mv { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 5px; }
+.bd-num { position: relative; display: inline-block; }
+.bd-mu { font: 500 13px/1 var(--font-text); font-variation-settings: 'wdth' var(--wdth-chrome); }
+.bd-delta { font: 500 12.5px/1 var(--font-mono); font-variant-ligatures: no-contextual; }
+.bd-rack-col .bd-metric { font-size: 26px; }
+.bd-metric[data-changed] .bd-now { box-shadow: inset 0 -5px 0 var(--mark); }
+.bd-was {
+  position: absolute; left: 0; bottom: 100%;
+  font-size: 0.6em; color: var(--rail);
+  text-decoration: line-through; text-decoration-thickness: 2px;
+}
+
+/* Metrics no plate counts, in one line under the stations. */
+.bd-readouts { grid-area: more; display: flex; flex-wrap: wrap; gap: 6px 22px; padding-top: 2px; }
+.bd-readouts .bd-metric { font-size: 20px; }
+
+/* ---- Lit and dim: the drawing dims, the words do not. State, so no transition. ----
+   Each drawn surface is a ::before layer painted first, under the station's own content. */
+
+.bd-pad-surface::before, .bd-rack::before, .bd-well::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit;
+}
+.bd-station:not([data-lit]) :is(.bd-pad-surface, .bd-rack, .bd-well)::before,
+.bd-station:not([data-lit]) :is(.bd-pr-body, .bd-bundle),
+.bd-station:not([data-lit]) .bd-tick::before { opacity: 0.45; filter: saturate(0.15); }
+
+/* ---- You: the pad ---- */
+
+.bd-pad { grid-area: pad; }
+
+.bd-pad-surface { position: relative; min-height: 150px; padding: 8px 6px; border-radius: 3px; }
+.bd-pad-surface::before {
+  background: repeating-linear-gradient(180deg, transparent 0 21px, var(--line) 21px 22px), var(--stock);
+  box-shadow: 0 1px 0 var(--stock-edge), 0 8px 14px -10px var(--shadow);
+}
+
+.bd-delivered {
+  position: relative;
+  display: grid; grid-template-rows: 24px auto;
+  background: var(--stock); border-radius: 2px;
+  box-shadow: 0 0 0 1px var(--line), 0 6px 10px -6px var(--shadow);
+}
+.bd-d-text {
+  padding: 6px 7px 7px;
+  font: 400 13px/1.4 var(--font-text); font-variation-settings: 'wdth' var(--wdth-tight);
+  overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+/* ---- Context window: the rack, the largest station ---- */
+
+.bd-rack-col { grid-area: rack; transform-style: preserve-3d; }
+
+.bd-rack, .bd-rack-foot {
+  list-style: none; margin: 0;
+  display: flex; flex-direction: column; gap: 6px;
+  transform-style: preserve-3d;
+}
+
+.bd-rack { position: relative; flex: 1 1 auto; min-height: 140px; padding: 9px 11px; border-radius: 3px; }
+.bd-rack::before {
+  background:
+    linear-gradient(90deg, var(--rail) 0 6px, transparent 6px calc(100% - 6px), var(--rail) calc(100% - 6px)),
+    color-mix(in srgb, var(--board) 88%, var(--rail-deep));
+}
+.bd-rack-foot { padding: 0 11px; }
+
+/* ---- Strips: printed slabs ---- */
+
+.bd-strip { position: relative; flex: none; height: 40px; transform-origin: 0 0; transform-style: preserve-3d; }
+
+.bd-strip::before {
+  content: ''; position: absolute; inset: 5px 2px 0 4px;
+  border-radius: 2px;
+  box-shadow: 2px 6px 9px var(--shadow);
+  transition: transform 300ms var(--ease);
+}
+
+.bd-slab { position: absolute; inset: 0; transform: translateZ(6px); transform-style: preserve-3d; transition: transform 320ms var(--ease); }
+
+.bd-front {
+  position: absolute; inset: 0;
+  display: grid; grid-template-columns: 50px minmax(0, 1fr) auto auto; align-items: center; column-gap: 9px;
+  margin: 0; padding: 0 9px 0 0;
+  border: 0; border-radius: 2px;
+  background: var(--stock); color: var(--ink);
+  font: 400 14px/1.2 var(--font-text); font-variation-settings: 'wdth' var(--wdth-chrome);
+  text-align: left;
+  cursor: pointer;
+  backface-visibility: hidden;
+}
+.bd-front:focus-visible { outline: none; }
+.bd-slab:has(.bd-front:focus-visible, .bd-turn:focus-visible) { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+.bd-band {
+  align-self: stretch; display: grid; place-items: center;
+  background: var(--k); color: var(--k-ink);
+  border-radius: 2px 0 0 2px;
+  font: 600 15px/1 var(--font-display);
+}
+
+.bd-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.bd-tok, .bd-step { font: 400 13px/1 var(--font-mono); font-variant-numeric: tabular-nums; font-variant-ligatures: no-contextual; color: var(--muted); white-space: nowrap; }
+
+.bd-edge { position: absolute; left: 0; right: 0; bottom: -6px; height: 6px; background: linear-gradient(90deg, color-mix(in srgb, var(--k) 70%, #000000) 50px, var(--stock-edge) 50px); border-radius: 0 0 2px 2px; }
+
+/* An error strip has a cut corner, so it reads as an error without its colour. */
+.bd-strip[data-kind="error"] :is(.bd-front, .bd-back) { clip-path: polygon(0 0, calc(100% - 15px) 0, 100% 15px, 100% 100%, 0 100%); }
+
+/* New this step: a printed tag, not only a colour. */
+.bd-new {
+  display: none;
+  position: absolute; right: 10px; top: -8px;
+  padding: 2px 6px 1px;
+  background: var(--mark); color: var(--ink);
+  border-radius: 2px;
+  font: 600 12.5px/1 var(--font-text); font-variation-settings: 'wdth' var(--wdth-chrome);
+  transform: translateZ(10px);
+}
+.bd-strip[data-new]:not([data-flipped]) .bd-new { display: block; }
+
+/* Hover or focus lifts a strip and shows its text. */
+.bd-strip:hover, .bd-strip:focus-within { z-index: 3; }
+.bd-strip:hover .bd-slab, .bd-strip:focus-within .bd-slab { transform: translateZ(24px) translateY(-2px); }
+.bd-strip:hover::before, .bd-strip:focus-within::before { transform: translate(7px, 12px); }
+
+.bd-note {
+  position: absolute; left: 50px; right: 0; top: 100%;
+  display: none;
+  max-height: 7.6em; overflow: hidden;
+  padding: 6px 10px 8px;
+  background: var(--stock); color: var(--ink);
+  border-top: 1px dashed var(--line);
+  border-radius: 0 0 2px 2px;
+  box-shadow: 0 12px 18px -8px var(--shadow);
+  font: 400 13px/1.45 var(--font-mono); font-variant-ligatures: no-contextual;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+  transform: translateZ(1px);
+}
+.bd-strip:is(:hover, :focus-within):not([data-flipped]) .bd-note { display: block; }
+
+/* Turned over: the fields of the block. */
+.bd-back {
+  position: absolute; inset: 0;
+  display: grid; grid-template-rows: 1fr auto; gap: 6px;
+  padding: 8px 10px 8px 12px;
+  background: var(--stock-back); color: var(--ink);
+  border-radius: 2px;
+  box-shadow: inset 4px 0 0 var(--k);
+  transform: rotateX(180deg);
+  backface-visibility: hidden;
+}
+
+.bd-fields { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 14px; align-content: start; }
+.bd-fields div { min-width: 0; }
+.bd-fields dt { font: 400 13px/1.2 var(--font-text); font-variation-settings: 'wdth' var(--wdth-chrome); color: var(--muted); }
+.bd-fields dd { margin: 0; font: 400 13px/1.3 var(--font-mono); font-variant-ligatures: no-contextual; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.bd-turn {
+  justify-self: start; padding: 4px 10px;
+  background: var(--stock); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 2px;
+  font: 600 13px/1.2 var(--font-text); font-variation-settings: 'wdth' var(--wdth-chrome);
+  cursor: pointer;
+}
+.bd-turn:hover { background: var(--page); }
+
+.bd-strip[data-flipped] { height: 150px; z-index: 2; }
+.bd-strip[data-flipped] .bd-slab { transform: translateZ(14px) rotateX(180deg); }
+.bd-strip[data-flipped]:is(:hover, :focus-within) .bd-slab { transform: translateZ(24px) rotateX(180deg); }
+
+/* The closing strip. */
+.bd-end .bd-front { grid-template-columns: 50px minmax(0, 1fr) auto; cursor: default; }
+.bd-end-text { font: 600 18px/1 var(--font-display); }
+
+/* ---- The loop lamp ---- */
+
+.bd-lamp {
+  grid-area: lamp; align-self: start;
+  margin-top: 62px;
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 6px 5px;
+  background: var(--rail); border-radius: 4px;
+  box-shadow: 0 1px 0 var(--rail-deep);
+}
+.bd-bulb-row {
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  padding: 7px 2px 6px; border-radius: 3px;
+  font: 600 15px/1 var(--font-display); color: var(--ink);
+}
+.bd-bulb { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--ink); }
+.bd-lamp[data-lamp="loop"] [data-which="loop"], .bd-lamp[data-lamp="stop"] [data-which="stop"] { background: var(--stock); box-shadow: 0 1px 0 var(--stock-edge); }
+.bd-lamp[data-lamp="loop"] [data-which="loop"] .bd-bulb, .bd-lamp[data-lamp="stop"] [data-which="stop"] .bd-bulb {
+  background: var(--lamp-on); border-color: var(--lamp-on); box-shadow: 0 2px 6px var(--shadow);
+}
+
+/* ---- Model: the slot ---- */
+
+.bd-slot { grid-area: slot; }
+
+.bd-well { position: relative; height: 142px; border-radius: 4px; }
+.bd-well::before { background: var(--slot); box-shadow: inset 0 5px 12px rgba(0, 0, 0, 0.6), 0 1px 0 var(--rail-deep); }
+/* The slot's mouth, where the bundle goes in. */
+.bd-well::after {
+  content: ''; position: absolute; left: -7px; top: 24%; height: 26%; width: 7px;
+  background: var(--slot); border-radius: 3px 0 0 3px;
+}
+.bd-station:not([data-lit]) .bd-well::after { opacity: 0.45; }
+
+.bd-bundle { position: absolute; left: 40px; right: 10px; top: 7px; bottom: 7px; display: flex; flex-direction: column; justify-content: flex-end; gap: 1px; }
+.bd-slice { flex: none; background: var(--k); border-radius: 1px; }
+
+.bd-ticks { position: absolute; inset: 0; }
+.bd-tick { position: absolute; left: 6px; right: 6px; height: 0; }
+.bd-tick::before { content: ''; position: absolute; left: 0; right: 0; top: 0; border-top: 1px dashed var(--slot-sub); }
+/* A tick's number sits on its own dark tape, so it keeps its contrast when the slot dims. */
+.bd-tick-l {
+  position: absolute; left: 0; bottom: 3px;
+  padding: 1px 3px 0;
+  background: var(--slot); color: var(--slot-sub);
+  border-radius: 2px;
+  font: 500 13px/1 var(--font-display); font-variant-numeric: tabular-nums;
+}
+
+.bd-slot-label { margin: 0; font: 500 22px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.bd-slot-sub, .bd-slot-note { margin: -4px 0 0; font-size: 13px; line-height: 1.3; font-variation-settings: 'wdth' var(--wdth-chrome); }
+.bd-slot-note { margin: 0; padding: 2px 6px; justify-self: start; align-self: flex-start; border: 1px dashed var(--muted); border-radius: 2px; color: var(--ink); }
+
+/* ---- Tool: the printer ---- */
+
+.bd-printer { grid-area: printer; align-self: end; }
+
+.bd-pr-body { position: relative; height: 54px; background: var(--rail); border-radius: 5px 5px 3px 3px; box-shadow: 0 1px 0 var(--rail-deep), 0 12px 18px -12px var(--shadow); }
+.bd-pr-body::before { content: ''; position: absolute; left: 12px; right: 12px; top: 9px; height: 16px; background: var(--slot); border-radius: 2px; }
+.bd-mouth { position: absolute; left: 12px; right: 12px; bottom: 8px; height: 6px; background: var(--slot); border-radius: 3px; }
+
+.bd-pr-display { margin: 0; display: flex; flex-direction: column; gap: 2px; font: 500 13.5px/1.35 var(--font-mono); font-variant-ligatures: no-contextual; }
+.bd-pr-args { font-weight: 400; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+
+/* ---- The motion layer: ghosts only, never hooks ---- */
+
+.bd-fly { position: absolute; inset: 0; pointer-events: none; transform-style: preserve-3d; }
+.bd-ghost { position: absolute; opacity: 0; }
+.bd-g-bundle { transform-origin: 0 0; transform-style: preserve-3d; }
+.bd-g-bundle > .bd-strip { position: absolute; }
+.bd-g-wipe { right: auto; bottom: auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bd-slab, .bd-strip::before { transition: none; }
+}
+
+/* ---- Narrow boards: stations stack; the rack keeps the full width ---- */
+
+@container board (max-width: 560px) {
+  .bd-board {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 50px;
+    grid-template-rows: auto auto auto auto;
+    grid-template-areas: "pad slot slot" "rack rack lamp" "printer printer printer" "more more more";
+    min-height: 0;
+    transform: rotateX(10deg);
+  }
+  .bd-lamp { margin-top: 62px; }
+  .bd-printer { align-self: start; }
+}
+
+/* ---- A stage the runtime cannot draw says so, visibly ---- */
+
+[data-stage-error] {
+  display: flex; align-items: flex-start; gap: 10px;
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  background: var(--stock); color: var(--ink);
+  border: 2px dashed var(--k-error); border-radius: 3px;
+  font: 500 15px/1.4 var(--font-text); font-variation-settings: 'wdth' var(--wdth-chrome);
+}
+[data-stage-error]::before {
+  content: ''; flex: none; width: 14px; height: 14px; margin-top: 3px;
+  background: var(--k-error);
+  clip-path: polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 0 100%);
+}
