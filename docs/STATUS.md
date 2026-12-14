@@ -24,7 +24,7 @@ review and merge.
 | 15 Window renderer | merged | ctx_ff68c9640703 / t15-window-renderer | 49ee3f5, 992b466 | 136 JS tests; browser on 8715: both runs every step, chip = block sum, gauge ok, rapid input leaves step 6's blocks | reduced motion not verified in a real browser; 400px measured with CSS zoom |
 | 16 Ledger and inspector | merged | ctx_72de18246aa5 / t16-ledger-inspector | 0265a9d, 011f3dd, e7e4190 | 176 JS tests after merge; browser on 8716: Step 5, rapid input, held ArrowRight by DOM query, no console errors | 400px via iframe; remembered-tab pref not done (one tab); copies sequence kind names |
 | 17 Lesson page, code view, what-if | merged | ctx_acec3000267c / t17-lesson-page | 344992f, d3c5068 | 153 JS tests; browser on 8717: Step 5 by DOM query incl. rapid input and page not scrolling with a code block | 16-row ledger check deferred (T16 not merged); 400px via iframe; reduced motion not verified |
-| 18 Checks and progress | in review | ctx_8decb0cb76ae / t18-checks-progress | 9831559 | 190 JS, 193 build tests; browser on 8718: wrong/right, predict plays step 4, Lesson done, 1 of 64 on home, survives reload, hash/main step/last unchanged by predict stage, rapid input exact | shell 176,140 of 200,000 B; header gauge reads '1 / 64'; reduced motion not verified |
+| 18 Checks and progress | fixing | ctx_8decb0cb76ae / t18-checks-progress | 9831559 | 190 JS, 193 build tests; browser on 8718: wrong/right, predict plays step 4, Lesson done, 1 of 64 on home, survives reload, hash/main step/last unchanged by predict stage, rapid input exact | shell 176,140 of 200,000 B; header gauge reads '1 / 64'; reduced motion not verified |
 | 19 Write lesson 02.2 | waiting | | | | |
 | 20 Fact-check, publish, hand over | waiting | | | | |
 
@@ -224,3 +224,8 @@ review and merge.
   (2) The leftover DevTools Chrome (pid 43944) was stopped with the owner's permission; the
   chrome-devtools profile is free again for reduced-motion and 400px checks.
 - 2026-12-14: Owner confirmed: no provider API keys for now (owner will supply them later); nothing in this plan needs them. The stage-key scope question stays open; the plan's rule stays in place.
+- 2026-12-14: T18 review: grading, store calls, reload, predict stage isolation, route default,
+  site rule confirmed. Sent back two should-fix: a lesson whose items are all done but not passed
+  stays stuck (pass on mount); DOM tests for check-ui incl. the "null" regression. Nit logged: a
+  stale wrong result stays after an empty re-check. Size: shell 176,140 of 200,000 B (T18 added
+  ~15.8 KB). T19 told to use new check ids.
