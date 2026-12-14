@@ -25,7 +25,7 @@ review and merge.
 | 16 Ledger and inspector | merged | ctx_72de18246aa5 / t16-ledger-inspector | 0265a9d, 011f3dd, e7e4190 | 176 JS tests after merge; browser on 8716: Step 5, rapid input, held ArrowRight by DOM query, no console errors | 400px via iframe; remembered-tab pref not done (one tab); copies sequence kind names |
 | 17 Lesson page, code view, what-if | merged | ctx_acec3000267c / t17-lesson-page | 344992f, d3c5068 | 153 JS tests; browser on 8717: Step 5 by DOM query incl. rapid input and page not scrolling with a code block | 16-row ledger check deferred (T16 not merged); 400px via iframe; reduced motion not verified |
 | 18 Checks and progress | merged | ctx_8decb0cb76ae / t18-checks-progress | 9831559, fae3f50 | 199 JS, 193 build tests; browser on 8718: wrong/right, predict plays step 4, Lesson done, 1 of 64 on home, survives reload, hash/main step/last unchanged by predict stage, rapid input exact | shell 176,140 of 200,000 B; header gauge reads '1 / 64'; reduced motion not verified |
-| 19 Write lesson 02.2 | running | ctx_81c6fec55d39 / t19-write-lesson | | | |
+| 19 Write lesson 02.2 | fixing | ctx_81c6fec55d39 / t19-write-lesson | 6d6ee84 | make test 92/195/199; strict build passes, 02-2.json 51,281 of 60,000 B; browser read-through on 8719, checks wrong then right to Lesson done | edited test_site.py and test_lesson.py beyond its list; minutes 11; run.end has no stage row |
 | 20 Fact-check, publish, hand over | waiting | | | | |
 
 ## Log
@@ -232,3 +232,11 @@ review and merge.
 - 2026-12-14: T18 fix (pass on mount via shared passIfDone; 9 DOM tests incl. the null
   regression) checked by the coordinator from the diff and the tests (new rule: no full re-review
   for small fixes), merged; `make test` green (92, 193, 199 JS). T19 started.
+- 2026-12-14: T19 review: caption numbers, captions vs events, sources, incident, checks,
+  frameworks, build-step commands, code refs and strict build confirmed; departures accepted
+  (test edits needed for the strict build; minutes 11). Sent back: three framework entries link
+  a page that does not hold their number; an undated framework default in prose; "never edit"
+  stronger than its source; step 5 caption opening with the flat statelessness line. Logged
+  nits: "stop reason" used before defined; Willison's "LLM agent" wording; token figures in one
+  `why` outside the stage's estimate note; source org label; a refusal's text is still printed
+  by the CLI though no answer is delivered.
