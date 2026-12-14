@@ -299,3 +299,7 @@ review and merge.
   400 dark + reduced motion, key rule, rapid input). Artifact republished as version
   1797264717-ba1d. For the second plan: at 400 px the board is about two screens tall, so the
   model slot and the rack are not visible together.
+- 2026-12-14: Kick-off for the second plan written: `docs/KICKOFF-strip-board.md` (Phase A: write
+  the plan and stop for approval; Phase B: build with Orca workers; stop before publishing). At the
+  owner's request all worker sessions of the first build and of the redesign run were released
+  (none left retained); their worktrees and branches remain.
