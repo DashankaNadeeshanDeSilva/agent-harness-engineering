@@ -26,7 +26,7 @@ review and merge.
 | 17 Lesson page, code view, what-if | merged | ctx_acec3000267c / t17-lesson-page | 344992f, d3c5068 | 153 JS tests; browser on 8717: Step 5 by DOM query incl. rapid input and page not scrolling with a code block | 16-row ledger check deferred (T16 not merged); 400px via iframe; reduced motion not verified |
 | 18 Checks and progress | merged | ctx_8decb0cb76ae / t18-checks-progress | 9831559, fae3f50 | 199 JS, 193 build tests; browser on 8718: wrong/right, predict plays step 4, Lesson done, 1 of 64 on home, survives reload, hash/main step/last unchanged by predict stage, rapid input exact | shell 176,140 of 200,000 B; header gauge reads '1 / 64'; reduced motion not verified |
 | 19 Write lesson 02.2 | merged | ctx_81c6fec55d39 / t19-write-lesson | 27c13e1, 7d45563, 28b43af | make test 92/195/199; strict build passes, 02-2.json 50,991 of 60,000 B; browser read-through on 8719, checks wrong then right to Lesson done | edited test_site.py and test_lesson.py beyond its list; minutes 11; run.end has no stage row |
-| 20 Fact-check, publish, hand over | running | ctx_c131a0f3892b / t20-publish | | | |
+| 20 Fact-check, publish, hand over | merged; stopped for owner | ctx_c131a0f3892b / t20-publish | 7971693 | fact-check and /code-review high by coordinator; make test 92/195/199; strict build 02-2.json 51,567 B, shell 176,460 B; published v1797246098-87a9, read owner, 5 files matching dist by sha256; published page checked through the cross-origin frame | passed mark after reload not separately seen; console on published page not tracked from load; owner's browser holds test progress (ahc-v1) |
 
 ## Log
 
@@ -268,3 +268,7 @@ review and merge.
 - 2026-12-14: Fact-check fixes checked from the diff (each framework entry now states only what
   its one linked page says; the AI SDK one-step default dropped because the live page no longer
   says it; tool-error advice also cites OpenAI [12]), merged. T20 worker started for Steps 3-7.
+- 2026-12-14: T20 merged (beda1cb). Coordinator confirmed get_artifact: v1797246098-87a9, read
+  owner, title unchanged; docs check exit 0; probe removed; `make test` green. SEARCH_DESCRIPTION
+  now says one lesson is written. Left: docs/README.md still calls the runtime notes "probed by
+  Task 1" (nit). **Run stopped at Task 20 Step 8 for the owner's review.** Second plan not started.
