@@ -1,7 +1,9 @@
 // One code block of "Under the hood": the file path and region name above the code, the
 // highlighted lines with their numbers, and the lines the current step runs marked with
 // data-hot. The code is set as text from the build's tokens, never as markup. The first
-// marked line is brought into view by moving the block's own scroll, never the page.
+// marked line is brought into view by moving the block's own scroll, never the page. The
+// scroller is focusable and keeps its own arrow keys: data-own-keys tells the stage's key
+// handler to leave keys inside it alone.
 
 import { h, clear } from '../core/dom.js';
 import { codeTokens, lineRanges } from './model.js';
@@ -18,7 +20,9 @@ export function createCodeView(el, block) {
 
   const hotText = h('p', { class: 'code-hotl' });
   const name = `${block.file || 'Code'}, region ${block.region || ''}`.trim();
-  const scroller = h('div', { class: 'code-scroll', tabindex: '0', role: 'region', 'aria-label': name },
+  const scroller = h('div', {
+    class: 'code-scroll', tabindex: '0', role: 'region', 'aria-label': name, 'data-own-keys': '',
+  },
     h('pre', { class: 'code-pre' }, h('code', { class: `language-${block.language || 'text'}` }, lines)));
   const root = h('figure', { class: 'code', 'data-code-block': block.id || '' },
     h('figcaption', { class: 'code-cap' },

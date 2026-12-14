@@ -87,17 +87,18 @@ function prereqList(bundle, index, store) {
 }
 
 // The head goes around the title the shell already shows, so the heading keeps its focus.
-function fillHead(head, title, bundle, index, store, steps) {
-  const added = [];
+// Each node is registered with `undo` as soon as it is placed.
+function fillHead(head, title, bundle, index, store, steps, undo) {
   const crumbs = breadcrumb(bundle, index);
   if (crumbs) {
     head.insertBefore(crumbs, title);
-    added.push(crumbs);
+    undo(() => crumbs.remove());
   }
   if (bundle.draft) {
+    const gap = document.createTextNode(' ');
     const tag = h('span', { class: 'draft', 'data-draft': '' }, 'Draft');
-    title.append(' ', tag);
-    added.push(tag);
+    title.append(gap, tag);
+    undo(() => { gap.remove(); tag.remove(); });
   }
   const after = [
     bundle.summary ? h('p', { class: 'lede' }, bundle.summary) : null,
@@ -105,11 +106,7 @@ function fillHead(head, title, bundle, index, store, steps) {
     prereqList(bundle, index, store),
   ].filter(Boolean);
   head.append(...after);
-  added.push(...after);
-  return () => {
-    for (const node of added) node.remove();
-    if (title.lastChild && title.lastChild.nodeType === 3 && title.lastChild.textContent === ' ') title.lastChild.remove();
-  };
+  undo(() => { for (const node of after) node.remove(); });
 }
 
 // ---- sections ----
@@ -146,20 +143,48 @@ function pagerNav(bundle, index) {
 
 // ---- page ----
 
+// Builds the page into `el` (and around the h1 in `head`). If anything throws on the way,
+// what was already built is taken down again, the stage's key listener included, before
+// the error goes on to the caller; so a retry starts from the shell's bare head.
 export function renderLesson(el, { bundle, index, store, initialStep = 1, onProgress, head = null } = {}) {
   // onProgress: called when the learner's progress on this lesson changes (checks, Task 18).
+  const undos = [];
+  const undo = (fn) => undos.push(fn);
+  let stage = null;
+
+  function destroy() {
+    stage = null;
+    while (undos.length) undos.pop()();
+  }
+
+  try {
+    stage = build(el, { bundle, index, store, initialStep, head }, undo, (made) => { stage = made; });
+  } catch (err) {
+    destroy();
+    throw err;
+  }
+
+  return {
+    get stage() {
+      return stage;
+    },
+    destroy,
+  };
+}
+
+function build(el, { bundle, index, store, initialStep, head }, undo, setStage) {
   const sections = bundle.sections || {};
   const steps = hasSteps(bundle) ? bundle.stage.steps.length : 0;
-  const cleanups = [];
 
   let title = head ? head.querySelector('h1') : null;
   if (!head || !title) {
     title = h('h1', { tabindex: '-1' }, bundle.title);
-    head = h('header', { class: 'lhead' }, title);
-    el.append(head);
-    cleanups.push(() => head.remove());
+    const own = h('header', { class: 'lhead' }, title);
+    el.append(own);
+    undo(() => own.remove());
+    head = own;
   }
-  cleanups.push(fillHead(head, title, bundle, index, store, steps));
+  fillHead(head, title, bundle, index, store, steps, undo);
 
   const hosts = {};
   const nodes = SECTIONS.map(([key, label]) => {
@@ -173,60 +198,48 @@ export function renderLesson(el, { bundle, index, store, initialStep = 1, onProg
   });
   const sourcesNode = sourceList(bundle.sources || []);
   const pagerNode = pagerNav(bundle, index);
-  el.append(...nodes, ...(sourcesNode ? [sourcesNode] : []), pagerNode);
+  const placed = [...nodes, ...(sourcesNode ? [sourcesNode] : []), pagerNode];
+  el.append(...placed);
+  undo(() => { for (const node of placed) node.remove(); });
 
   const fw = frameworkList(bundle.frameworks || []);
   if (fw) hosts.frameworks.append(fw);
 
   // Code views first: the stage reports its first step while it is being built.
-  const views = Object.entries(bundle.code || {}).map(([id, block]) => ({
-    id, view: createCodeView(hosts.hood, { id, ...block }),
-  }));
+  const views = [];
+  for (const [id, block] of Object.entries(bundle.code || {})) {
+    const view = createCodeView(hosts.hood, { id, ...block });
+    views.push({ id, view });
+    undo(() => view.destroy());
+  }
 
-  let run = null;
-  let stage = null;
-  let whatif = null;
+  if (!steps) return null;
+
+  let run = compileRun(bundle.stage);
   const runNote = h('p', { class: 'run-note', hidden: true });
-
-  function follow(n) {
+  hosts.watch.append(runNote);
+  const follow = (n) => {
     const snap = run && run.steps[n - 1];
     for (const { id, view } of views) view.highlight(hotLines(snap, id));
-  }
-
-  if (steps) {
-    run = compileRun(bundle.stage);
-    hosts.watch.append(runNote);
-    stage = createStage(hosts.watch, { run, store, slug: bundle.slug, initialStep, onStep: follow });
-    const variants = bundle.stage.variants || [];
-    if (variants.length) {
-      whatif = createWhatIf(hosts.try, {
-        variants,
-        onChoose(variantId) {
-          run = compileRun(bundle.stage, variantId);
-          stage.setRun(run);
-          stage.goto(1);   // setRun keeps the step it was on; a new run starts at step 1
-          const v = variants.find((x) => x.id === variantId);
-          runNote.hidden = !v;
-          runNote.textContent = v ? `Showing the what-if “${v.label}” from Try it.` : '';
-        },
-      });
-    }
-  }
-
-  function destroy() {
-    if (whatif) whatif.destroy();
-    if (stage) stage.destroy();
-    for (const { view } of views) view.destroy();
-    for (const node of [...nodes, sourcesNode, pagerNode]) if (node) node.remove();
-    for (const undo of cleanups.reverse()) undo();
-    whatif = null;
-    stage = null;
-  }
-
-  return {
-    get stage() {
-      return stage;
-    },
-    destroy,
   };
+  const stage = createStage(hosts.watch, { run, store, slug: bundle.slug, initialStep, onStep: follow });
+  setStage(stage);
+  undo(() => stage.destroy());
+
+  const variants = bundle.stage.variants || [];
+  if (variants.length) {
+    const whatif = createWhatIf(hosts.try, {
+      variants,
+      onChoose(variantId) {
+        run = compileRun(bundle.stage, variantId);
+        stage.setRun(run);
+        stage.goto(1);   // setRun keeps the step it was on; a new run starts at step 1
+        const v = variants.find((x) => x.id === variantId);
+        runNote.hidden = !v;
+        runNote.textContent = v ? `Showing the what-if “${v.label}” from Try it.` : '';
+      },
+    });
+    undo(() => whatif.destroy());
+  }
+  return stage;
 }
