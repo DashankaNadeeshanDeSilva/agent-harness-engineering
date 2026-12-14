@@ -20,7 +20,7 @@ review and merge.
 | 11 Run compiler | merged | ctx_45a6c60df6de / t11-run-compiler | 0747617, a3ed2f0 | make test-js red → 91 tests pass; real-bundle accounting holds both runs (main 119…291, variant 119…327; 12 and 16 ledger rows) | `cached_tokens` is 0 in all data, so no block is ever shown cached; worker choices under review |
 | 12 Player, router, store, format | merged | ctx_e14fa58570c9 / t12-player-router-store | ed78877, 4ea2418 | make test-js red → 70 tests pass; 8 mutation breaks each caught; re-review all FIXED | choices where plan is silent listed in report |
 | 13 Visual system and shell | merged | ctx_44562e0c8e84 / t13-visual-shell | d964e74, 4920c09 | make test-js red → 103 pass; shell 49,904 of 200,000 B; browser check on 8713 light/dark, 1280/400: 130 entries, Core filter 64, routes never blank, failed-bundle Retry works, no overflow | impeccable full flow not run (needs PRODUCT.md, outside files); reduced motion not emulated |
-| 14 Stage and sequence renderer | running | ctx_fac339f5fadc / t14-stage-sequence | | | |
+| 14 Stage and sequence renderer | fixing | ctx_fac339f5fadc / t14-stage-sequence | 931820d | 120 JS tests; reviewer drove the real stage headless: Step 7 loop and held ArrowRight leave exactly the current step, stale animations cancelled; worker's browser Steps 6-7 by DOM query | reduced motion and 400px not verified in a real browser; Space scope is an owner decision |
 | 15 Window renderer | waiting | | | | |
 | 16 Ledger and inspector | waiting | | | | |
 | 17 Lesson page, code view, what-if | waiting | | | | |
@@ -153,3 +153,10 @@ review and merge.
   for the owner to judge: bench-instrument faceplate, lamp-panel course map, Barlow Condensed /
   Instrument Sans / Red Hat Mono. Nit logged: in the narrow drawer, choosing the link for the
   view already on screen fires no hashchange, so focus stays on a hidden link. T14 started.
+- 2026-12-14: Answered T14: may edit one assertion in course/build/tests/test_site.py (T10's "player.js not reachable yet" becomes "stage.js and player.js are reachable; no .test.js module is bundled").
+- 2026-12-14: T14 browser gaps (reduced motion only stubbed via matchMedia; 400px measured in iframes). Coordinator tried to run them with the DevTools tools: blocked, because a Chrome holding the chrome-devtools-mcp profile (pid 43944, started by another session, probably T13's worker) is still running. Not stopped (not the coordinator's process). Owner to decide; until then reduced motion and true 400px windows are unverified in a real browser.
+- 2026-12-14: T14 review CLEAN on Review Focus 1; departures accepted. Sent back three nits
+  (held Space scrolls; modifier keys not ignored; one history entry per step). **Owner
+  decision pending:** per the plan, Space toggles Play wherever focus is outside a form field,
+  so Space-to-scroll while reading the lesson starts autoplay off-screen. Option: act on stage
+  keys only when focus is in the stage or the stage is on screen.
