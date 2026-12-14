@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createStore } from '../core/store.js';
-import { homeModel, lessonBySlug, lessonRouteAction } from './model.js';
+import { homeModel, lessonBySlug, lessonRouteAction, shownCounts } from './model.js';
 
 // The real course index, written by `make build`.
 const INDEX = JSON.parse(readFileSync(new URL('../../dist/data/index.json', import.meta.url), 'utf8'));
@@ -123,4 +123,36 @@ test('the map state ignores the tier filter, and a stale resume makes nothing cu
 test('start is null when nothing is written', () => {
   assert.equal(homeModel({parts: []}, storeWith({}), 'all').start, null);
   assert.equal(homeModel(null, storeWith({}), 'all').start, null);
+});
+
+test('on narrow screens only one bay starts open: the current module, else the Start lesson module', () => {
+  const openIds = (m) => m.parts.flatMap((p) => p.modules).filter((mod) => mod.open).map((mod) => mod.id);
+  assert.deepEqual(openIds(homeModel(INDEX, storeWith({last: {slug: 'from-one-call-to-a-loop', step: 4}}), 'all')), ['02']);
+  assert.deepEqual(openIds(homeModel(INDEX, storeWith({}), 'all')), ['02']);              // no progress: Start is 02.2
+  assert.deepEqual(openIds(homeModel(INDEX, storeWith({passed: {'02.2': 'x'}}), 'all')), ['02']);
+  assert.deepEqual(openIds(homeModel(INDEX, storeWith({last: {slug: 'nope', step: 1}}), 'core')), ['02']);
+  assert.deepEqual(openIds(homeModel({parts: []}, storeWith({}), 'all')), []);
+  // A module with no lesson written and no progress stays folded.
+  const m = homeModel(INDEX, storeWith({}), 'all');
+  assert.equal(m.parts[0].modules[0].open, false);
+});
+
+test('the open bay follows the resume lesson, not the first written one', () => {
+  const lesson = (id, slug) => ({id, title: id, tier: 'core', available: Boolean(slug), slug: slug || null});
+  const index = {parts: [{n: 1, title: 'P', modules: [
+    {id: 'A', title: 'A', lessons: [lesson('A.1', 'a-one'), lesson('A.2')]},
+    {id: 'B', title: 'B', lessons: [lesson('B.1'), lesson('B.2', 'b-two')]},
+    {id: 'C', title: 'C', lessons: [lesson('C.1')]},
+  ]}]};
+  const openIds = (m) => m.parts[0].modules.filter((mod) => mod.open).map((mod) => mod.id);
+  assert.deepEqual(openIds(homeModel(index, storeWith({}), 'all')), ['A']);
+  assert.deepEqual(openIds(homeModel(index, storeWith({last: {slug: 'b-two', step: 2}}), 'all')), ['B']);
+  assert.deepEqual(openIds(homeModel(index, storeWith({last: {slug: 'b-two', step: 2}, passed: {'A.1': 'x'}}), 'all')), ['B']);
+});
+
+test('a folded list module counts only the lessons the tier filter shows', () => {
+  const mod = (m, id) => m.parts.flatMap((p) => p.modules).find((x) => x.id === id);
+  assert.deepEqual(shownCounts(mod(homeModel(INDEX, storeWith({}), 'all'), '02')), {lessons: 6, written: 1});
+  assert.deepEqual(shownCounts(mod(homeModel(INDEX, storeWith({}), 'core'), '01')), {lessons: 4, written: 0});
+  assert.deepEqual(shownCounts(mod(homeModel(INDEX, storeWith({}), 'specialist'), '02')), {lessons: 0, written: 0});
 });

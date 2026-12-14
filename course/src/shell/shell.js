@@ -7,8 +7,8 @@
 import { h, svg, clear } from '../core/dom.js';
 import { fmtInt } from '../core/format.js';
 import { formatHash } from '../core/router.js';
-import { homeModel } from './model.js';
-import { createCourseMap, tierMark, plural, TIER_LABEL } from './map.js';
+import { homeModel, shownCounts } from './model.js';
+import { createCourseMap, foldHeading, tierMark, plural, TIER_LABEL } from './map.js';
 
 const FILTERS = [
   { id: 'all', label: 'All' },
@@ -46,6 +46,7 @@ export function createShell(root, { index, store, onNavigate }) {
   let currentSlug = null;
   let lessonBody = null;     // where a lesson's content goes, while a lesson is shown
   let lessonTop = null;      // the lesson's head, handed to renderInto with the body
+  const folds = new Map();   // bays and list modules the learner opened or closed on a narrow screen
 
   function tier() {
     const t = store.pref('tier', 'all');
@@ -233,9 +234,22 @@ export function createShell(root, { index, store, onNavigate }) {
           : `Showing ${plural(shown, `${TIER_LABEL[t]} lesson`, `${TIER_LABEL[t]} lessons`)}.`)),
       m.parts.map((p) => h('section', { class: 'part', 'aria-label': `Part ${p.n}: ${p.title}`, hidden: !p.shown },
         h('h3', null, h('span', { class: 'pn' }, `Part ${p.n}`), p.title),
-        h('div', { class: 'mods' }, p.modules.map((mod) => h('section', { class: 'mod', hidden: !mod.shown },
-          h('h4', null, h('span', { class: 'mid' }, mod.id), mod.title),
-          h('ol', { class: 'rows' }, mod.lessons.map(listRow))))))));
+        h('div', { class: 'mods' }, p.modules.map(listModule)))));
+  }
+
+  // A module of the list. Below 620 px it folds like a bay, to a button with the counts the
+  // tier filter leaves; the current (or Start) module starts open.
+  function listModule(mod) {
+    const rowsId = `list-${mod.id}-rows`;
+    const el = h('section', { class: 'mod', hidden: !mod.shown });
+    const c = shownCounts(mod);
+    const heading = foldHeading(el, {
+      key: `list-${mod.id}`, open: mod.open, folds, controls: rowsId,
+      label: () => [h('span', { class: 'mid' }, mod.id), ' ', mod.title],
+      extra: h('span', { class: 'fold-n' }, `${plural(c.lessons, 'lesson', 'lessons')}, ${fmtInt(c.written)} written`),
+    });
+    el.append(h('h4', null, heading), h('ol', { class: 'rows', id: rowsId }, mod.lessons.map(listRow)));
+    return el;
   }
 
   function drawHome(m) {
@@ -251,7 +265,7 @@ export function createShell(root, { index, store, onNavigate }) {
         h('p', { class: 'note' }, `${fmtInt(written)} of ${fmtInt(index.counts.lessons)} written so far. `
           + 'The rest are on the board so you can see where each one fits.'),
         goPlate(m)),
-      createCourseMap(m),
+      createCourseMap(m, folds),
       lessonList(m)));
   }
 

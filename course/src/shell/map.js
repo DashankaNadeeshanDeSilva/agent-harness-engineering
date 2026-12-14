@@ -1,19 +1,15 @@
 // The course map on the home view: the strip board. One section per part, one bay per
 // module, one strip per lesson, all from homeModel. A strip's state is drawn and also said in
-// words: stamped PASSED, lifted with "Current lesson", written stock, or blank stock. Written
-// lessons are links. The current module's bay carries the solid ink plate.
+// words: stamped PASSED, lifted with "Current lesson", written stock, or blank stock, and each
+// state is said once. Written lessons are links. The current module's bay carries the solid
+// ink plate.
 
-import { h } from '../core/dom.js';
+import { h, svg } from '../core/dom.js';
 import { fmtInt } from '../core/format.js';
 
 export const TIER_LABEL = { core: 'Core', depth: 'Depth', specialist: 'Specialist' };
 
-const STATUS = {
-  current: 'current lesson',
-  passed: 'passed',
-  written: 'written',
-  blank: 'not written yet',
-};
+const STATUS = { written: 'written', blank: 'not written yet' };
 
 export function tierMark(tier, { label = true } = {}) {
   const name = TIER_LABEL[tier] || tier;
@@ -33,9 +29,10 @@ function strip(l) {
     h('span', { class: 'ms-meta' },
       l.minutes ? h('span', null, `${fmtInt(l.minutes)} min`) : null,
       tierMark(l.tier, { label: false })),
-    l.state === 'passed' ? h('span', { class: 'stamp', 'aria-hidden': 'true' }, 'PASSED') : null,
-    l.state === 'current' ? h('span', { class: 'here', 'aria-hidden': 'true' }, 'Current lesson') : null,
-    h('span', { class: 'vh' }, `, ${STATUS[l.state]}`),
+    // The stamp and the tag are the state's words; the other states say theirs unseen.
+    l.state === 'passed' ? h('span', { class: 'stamp' }, h('span', { class: 'vh' }, ', '), 'Passed') : null,
+    l.state === 'current' ? h('span', { class: 'here' }, h('span', { class: 'vh' }, ', '), 'Current lesson') : null,
+    l.state === 'written' || l.state === 'blank' ? h('span', { class: 'vh' }, `, ${STATUS[l.state]}`) : null,
   ];
   const face = l.available && l.slug
     ? h('a', { class: 'ms-face', href: `#${l.slug}` }, kids)
@@ -43,13 +40,42 @@ function strip(l) {
   return h('li', { class: 'ms', 'data-map-strip': l.id, 'data-state': l.state, 'data-tier': l.tier }, face);
 }
 
-function bay(mod) {
+// A heading that folds its section below 620 px (CSS hides what it controls when the host
+// lacks data-open). Wide screens show the plain label (.fold-t); narrow ones the button, a
+// real button with aria-expanded. `open` is where it starts (homeModel's mod.open); `folds`
+// keeps the learner's own choices across redraws (key -> open). `label` makes fresh nodes,
+// since the label appears twice; `extra` goes in the button only (the list's counts).
+export function foldHeading(host, { key, open, folds, controls, label, extra = null }) {
+  let isOpen = folds.has(key) ? folds.get(key) : Boolean(open);
+  host.toggleAttribute('data-open', isOpen);
+  const button = h('button', {
+    class: 'fold', type: 'button', 'aria-expanded': String(isOpen), 'aria-controls': controls,
+    onclick: () => {
+      isOpen = !isOpen;
+      folds.set(key, isOpen);
+      button.setAttribute('aria-expanded', String(isOpen));
+      host.toggleAttribute('data-open', isOpen);
+    },
+  }, svg('svg', { class: 'fold-chev', viewBox: '0 0 12 12', 'aria-hidden': 'true', focusable: 'false' }, svg('path', { d: 'M4 2.5 7.5 6 4 9.5' })),
+  h('span', { class: 'fold-l' }, label()), extra);
+  return [h('span', { class: 'fold-t' }, label()), button];
+}
+
+// A bay: its plate (which folds on narrow screens), its strips, and its counts.
+function bay(mod, folds) {
   const written = mod.lessons.filter((l) => l.available).length;
   const id = `bay-${mod.id}`;
-  return h('section', { class: 'bay', 'data-bay': mod.id, 'data-current': mod.current ? '' : null, 'aria-labelledby': id },
-    h('h3', { class: 'bay-plate', id }, h('span', { class: 'bay-n' }, mod.id), ' ', mod.title),
-    h('ol', { class: 'ms-rack' }, mod.lessons.map(strip)),
+  const rackId = `bay-${mod.id}-strips`;
+  const el = h('section', { class: 'bay', 'data-bay': mod.id, 'data-current': mod.current ? '' : null, 'aria-labelledby': id });
+  const heading = foldHeading(el, {
+    key: `map-${mod.id}`, open: mod.open, folds, controls: rackId,
+    label: () => [h('span', { class: 'bay-n' }, mod.id), ' ', mod.title],
+  });
+  el.append(
+    h('h3', { class: 'bay-plate', id }, heading),
+    h('ol', { class: 'ms-rack', id: rackId }, mod.lessons.map(strip)),
     h('p', { class: 'bay-foot' }, `${plural(mod.lessons.length, 'lesson', 'lessons')}, ${fmtInt(written)} written`));
+  return el;
 }
 
 function tierKey(tier, text) {
@@ -74,10 +100,10 @@ function legend() {
       tierKey('specialist', 'for particular jobs')));
 }
 
-export function createCourseMap(model) {
+export function createCourseMap(model, folds = new Map()) {
   return h('div', { class: 'map', 'data-map': '' },
     legend(),
     model.parts.map((p) => h('section', { class: 'map-part', 'aria-labelledby': `part-${p.n}` },
       h('h2', { class: 'map-part-t', id: `part-${p.n}` }, `Part ${p.n}: ${p.title}`),
-      h('div', { class: 'map-board' }, h('div', { class: 'bays' }, p.modules.map(bay))))));
+      h('div', { class: 'map-board' }, h('div', { class: 'bays' }, p.modules.map((mod) => bay(mod, folds)))))));
 }

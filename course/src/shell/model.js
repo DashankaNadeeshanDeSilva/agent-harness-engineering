@@ -19,7 +19,9 @@ export function lessonBySlug(index, slug) {
 
 // Each lesson gets a map state: 'current' (the resume lesson), else 'passed', else 'written'
 // (available), else 'blank'. A module is current when it holds the current lesson. `start` is
-// the first available lesson in course order, offered when there is no resume. The tier
+// the first available lesson in course order, offered when there is no resume. On narrow
+// screens only the bay with `open` starts unfolded: the current module, or with no resume
+// the module that holds the Start lesson. The tier
 // filter sets only `shown`; it never changes a state.
 export function homeModel(index, store, tier) {
   const filter = TIERS.includes(tier) ? tier : 'all';
@@ -48,9 +50,11 @@ export function homeModel(index, store, tier) {
         if (core && passed) progress.corePassed += 1;
         return { ...lesson, passed, state: stateOf(lesson, passed), shown: filter === 'all' || lesson.tier === filter };
       });
+      const current = lessons.some((l) => l.state === 'current');
+      const holdsStart = !resume && start !== null && lessons.some((l) => l.id === start.id);
       return {
         id: mod.id, title: mod.title, shown: lessons.some((l) => l.shown),
-        current: lessons.some((l) => l.state === 'current'), lessons,
+        current, open: current || holdsStart, lessons,
       };
     });
     return { n: part.n, title: part.title, shown: modules.some((m) => m.shown), modules };
@@ -69,4 +73,11 @@ export function lessonRouteAction(current, route) {
   if (current.status === 'ready') return 'step';
   if (current.status === 'loading') return 'remember';
   return 'open';
+}
+
+// What a folded module in the lesson list says it holds: its lessons the tier filter shows,
+// and how many of those are written.
+export function shownCounts(mod) {
+  const shown = ((mod && mod.lessons) || []).filter((l) => l.shown);
+  return { lessons: shown.length, written: shown.filter((l) => l.available).length };
 }
