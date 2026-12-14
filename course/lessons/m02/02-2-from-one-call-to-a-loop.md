@@ -253,8 +253,9 @@ it runs.
 - **Detecting a tool call (steps 3, 6 and 8).** The reply is appended to `messages` first, so the
   next request carries the model's own tool call. Then `if reply.stop != "tool_call":` checks why
   the reply ended, and any other reason breaks the loop. Each provider API reports that reason in
-  its own field and values; this harness reduces them to `end`, `tool_call`, `max_tokens` and
-  `refusal`.
+  its own field and values. This harness defines four stop values, `end`, `tool_call`,
+  `max_tokens` and `refusal`; a provider adapter, not built yet, would map each provider's values
+  onto them.
 - **Appending the result (steps 4 and 6).** `for call in reply.tool_calls:` runs each call through
   `execute_tool` and appends what comes back, which the next pass sends. `execute_tool` never
   raises: an unknown tool, a `ToolError` or any other exception becomes a tool result with
@@ -291,7 +292,9 @@ on, and the model reads "no such file: test/test_slugify.py" on its next turn as
 file's contents. The error is an observation: what the environment gave back after the agent
 acted, and input to its next decision. Here the model tries `tests/` and finishes in 4 model calls
 and 3 tool calls instead of 3 and 2. Anthropic's tool-use documentation says to send a failed call
-back as a tool result marked as an error, saying what went wrong and what to try next.
+back as a tool result marked as an error, saying what went wrong and what to try next. OpenAI's
+function-calling guide leaves the format of a tool's output string to the developer, error codes
+included, and the model interprets it.
 
 ## In production
 
@@ -303,7 +306,8 @@ the run with a named reason: OpenAI's function-calling guide says to cap calls a
 whole task and tell the caller why the loop stopped. v1's only guard is its turn limit.
 
 **Tool errors that repeat and pile up.** After an error result the model may call the same tool
-again, so Anthropic's documentation says to limit retries; v1 has no such limit. Failed calls also
+again, so Anthropic's documentation says to limit retries, and OpenAI's function-calling guide
+says to count each call against a maximum for the whole task before running it; v1 has neither. Failed calls also
 stay in the window: Cursor reports that they waste tokens and cause what it calls "context rot".
 It looks like a session making worse choices the longer it runs. Cursor alerts when a tool's errors rise well
 above its baseline, and treats any unknown tool error as a harness bug.
