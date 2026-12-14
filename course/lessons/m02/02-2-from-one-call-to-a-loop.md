@@ -79,10 +79,6 @@ sources:
     org: OpenAI
     date: "2026-12-14"
     url: https://developers.openai.com/api/reference/resources/chat
-  - title: "Tools, OpenAI Agents SDK (undated documentation, read on the date shown)"
-    org: OpenAI
-    date: "2026-12-14"
-    url: https://openai.github.io/openai-agents-python/tools/
   - title: "Designing agentic loops"
     org: Simon Willison
     date: "2025-09-30"
@@ -143,7 +139,7 @@ steps:
     take: 1
     code:
       loop: {from: "while turns < max_turns:", to: "messages=messages, tools=specs)"}
-    caption: "The window goes out again, now 169 tokens: the first 119, the tool call and its result. The model keeps nothing between calls, so this harness, like any caller of an API that holds no conversation state, resends the whole conversation every time; some APIs can hold it on their servers instead."
+    caption: "The window goes out again, now 169 tokens: the first 119, the tool call and its result. On an API that holds no conversation state, as in this harness, the model keeps nothing between calls, so the harness resends the whole conversation every time; some APIs can hold it on their servers instead."
   - id: second-tool
     name: A second tool call
     role: technique
@@ -270,8 +266,9 @@ Resending everything is what makes the loop work, and what makes it expensive. O
 the Codex agent loop says the JSON sent to the API over a conversation grows quadratically. An
 example with made-up figures: if every turn adds 500 tokens, the tenth request sends 5,000, and
 the ten together send 27,500. Prompt caching softens this, but a cache hit needs an identical
-prefix, so append to the window and never edit what is already in it; the same post says Codex
-does this where it can, and that with cache hits, sampling is linear rather than quadratic.
+prefix: the same post says Codex appends new messages instead of changing earlier ones where it
+can, so the old prompt stays an exact prefix of the new one, and that with cache hits, sampling
+is linear rather than quadratic.
 Cached tokens still fill the context window.
 
 ```code
@@ -294,8 +291,7 @@ on, and the model reads "no such file: test/test_slugify.py" on its next turn as
 file's contents. The error is an observation: what the environment gave back after the agent
 acted, and input to its next decision. Here the model tries `tests/` and finishes in 4 model calls
 and 3 tool calls instead of 3 and 2. Anthropic's tool-use documentation says to send a failed call
-back as a tool result marked as an error, saying what went wrong and what to try next; the OpenAI
-Agents SDK, by default, tells the model an error occurred.
+back as a tool result marked as an error, saying what went wrong and what to try next.
 
 ## In production
 
@@ -365,7 +361,7 @@ Three questions. The first shows the run stopped after step 3 and asks what happ
   options:
     - text: "Nothing: the harness sends the whole window again, with the tool call and its result"
       correct: true
-      why: "The model keeps nothing between calls. The second request is 169 tokens: the 119 of the first, plus 11 for the tool call and 39 for its result."
+      why: "In this harness the model keeps nothing between calls. The second request is 169 tokens: the 119 of the first, plus 11 for the tool call and 39 for its result."
     - text: "The whole conversation, so the harness sends only the new tool result"
       correct: false
       why: "In this harness the second request carries everything, and is larger than the first by exactly the tool call and its result. Some APIs can hold a conversation on their servers; v1 does not use that."
