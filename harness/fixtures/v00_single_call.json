@@ -1,0 +1,13 @@
+{
+  "origin": "hand-written",
+  "note": "A hand-written example, not a recorded model reply. One call with no tools: the model cannot read the repository, so it can only guess from the function's name.",
+  "context_window": 200000,
+  "responses": [
+    {
+      "expect_last_role": "user",
+      "stop": "end",
+      "text": "I cannot see the repository's files from here, so I can only guess from the name. A function called slugify usually turns a title into a URL-friendly string by lowercasing it and replacing spaces with dashes.",
+      "tool_calls": []
+    }
+  ]
+}
