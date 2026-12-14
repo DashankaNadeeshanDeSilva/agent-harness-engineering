@@ -293,3 +293,9 @@ review and merge.
   reason `tool_call` and show the requested call unanswered (no crash). The Machine Room rework
   was stopped at the owner's request; nothing from it is merged. Next: refine the Strip Board
   design into the full reference design for the second plan.
+- 2026-12-14: Strip Board taken to a full reference design (merged): lit stations with name
+  plates, step spotlight, compare runs, the owner's key rule, the whole 02.2 page (code listing
+  in sync, ledger, checks, frameworks, sources). Checked in real DevTools emulation (1280 light,
+  400 dark + reduced motion, key rule, rapid input). Artifact republished as version
+  1797264717-ba1d. For the second plan: at 400 px the board is about two screens tall, so the
+  model slot and the rack are not visible together.

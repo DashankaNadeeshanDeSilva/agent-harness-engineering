@@ -36,8 +36,8 @@ footer{padding:8px clamp(16px,3vw,32px);color:var(--muted);font-size:13px;border
 <body>
 <header>
   <div>
-    <h1>Three ways the course could look</h1>
-    <p class="lead">Each mock-up steps through lesson 02.2 from the lesson's real run data. Pick a direction, then step, play or scrub the stage.</p>
+    <h1>The course design: Strip Board</h1>
+    <p class="lead">The chosen direction as the full reference design for lesson 02.2, built from the lesson's real run data. The two other directions are kept for comparison.</p>
   </div>
   <div class="controls">
     <div class="seg" role="group" aria-label="Direction" id="dirs"></div>
@@ -53,14 +53,13 @@ footer{padding:8px clamp(16px,3vw,32px);color:var(--muted);font-size:13px;border
 <script>
 {
   const DIRS = [
-    { id: 'machine-room', name: 'Machine Room', rec: true,
+    { id: 'strip-board', name: 'Strip Board', rec: true,
+      text: 'The chosen direction, now the full reference design: lit stations with name plates, the window as the rack, compare runs, and the whole lesson page.' },
+    { id: 'machine-room', name: 'Machine Room',
       text: 'An isometric room: the model is a booth that goes dark after every reply, and the window rides to it as a growing stack.' },
-    { id: 'strip-board', name: 'Strip Board',
-      text: 'A control board at an angle: every message is a printed, labelled strip; the model reads a copied bundle, then wipes.' },
     { id: 'exploded-drawing', name: 'Exploded Drawing',
       text: 'The window as an assembly of plates that explodes and collapses, with callouts, a parts list and the model drawn in section.' }
-  ];
-  const dirs = document.getElementById('dirs');
+  ];  const dirs = document.getElementById('dirs');
   const views = document.getElementById('views');
   const about = document.getElementById('about');
   const frame = document.getElementById('view');
@@ -75,7 +74,7 @@ footer{padding:8px clamp(16px,3vw,32px);color:var(--muted);font-size:13px;border
     const d = current();
     for (const b of dirs.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.dir === d.id));
     for (const b of views.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.view === view));
-    about.innerHTML = `<b>${d.name}</b>${d.rec ? ' <em>Recommended</em>' : ''}<span>${d.text}</span>`;
+    about.innerHTML = `<b>${d.name}</b>${d.rec ? ' <em>Chosen</em>' : ''}<span>${d.text}</span>`;
     const t = theme();
     const src = `${d.id}/${view}.html${t === 'dark' || t === 'light' ? '?theme=' + t : ''}`;
     if (frame.getAttribute('src') !== src) frame.setAttribute('src', src);
