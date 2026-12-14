@@ -1,0 +1,401 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Trace event",
+  "description": "One line of a harness trace (JSONL). Every event has seq (from 1) and type, and only the fields of its type. No timestamps. Token counts are estimates at four characters per token.",
+  "oneOf": [
+    {
+      "description": "A run begins.",
+      "type": "object",
+      "properties": {
+        "seq": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "type": {
+          "const": "run.start"
+        },
+        "system_tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tools_tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "capacity": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "origin": {
+          "enum": [
+            "hand-written",
+            "recorded",
+            "live"
+          ]
+        }
+      },
+      "required": [
+        "seq",
+        "type",
+        "system_tokens",
+        "tools_tokens",
+        "capacity",
+        "origin"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "description": "The user's message.",
+      "type": "object",
+      "properties": {
+        "seq": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "type": {
+          "const": "user.message"
+        },
+        "text": {
+          "type": "string"
+        },
+        "tokens": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "seq",
+        "type",
+        "text",
+        "tokens"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "description": "The harness sends the context window to the model.",
+      "type": "object",
+      "properties": {
+        "seq": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "type": {
+          "const": "model.request"
+        },
+        "tokens_in": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cached_tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "messages": {
+          "type": "array"
+        },
+        "tools": {
+          "type": "array"
+        }
+      },
+      "required": [
+        "seq",
+        "type",
+        "tokens_in",
+        "cached_tokens",
+        "messages",
+        "tools"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "description": "The model's reply.",
+      "type": "object",
+      "properties": {
+        "seq": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "type": {
+          "const": "model.response"
+        },
+        "stop": {
+          "enum": [
+            "end",
+            "tool_call",
+            "max_tokens",
+            "refusal"
+          ]
+        },
+        "text": {
+          "type": "string"
+        },
+        "tool_calls": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "args": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "args"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "tokens_out": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "seq",
+        "type",
+        "stop",
+        "text",
+        "tool_calls",
+        "tokens_out"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "description": "The harness runs a tool.",
+      "type": "object",
+      "properties": {
+        "seq": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "type": {
+          "const": "tool.call"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "args": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "seq",
+        "type",
+        "id",
+        "name",
+        "args"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "description": "A tool's result, or its error when ok is false.",
+      "type": "object",
+      "properties": {
+        "seq": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "type": {
+          "const": "tool.result"
+        },
+        "id": {
+          "type": "string"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "output": {
+          "type": "string"
+        },
+        "tokens": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "seq",
+        "type",
+        "id",
+        "ok",
+        "output",
+        "tokens"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "description": "The answer delivered to the user.",
+      "type": "object",
+      "properties": {
+        "seq": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "type": {
+          "const": "assistant.deliver"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "seq",
+        "type",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "description": "The run ends.",
+      "type": "object",
+      "properties": {
+        "seq": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "type": {
+          "const": "run.end"
+        },
+        "reason": {
+          "enum": [
+            "end",
+            "max_turns",
+            "max_tokens",
+            "refusal",
+            "error"
+          ]
+        },
+        "turns": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "seq",
+        "type",
+        "reason",
+        "turns"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "description": "A block is added to the context window.",
+      "type": "object",
+      "properties": {
+        "seq": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "type": {
+          "const": "context.append"
+        },
+        "kind": {
+          "enum": [
+            "user",
+            "model",
+            "tool-call",
+            "tool-result",
+            "system",
+            "error"
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "tokens": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "seq",
+        "type",
+        "kind",
+        "label",
+        "tokens"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "description": "Events are replaced by a summary.",
+      "type": "object",
+      "properties": {
+        "seq": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "type": {
+          "const": "context.compact"
+        },
+        "replaced": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^e[1-9][0-9]*$"
+          }
+        },
+        "summary_tokens": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "seq",
+        "type",
+        "replaced",
+        "summary_tokens"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "description": "A permission rule decides a tool call.",
+      "type": "object",
+      "properties": {
+        "seq": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "type": {
+          "const": "permission.decision"
+        },
+        "tool": {
+          "type": "string"
+        },
+        "input": {
+          "type": "string"
+        },
+        "decision": {
+          "enum": [
+            "allow",
+            "ask",
+            "deny"
+          ]
+        },
+        "rule": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "seq",
+        "type",
+        "tool",
+        "input",
+        "decision",
+        "rule"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}
