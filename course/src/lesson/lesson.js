@@ -17,7 +17,7 @@ import { createCodeView } from './code-view.js';
 import { createWhatIf } from './whatif.js';
 import { createChecks } from './check-ui.js';
 import { lessonStatus } from './checks.js';
-import { prereqStatus, pager, lessonPlace, linkText, sectionList, SECTIONS } from './model.js';
+import { prereqStatus, pager, lessonPlace, linkText, sectionList, stickyTop, SECTIONS } from './model.js';
 import { markTerms } from './terms.js';
 
 const TIER_LABEL = { core: 'Core', depth: 'Depth', specialist: 'Specialist' };
@@ -82,7 +82,7 @@ function prereqList(bundle, index, store) {
       else if (p.passed) status = h('span', { class: 'pq-s done', 'data-status': 'passed' }, check(), 'Done');
       else status = h('span', { class: 'pq-s', 'data-status': 'open' }, 'Not done yet');
       return h('li', { 'data-prereq': p.id },
-        p.available ? h('a', { href: `#${p.slug}` }, name) : h('span', { class: 'pq-n' }, name),
+        p.available ? h('a', { href: `#${p.slug}` }, name) : h('span', null, name),
         status);
     })),
     h('p', { class: 'prereq-note' }, 'You can read this lesson first.'));
@@ -334,6 +334,19 @@ function build(el, { bundle, index, store, initialStep, head, onProgress }, undo
   });
   setStage(stage);
   undo(() => stage.destroy());
+
+  // Pinned, the stage sits under the index, or higher when it is taller than the viewport,
+  // so its caption is never below the screen (lesson.css reads --pin-top).
+  const stageEl = boardCol.firstElementChild;
+  const pin = () => boardCol.style.setProperty('--pin-top', `${stickyTop(window.innerHeight, stageEl.offsetHeight)}px`);
+  pin();
+  window.addEventListener('resize', pin);
+  const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(pin) : null;
+  if (sizes) sizes.observe(stageEl);
+  undo(() => {
+    window.removeEventListener('resize', pin);
+    if (sizes) sizes.disconnect();
+  });
 
   // Switching run keeps the step on screen (setRun clamps it), so Compare and the board line up;
   // the stage's run plate says which run it is.

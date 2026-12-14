@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createStore } from '../core/store.js';
-import { prereqStatus, pager, hotLines, lessonPlace, codeTokens, lineRanges, hotStatus, linkText, sectionList } from './model.js';
+import { prereqStatus, pager, hotLines, lessonPlace, codeTokens, lineRanges, hotStatus, linkText, sectionList, stickyTop } from './model.js';
 
 // The real course index and lesson bundle, written by `make build`.
 const INDEX = JSON.parse(readFileSync(new URL('../../dist/data/index.json', import.meta.url), 'utf8'));
@@ -51,6 +51,15 @@ test('sectionList leaves out sections the bundle lacks, and Sources when there a
   assert.deepEqual(sectionList({sections: {problem: 'x', check: 'y'}, sources: []}),
     [['problem', 'The problem'], ['check', 'Check']]);
   assert.deepEqual(sectionList({}), []);
+});
+
+test('stickyTop keeps the pinned stage under the index, or raises it so its foot stays on screen', () => {
+  assert.equal(stickyTop(860, 773), 46);
+  assert.equal(stickyTop(860, 806), 46);
+  assert.equal(stickyTop(860, 807), 45);
+  assert.equal(stickyTop(860, 946), -94);
+  assert.equal(stickyTop(0, 0), 46);
+  assert.equal(stickyTop(NaN, 800), 46);
 });
 
 test('prereqStatus marks a written prerequisite and whether it is passed', () => {

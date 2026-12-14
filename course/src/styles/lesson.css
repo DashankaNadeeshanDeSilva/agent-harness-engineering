@@ -23,7 +23,9 @@
   /* The column runs on a little past "Try it", so the board stays readable while its last
      lines are on screen; the stage is sticky inside it, under the index. */
   .lbody > .board-col { grid-area: 4 / 2 / 8; align-self: stretch; margin-bottom: -360px; }
-  .board-col > .stage { position: sticky; top: 46px; margin-top: 20px; }
+  /* --pin-top: under the index, or raised by lesson.js so a tall stage keeps its caption on screen. */
+  .board-col { --pin-top: 46px; }
+  .board-col > .stage { position: sticky; top: var(--pin-top); margin-top: 20px; }
   .lsec, [data-term-def] { scroll-margin-top: 64px; }
 }
 

@@ -157,3 +157,10 @@ export function sectionList(bundle) {
   if (bundle && Array.isArray(bundle.sources) && bundle.sources.length) out.push(['sources', 'Sources']);
   return out;
 }
+
+// The pinned stage's sticky top, in px: under the section index (46), or higher when the stage
+// is taller than the viewport allows, so its foot (the caption) stays 8px above the bottom.
+export function stickyTop(viewportH, stageH) {
+  if (!(viewportH > 0) || !Number.isFinite(stageH)) return 46;
+  return Math.min(46, viewportH - stageH - 8);
+}
