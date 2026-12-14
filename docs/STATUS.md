@@ -252,6 +252,11 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
   Right then Space steps and plays without scrolling; pinned captions on screen at every step.
   Step 6: `make test` 98/241/332, strict build passes. All 16 retained workers released; none
   left. **Run stopped at Task 17 Step 7 for the owner.** Nothing published.
+- 2026-12-14: **Owner decisions at the stop.** (1) Space while the board is pinned: keep as it
+  is. (2) Publish to the private course artifact: go. (3) GitHub release: as recommended:
+  redact the artifact slugs and local paths in a final commit of the public copy only (history
+  keeps them), keep the Orca run ids, full history with the noreply email, MIT, public repo
+  `agent-harness-engineering`; Pages later.
 
 # Build status: first lesson
 
