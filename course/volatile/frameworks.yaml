@@ -1,2 +1,69 @@
-# key: {vendor, name, text, as_of: YYYY-MM-DD, source: https://...}. Entries arrive in Task 19.
-{}
+# key: {vendor, name, text, as_of: YYYY-MM-DD, source: https://...}
+# Lesson 02.2 entries (keys starting loop.) come from research/m02.md, "Frameworks"; read 2026-12-14.
+
+loop.adk:
+  vendor: Google
+  name: Agent Development Kit (ADK), Python
+  text: >-
+    A Runner drives an LlmAgent through runner.run_async(..., run_config=...), calling the model and
+    running the function calls in each response until a final response or a transfer to another
+    agent. RunConfig(max_llm_calls=N) bounds it, 500 by default in the main-branch docs; past it the
+    run raises LlmCallsLimitExceededError, and 0 or less turns the limit off.
+  as_of: "2026-12-14"
+  source: https://github.com/google/adk-python/blob/main/docs/guides/agents/run_config/index.md
+
+loop.ai-sdk:
+  vendor: Vercel
+  name: AI SDK (TypeScript)
+  text: >-
+    generateText, streamText and the ToolLoopAgent class run the loop as steps, each one model
+    generation plus the tools it asked for, until the model stops for a reason other than tool calls
+    or a stopWhen condition is met. In AI SDK 7, generateText and streamText stop after one step by
+    default and ToolLoopAgent after isStepCount(20).
+  as_of: "2026-12-14"
+  source: https://ai-sdk.dev/docs/agents/loop-control
+
+loop.claude-agent-sdk:
+  vendor: Anthropic
+  name: Claude Agent SDK
+  text: >-
+    query() runs the loop the SDK shares with Claude Code, repeating until the model replies with no
+    tool calls, and ends with a ResultMessage that reports the outcome, cost and number of turns.
+    max_turns and max_budget_usd bound it, both with no limit by default; hitting one ends the run
+    with result subtype error_max_turns or error_max_budget_usd.
+  as_of: "2026-12-14"
+  source: https://code.claude.com/docs/en/agent-sdk/agent-loop
+
+loop.langgraph:
+  vendor: LangChain
+  name: LangGraph (Python)
+  text: >-
+    The developer draws the loop as a graph: a model node, a tool node such as the prebuilt
+    ToolNode, and a conditional edge that goes to the tool node when the last message has tool calls
+    and to END when it has none. recursion_limit bounds it in super-steps, not model calls, and
+    raises GraphRecursionError; the default is 10,007 from version 1.1.4, and 10,000 from 1.0.6 to
+    1.1.3.
+  as_of: "2026-12-14"
+  source: https://docs.langchain.com/oss/python/langgraph/graph-api
+
+loop.openai-agents-sdk:
+  vendor: OpenAI
+  name: OpenAI Agents SDK (Python)
+  text: >-
+    Runner.run calls the model for the current agent: a final output ends the loop, a handoff
+    switches agent, and tool calls are run, their results appended, and the model called again.
+    max_turns bounds it: a turn past the limit raises MaxTurnsExceeded, and max_turns=None turns the
+    limit off.
+  as_of: "2026-12-14"
+  source: https://openai.github.io/openai-agents-python/running_agents/
+
+loop.pydantic-ai:
+  vendor: Pydantic
+  name: Pydantic AI (Python)
+  text: >-
+    agent.run runs a graph of nodes (the user prompt, a model request, and a node that handles the
+    response and may call tools) until it reaches an End node; agent.iter steps through them one at
+    a time. UsageLimits(request_limit=N) bounds it, 50 by default when no limits are given, and a
+    run that hits a limit raises UsageLimitExceeded.
+  as_of: "2026-12-14"
+  source: https://pydantic.dev/docs/ai/core-concepts/agent/

@@ -20,7 +20,7 @@ def test_build_site(tmp_path):
     index = json.loads((tmp_path / "data/index.json").read_text())
     assert index["counts"]["lessons"] == 130
     bundle = json.loads((tmp_path / "data/lessons/02-2.json").read_text())
-    assert bundle["draft"] is True and len(bundle["stage"]["steps"]) == 9 and bundle["code"]["loop"]["lines"]
+    assert bundle["draft"] is False and len(bundle["stage"]["steps"]) == 9 and bundle["code"]["loop"]["lines"]
     html = (tmp_path / "index.html").read_text()
     assert '<meta name="claude:search"' in html and 'src="app.js"' in html
     assert subprocess.run(["node", "--check", str(tmp_path / "app.js")]).returncode == 0
@@ -28,8 +28,19 @@ def test_build_site(tmp_path):
     assert report["files"]["data/lessons/02-2.json"] == (tmp_path / "data/lessons/02-2.json").stat().st_size
 
 
+def as_draft(text: str) -> str:
+    """Lesson 02.2's text marked as a draft again, for the tests of --strict."""
+    return text.replace("build: v1\n", "build: v1\ndraft: true\n", 1)
+
+
 def test_strict_refuses_drafts(tmp_path):
-    with pytest.raises(BuildError, match="02.2 is a draft"): build_site(ROOT, tmp_path, strict=True)
+    root = fake_root(tmp_path / "root")
+    add_lesson(root, "m02/02-2-from-one-call-to-a-loop.md", as_draft(LESSON_02_2.read_text()))
+    with pytest.raises(BuildError, match="02.2 is a draft"): build_site(root, tmp_path / "out", strict=True)
+
+
+def test_strict_builds_the_finished_lesson(tmp_path):
+    assert build_site(ROOT, tmp_path, strict=True)["lessons"] == ["02.2"]
 
 
 def test_lesson_bundle_shape(tmp_path):
@@ -38,14 +49,15 @@ def test_lesson_bundle_shape(tmp_path):
     assert list(bundle) == ["id", "slug", "title", "summary", "tier", "minutes", "prerequisites", "build", "draft",
                             "terms", "sources", "sections", "stage", "code", "checks", "frameworks"]
     assert set(bundle["code"]["loop"]) == {"file", "region", "language", "lines"}
-    assert bundle["code"]["loop"]["region"] == "run-loop" and bundle["frameworks"] == []
-    # Two placeholder check items for Task 18's browser check; Task 19 replaces them.
+    assert bundle["code"]["loop"]["region"] == "run-loop"
+    names = [f["name"] for f in bundle["frameworks"]]
+    assert len(names) >= 3 and names == sorted(names, key=str.casefold)
     assert [(c["id"], c["kind"], c.get("before")) for c in bundle["checks"]] == [
-        ("who-runs", "choose", None), ("next-step", "predict", "run-tool")]
+        ("after-tool-call", "predict", "run-tool"), ("model-memory", "choose", None), ("loop-ends", "choose", None)]
     assert all(isinstance(r[0], int) for s in bundle["stage"]["steps"] for rs in s["code"].values() for r in rs)
     entry = next(l for p in json.loads((tmp_path / "data/index.json").read_text())["parts"]
                  for m in p["modules"] for l in m["lessons"] if l["id"] == "02.2")
-    assert (entry["available"], entry["slug"], entry["draft"]) == (True, "from-one-call-to-a-loop", True)
+    assert (entry["available"], entry["slug"], entry["draft"]) == (True, "from-one-call-to-a-loop", False)
 
 
 def test_index_html(tmp_path):
@@ -223,6 +235,8 @@ def test_command_prints_a_size_table(tmp_path):
 
 
 def test_command_strict_fails_with_one_line_per_problem(tmp_path):
-    result = run_build("--root", str(ROOT), "--out", str(tmp_path), "--strict")
+    root = fake_root(tmp_path / "root")
+    add_lesson(root, "m02/02-2-from-one-call-to-a-loop.md", as_draft(LESSON_02_2.read_text()))
+    result = run_build("--root", str(root), "--out", str(tmp_path / "out"), "--strict")
     assert result.returncode == 1
     assert "course/lessons/m02/02-2-from-one-call-to-a-loop.md: lesson 02.2 is a draft" in result.stderr
