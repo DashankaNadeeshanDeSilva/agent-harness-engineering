@@ -21,9 +21,9 @@ review and merge.
 | 12 Player, router, store, format | merged | ctx_e14fa58570c9 / t12-player-router-store | ed78877, 4ea2418 | make test-js red → 70 tests pass; 8 mutation breaks each caught; re-review all FIXED | choices where plan is silent listed in report |
 | 13 Visual system and shell | merged | ctx_44562e0c8e84 / t13-visual-shell | d964e74, 4920c09 | make test-js red → 103 pass; shell 49,904 of 200,000 B; browser check on 8713 light/dark, 1280/400: 130 entries, Core filter 64, routes never blank, failed-bundle Retry works, no overflow | impeccable full flow not run (needs PRODUCT.md, outside files); reduced motion not emulated |
 | 14 Stage and sequence renderer | merged | ctx_fac339f5fadc / t14-stage-sequence | 078241f, d93efba | 122 JS tests; reviewer drove the real stage headless: Step 7 loop and held ArrowRight leave exactly the current step, stale animations cancelled; worker's browser Steps 6-7 by DOM query | reduced motion and 400px not verified in a real browser; Space scope is an owner decision |
-| 15 Window renderer | fixing | ctx_ff68c9640703 / t15-window-renderer | d571d93 | 134 JS tests; browser on 8715: both runs every step, chip = block sum, gauge ok, rapid input leaves step 6's blocks | reduced motion not verified in a real browser; 400px measured with CSS zoom |
+| 15 Window renderer | merged | ctx_ff68c9640703 / t15-window-renderer | 49ee3f5, 992b466 | 136 JS tests; browser on 8715: both runs every step, chip = block sum, gauge ok, rapid input leaves step 6's blocks | reduced motion not verified in a real browser; 400px measured with CSS zoom |
 | 16 Ledger and inspector | in review | ctx_72de18246aa5 / t16-ledger-inspector | 0eb36f4 | 140 JS tests; browser on 8716: Step 5, rapid input, held ArrowRight by DOM query, no console errors | 400px via iframe; remembered-tab pref not done (one tab); copies sequence kind names |
-| 17 Lesson page, code view, what-if | running | ctx_acec3000267c / t17-lesson-page | | | |
+| 17 Lesson page, code view, what-if | in review | ctx_acec3000267c / t17-lesson-page | 31a72ab | 135 JS tests; browser on 8717: Step 5 by DOM query incl. rapid input and page not scrolling with a code block | 16-row ledger check deferred (T16 not merged); 400px via iframe; reduced motion not verified |
 | 18 Checks and progress | waiting | | | | |
 | 19 Write lesson 02.2 | waiting | | | | |
 | 20 Fact-check, publish, hand over | waiting | | | | |
@@ -177,3 +177,6 @@ review and merge.
   they are not to scale. Token counts are estimates at four characters per token."; (2) a
   computed label says the column is scaled to the run's largest window, not to the capacity,
   because the column fills while the gauge reads ~0.15%. Nit: column grows beyond 18 blocks.
+- 2026-12-14: T15 re-review CLEAN (note, scale label, column growth FIXED), merged; `make test`
+  green (92, 191, 136 JS). T16 must now rebase onto first-lesson (shared stage.js/stage.css).
+  Sequence colour fix sent to T14's worker.
