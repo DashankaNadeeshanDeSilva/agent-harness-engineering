@@ -8,7 +8,7 @@ review and merge.
 |---|---|---|---|---|---|
 | 0 Project instructions and skills | merged | ctx_51f3ae1aae59 / t00-project-docs | 25ec0cc, 95f00fa | checker red (7 missing) → exit 0; mutation test of checker (13 defects caught); CLAUDE.md 75 lines; skill bodies 63-116 lines | skill pressure tests not run (no sub-agents for workers); T20 must strip 'which task builds it' notes |
 | 1 Scaffold and runtime probe | merged | ctx_d463b9192425 / t01-scaffold-probe | ba93fdf | make test red→green (3 suites); probe: script, module, fetch, storage, hash all ok; artifact private, v1797235442-f27a | make build fails until T10 (expected) |
-| 2 Research brief | fixing | ctx_ae72a56cb266 / t02-research-brief | ebe7152 | 28 sources (26 opened, 9 orgs); 6 frameworks from 6 vendors; no topic claim cites a not-opened source (author's script) | being fact-checked at the source by a web-capable read-only reviewer |
+| 2 Research brief | merged | ctx_ae72a56cb266 / t02-research-brief | 1dc3e9e, 53f85e2, 959d006 | 34 sources (32 opened, 9 orgs); 6 frameworks from 6 vendors; every framework default and the incident re-checked at the source by the reviewer; no topic claim cites a not-opened source | grammar nit at L262 (Claims not confirmed); only one primary incident found (Anthropic) |
 | 3 Harness plumbing | merged | ctx_dca763cf35e7 / t03-harness-plumbing | 011899d | make test-harness red (import) → 69 passed | message_tokens estimates the concatenation; TraceWriter truncates on creation |
 | 4 Harness v0 | merged | ctx_2fee13b3d636 / t04-harness-v0 | 72701d8, 2639012 | test_v00 red → 5 passed; golden trace re-run byte-identical; tokens 28+6=34 | a `tool_call` reply fails run.end schema validation (no reason value; not mapped, as instructed) |
 | 5 Harness v1 | merged | ctx_7825bcba1469 / t05-harness-v1 | 27b0fe4, 6d39f10 | test_v01 red → 18 passed (92 harness after fixes); traces 14 and 18 events, regenerate byte-identical; CLI summaries 3/2/end, 4/3/end | 9 design choices listed for review; README's v0 section unverified on its branch |
@@ -109,3 +109,10 @@ review and merge.
   harness, 97 build, 70 JS). Accepted the worker's choice: a lesson source `date` may be
   YYYY-MM-DD, YYYY-MM or YYYY; `as_of` must be a full real date.
 - 2026-12-14: T8 started.
+- 2026-12-14: T2 re-review: 9 of 10 FIXED, sources 29-34 confirmed at the pages, six framework
+  entries confirmed. Second round sent back: L73 "model keeps nothing between calls" cites a
+  Gemini page where server-held state is the default (should-fix); which Gemini API each claim
+  is about; Responses API tool-call item. This is T2's second review round (limit: three).
+- 2026-12-14: T2 second re-review: A, B, C FIXED. Merged after two review rounds. Left: a
+  grammar nit at L262 in `## Claims not confirmed` (no lesson cites it). For T19: step 5's
+  "keeps nothing between calls" must use the brief's qualified per-API wording at L73.
