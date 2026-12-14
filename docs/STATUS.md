@@ -197,6 +197,13 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
   pinned stage's sticky offset never changes in a real viewport because `pin()` measures
   `boardCol.firstElementChild` (not `[data-stage]`), so long steps still push the caption below
   the screen (the worker's iframe check did not catch it). One-line fix.
+- 2026-12-14: **Owner request: publish as open source on GitHub.** Decisions: prepare now, publish
+  only after the build ends and on the owner's OK; public repo
+  `DashankaNadeeshanDeSilva/agent-harness-engineering`; MIT; full `strip-board` history with
+  author/committer emails rewritten to the GitHub noreply address in the published copy only;
+  a public README. A sub-agent prepares it in a separate clone in the scratchpad (audit for
+  secrets, personal data and artifact slugs; README, LICENSE, a repeatable PUBLISH procedure);
+  it creates and pushes nothing, and does not touch this repository or the workers.
 
 # Build status: first lesson
 
