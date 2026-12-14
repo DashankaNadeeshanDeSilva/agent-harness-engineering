@@ -313,3 +313,39 @@ test('a predict item already done opens on the revealed step', () => {
     assert.equal(one(host, byAttr('data-stage')).getAttribute('data-step'), '3');
   }));
 });
+
+function reopenedShown(host) { return !one(host, byAttr('data-lesson-reopened')).hidden; }
+
+test('a lesson passed before a check was added is reopened, then done again with no new markPassed', () => {
+  withFakePage(() => {
+    const host = new FakeElement('div');
+    const { store, calls } = recordingStore({ passed: { L: '2026-12-14T10:00:00.000Z' }, checks: { L: { who: true } } });
+    let passed = 0;
+    createChecks(host, { items: [WHO, BOTH], store, lessonId: 'L', onPassed: () => passed++ });
+    assert.equal(doneShown(host), false);
+    assert.equal(reopenedShown(host), true);
+    assert.equal(one(host, byAttr('data-lesson-reopened')).textContent,
+      'You passed this lesson before a check was added. Answer the new one to finish it again.');
+    assert.equal(one(host, byAttr('data-check-tally')).textContent, '1 of 2 checks answered right');
+    assert.equal(passed, 0);
+    answer(host, 'both', [0, 2]);
+    assert.equal(doneShown(host), true);
+    assert.equal(reopenedShown(host), false);
+    assert.equal(calls.some((c) => c[0] === 'markPassed'), false);
+    assert.equal(store.isPassed('L'), true);   // the passed record is kept throughout
+    assert.equal(passed, 1);                   // the page learns the lesson is done again
+  });
+});
+
+test('a lesson never passed shows neither Lesson done nor the reopened note until it passes', () => {
+  withFakePage(() => {
+    const host = new FakeElement('div');
+    const { store } = recordingStore({ checks: { L: { who: true } } });
+    createChecks(host, { items: [WHO, BOTH], store, lessonId: 'L' });
+    assert.equal(doneShown(host), false);
+    assert.equal(reopenedShown(host), false);
+    answer(host, 'both', [0, 2]);
+    assert.equal(doneShown(host), true);
+    assert.equal(reopenedShown(host), false);
+  });
+});
