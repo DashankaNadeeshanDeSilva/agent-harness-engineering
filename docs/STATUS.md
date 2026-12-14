@@ -223,3 +223,4 @@ review and merge.
   changes logic; small fixes are checked by the coordinator from the diff and the tests.
   (2) The leftover DevTools Chrome (pid 43944) was stopped with the owner's permission; the
   chrome-devtools profile is free again for reduced-motion and 400px checks.
+- 2026-12-14: Owner confirmed: no provider API keys for now (owner will supply them later); nothing in this plan needs them. The stage-key scope question stays open; the plan's rule stays in place.
