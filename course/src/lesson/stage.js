@@ -122,7 +122,9 @@ let made = 0;   // a unique name for each stage's speed radios
 // writes the hash. `registry` maps renderer names to their makers; tests pass a stub.
 // compare: { a: { label, run }, b: { label, run } } or null. With controls, it adds Compare runs.
 // ledgerEl: where the ledger goes; by default it sits inside the stage, after the caption.
-export function createStage(el, { run, store, slug, initialStep = 1, controls = true, route = true, onStep, compare = null, registry = RENDERERS, ledgerEl = null } = {}) {
+// originEl: where the origin note goes; by default it is the stage's last line.
+// keyHelp: false leaves out the key line, for a page that prints it beside the stage.
+export function createStage(el, { run, store, slug, initialStep = 1, controls = true, route = true, onStep, compare = null, registry = RENDERERS, ledgerEl = null, originEl = null, keyHelp = true } = {}) {
   const reducedQuery = typeof matchMedia === 'function' ? matchMedia(REDUCED) : null;
   const firstRun = run;
   let current = null;        // the Run on screen
@@ -186,7 +188,7 @@ export function createStage(el, { run, store, slug, initialStep = 1, controls = 
       h('div', { class: 'controls' },
         h('div', { class: 'transport', role: 'group', 'aria-label': 'Step controls' }, ui.back, ui.play, ui.next, ui.replay),
         ui.rail, ui.speed, ui.compare),
-      h('p', { class: 'keys' },
+      keyHelp && h('p', { class: 'keys' },
         'While the stage is on screen: ', h('kbd', null, 'Left'), ' and ', h('kbd', null, 'Right'), ' step, ',
         h('kbd', null, 'Space'), ' plays or pauses, ', h('kbd', null, 'R'), ' replays, ',
         h('kbd', null, '1'), ' to ', h('kbd', null, '9'), ' jump.'));
@@ -198,9 +200,10 @@ export function createStage(el, { run, store, slug, initialStep = 1, controls = 
     controlsEl,
     capHost,
     ledgerEl ? null : ledgerHost,
-    origin);
+    originEl ? null : origin);
   el.append(root);
   if (ledgerEl) ledgerEl.append(ledgerHost);
+  if (originEl) originEl.append(origin);
 
   // ---- the key rule: how much of the view is on screen ----
   // Without IntersectionObserver the ratio stays 0, so keys act only with focus inside.
@@ -285,17 +288,6 @@ export function createStage(el, { run, store, slug, initialStep = 1, controls = 
     }
     ui.scrub.value = String(n);
     ui.scrub.setAttribute('aria-valuetext', `Step ${fmtInt(n)} of ${fmtInt(count())}: ${current.steps[index].name}`);
-    keepChipInView(ui.chipLinks[index]);
-  }
-
-  // Scrolls the chip row sideways, never the page, so the current chip is in view.
-  function keepChipInView(a) {
-    const row = ui.chips;
-    if (typeof row.scrollTo !== 'function' || !a.parentElement) return;
-    const start = a.parentElement.offsetLeft;
-    const end = start + a.parentElement.offsetWidth;
-    if (start >= row.scrollLeft && end <= row.scrollLeft + row.clientWidth) return;
-    row.scrollTo({ left: Math.max(0, start - 24), behavior: reduced() ? 'auto' : 'smooth' });
   }
 
   // Both runs at the step on screen, each clamped to its own length.
@@ -442,6 +434,7 @@ export function createStage(el, { run, store, slug, initialStep = 1, controls = 
     if (cmp) cmp.destroy();
     ledger.destroy();
     ledgerHost.remove();
+    origin.remove();
     root.remove();
   }
 

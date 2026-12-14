@@ -1,73 +1,42 @@
-/* The code view in "Under the hood": a harness region as the build highlighted it
-   (Pygments classes), with the lines the current step runs marked. Syntax colour is kept
-   quiet and apart from the six harness roles: keywords in ink-blue, strings in teal,
-   numbers in rust, comments in grey italic. A marked line is told by its tint, a solid
-   gutter mark and a bold line number, and the lines are also named in words above the code.
-   Each colour is light-dark() of two six-digit hex colours, so the test can compute
-   contrast in both schemes; the scheme itself is set in tokens.css. */
-:root {
-  --code-bg: light-dark(#f3f5f1, #1c2220);
-  --code-hot: light-dark(#f4e9c2, #2f2c1c);
-  --code-ink: light-dark(#1b211c, #e5e9e3);
-  --code-kw: light-dark(#2532a8, #a3adff);
-  --code-str: light-dark(#0b6559, #6fd0bd);
-  --code-num: light-dark(#9a3412, #f2a27e);
-  --code-com: light-dark(#535d56, #a2aca5);
-  --code-fn: light-dark(#1b211c, #e5e9e3);
-  --code-bi: light-dark(#6a3a9c, #c9aaf5);
-  --code-op: light-dark(#4b564e, #b4bdb6);
-}
+/* The printed listing in "Under the hood": a harness region as the build highlighted it
+   (Pygments classes), printed in ink on paper stock like the board's strips. Keywords and
+   function names are bold, comments muted italic; colour stays with the six harness roles.
+   A line the current step runs is told by the marker tint, a gutter bar and a bold line
+   number, and the status line names the lines in words. */
 
-.code { margin: 20px 0 0; min-width: 0; border-top: 2px solid var(--ink); }
-.code + .code { margin-top: 28px; }
+.code {
+  margin: 22px 0 0; min-width: 0;
+  background: var(--stock); border-radius: 3px;
+  box-shadow: 0 1px 0 var(--stock-edge), 0 10px 18px -14px var(--shadow);
+}
 .code-cap {
-  display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px;
-  padding: 10px 0 8px;
-  font-size: 14px; color: var(--muted);
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 9px 12px 7px;
+  font-size: 13.5px; color: var(--muted); font-variation-settings: 'wdth' var(--wdth-chrome);
 }
-.code-file { font: 500 14px/1.4 var(--font-mono); color: var(--ink); overflow-wrap: anywhere; }
-.code-region b { font-weight: 600; color: var(--ink); font-family: var(--font-mono); }
-.code-hotl { flex-basis: 100%; margin: 0; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.code-hotl b { color: var(--ink); font-weight: 600; }
+.code-file, .code-region b { font: 500 13.5px/1.3 var(--font-mono); color: var(--ink); overflow-wrap: anywhere; }
+.code-status {
+  margin: 0; padding: 6px 12px;
+  border-top: 1px solid var(--line); border-bottom: 1px dashed var(--line);
+  font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums; font-variation-settings: 'wdth' var(--wdth-chrome);
+}
+.code[data-idle] .code-status { color: var(--muted); }
 
-/* The block scrolls on its own, both ways; the page never does. */
+/* The listing scrolls on its own, both ways; the page never does. */
 .code-scroll {
-  position: relative;
-  max-height: min(26em, 60vh);
-  overflow: auto;
-  overscroll-behavior: contain;
-  background: var(--code-bg);
-  border: 1px solid var(--rule);
-  border-top: 0;
-  scrollbar-color: var(--rule) var(--code-bg);
+  max-height: min(26em, 60vh); overflow: auto; overscroll-behavior: contain;
+  border-radius: 0 0 3px 3px;
+  scrollbar-width: thin; scrollbar-color: var(--rail-deep) transparent;
 }
-.code-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.code-pre { margin: 0; padding: 8px 0; min-width: max-content; font: 400 14px/1.6 var(--font-mono); color: var(--code-ink); tab-size: 4; }
-.code-pre::selection, .code-pre ::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); }
-
-.cl { display: grid; grid-template-columns: 4.5ch 14px max-content; padding-right: 20px; }
-.cl-n {
-  padding-right: 1ch;
-  text-align: right; color: var(--muted);
-  font-variant-numeric: tabular-nums;
-  user-select: none;
-}
-.cl-m { align-self: stretch; }
+.code-scroll:focus-visible { outline-offset: -2px; }
+.code-pre { margin: 0; padding: 8px 0 10px; min-width: max-content; font: 400 13.5px/22px var(--font-mono); tab-size: 4; }
+.cl { display: grid; grid-template-columns: 46px max-content; padding-right: 14px; }
+.cl-n { padding-right: 12px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; user-select: none; }
 .cl-t { white-space: pre; }
+.cl[data-hot] { background: var(--mark); }
+.cl[data-hot] .cl-n { color: var(--ink); font-weight: 600; box-shadow: inset 3px 0 0 var(--ink); }
 
-.cl[data-hot] { background: var(--code-hot); }
-.cl[data-hot] .cl-n { color: var(--ink); font-weight: 600; }
-.cl[data-hot] .cl-m { background: var(--accent); clip-path: polygon(0 18%, 70% 50%, 0 82%); }
-
-/* Pygments token classes. */
-.code-pre .k, .code-pre .kc, .code-pre .kd, .code-pre .kn, .code-pre .kp,
-.code-pre .kr, .code-pre .kt, .code-pre .ow { color: var(--code-kw); font-weight: 600; }
-.code-pre .s, .code-pre .s1, .code-pre .s2, .code-pre .sa, .code-pre .sb, .code-pre .sc,
-.code-pre .se, .code-pre .sh, .code-pre .si, .code-pre .sx, .code-pre .sr, .code-pre .ss { color: var(--code-str); }
-.code-pre .m, .code-pre .mi, .code-pre .mf, .code-pre .mh, .code-pre .mo, .code-pre .mb, .code-pre .il { color: var(--code-num); }
-.code-pre .c, .code-pre .c1, .code-pre .cm, .code-pre .ch, .code-pre .cs, .code-pre .cp,
-.code-pre .cpf, .code-pre .sd { color: var(--code-com); font-style: italic; }
-.code-pre .nf, .code-pre .fm { color: var(--code-fn); font-weight: 600; }
-.code-pre .nb, .code-pre .bp, .code-pre .nc, .code-pre .ne, .code-pre .nd { color: var(--code-bi); }
-.code-pre .o, .code-pre .p { color: var(--code-op); }
+/* Pygments token classes, in ink: weight and slant only. */
+.code-pre :is(.k, .kc, .kd, .kn, .kp, .kr, .kt, .ow, .nf, .fm) { font-weight: 600; }
+.code-pre :is(.c, .c1, .cm, .ch, .cs, .cp, .cpf, .sd) { color: var(--muted); font-style: italic; }
+.cl[data-hot] :is(.c, .c1, .cm, .ch, .cs, .cp, .cpf, .sd) { color: var(--ink); }
 .code-pre .err { text-decoration: underline wavy var(--k-error); }
