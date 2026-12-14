@@ -12,7 +12,7 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
 | 2 Bundler comment fix and minifier (b) | merged | ctx_6207b87f18ab / s02-minifier | 568e005 | tests red→green; make test 98/234/209 on the merge; shell 145,241 B minified (was 176,460+); node --check ok; reviewer: 30+ JS and CSS probes identical before/after, suite-on-minified test mutation-checked | review CLEAN (round 1) |
 | 3 Lesson-done mark (e) | merged | ctx_0c3e899da14b / s03-lesson-done | 682a29e | tests red→green; make test 98/195/203 on the merge; worker browser check on 8803: done, reopened note, passed time unchanged | review CLEAN (round 1); no coordinator DevTools check (no layout change) |
 | 4 v0 on a tool-call reply (f) | merged | ctx_af1ab3797b50 / s04-v0-tool-call | 3da341f | tests red→green; make test 98/195/199; reviewer re-ran v0 with `--offer-read-file`: golden trace byte-identical; single-call region md5 unchanged | review CLEAN (round 1) |
-| 5 Stage-key rule | merged | ctx_fe600d15aef5 / s05-stage-keys | edabdda, 4179f54 | tests red→green; make test 98/234/253; worker real-key browser check on 8805: Space off screen scrolls (4749→6381, step 1), on screen steps/plays without scrolling, own-keys scrollers keep arrows, Space on Next presses once | review round 1 FINDINGS (1 should-fix), round 2 from the diff; **coordinator DevTools check pending** (profile locked) |
+| 5 Stage-key rule | merged | ctx_fe600d15aef5 / s05-stage-keys | edabdda, 4179f54 | tests red→green; make test 98/234/253; worker real-key browser check on 8805: Space off screen scrolls (4749→6381, step 1), on screen steps/plays without scrolling, own-keys scrollers keep arrows, Space on Next presses once | review round 1 FINDINGS (1 should-fix), round 2 from the diff; coordinator DevTools check PASS (see log) |
 | 6 Tokens and typography | merged | ctx_48367d84ebae / s06-tokens | 31fda06 | tests red→green (16 JS + fonts + glyph); make test 98/236/258; worker browser check on 8806: light/dark follow the system, all six font faces load, no glyphs, no overflow; reviewer computed contrast of every token pair in both schemes | review CLEAN of blockers; 2 should-fix deferred by coordinator to Tasks 8 and 14 (files they replace) |
 | 7 Board layout and flat rack | merged | ctx_9b7ff1455b36 / s07-board-layout | 2e32922, 5a03c26 | tests red→green, 6 mutations caught; reviewer computed every step of both 02.2 runs: rack = window blocks, bundles sum to tokens_in, plates = metrics | review round 1 FINDINGS (2 should-fix), round 2 checked by coordinator from the diff |
 | 8 Board renderer, switch to it | running | ctx_19f689ab7bb9 / s08-board | | | |
@@ -97,6 +97,13 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
   appears (Tasks 10, 12); glyph test does not scan index.html or CSS escapes (none present);
   `changed.js` comment still shows an arrow; `color-mix(--accent ...)` hovers are now no-ops.
 - 2026-12-14: Wave 3 started from c16906e: Tasks 8, 9, 10, 14 (merge order 8, 9, 10 for stage.js).
+- 2026-12-14: Owner allowed stopping the leftover DevTools Chrome (pid 73701, its MCP 61085);
+  both stopped. Coordinator DevTools check of Task 5 on strip-board c16906e: 1280x860 dark +
+  reduced motion: off screen, Space scrolls (4855 to 5694), player stays paused at step 1; on
+  screen, Right Right steps without scroll and Space plays (dwell per step is long, about 8 s);
+  400x800 light: data-keys off at top, on at the view (1,102 px tall), no sideways overflow;
+  40 animated gotos then goto(6) leave step 6; 0 animations under reduced motion; console only
+  the favicon 404 (pre-existing).
 
 # Build status: first lesson
 
