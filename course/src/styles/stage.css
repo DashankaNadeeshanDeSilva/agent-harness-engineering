@@ -1,0 +1,183 @@
+/* The stage: renderers side by side (stacked when the stage is under 820px wide), then the
+   caption with the controls beside the metrics strip and the what-changed list. Same bench
+   language as the shell: flat, hairline rules, colour only for the six roles, and every
+   state also told by a shape, a size or a word. */
+
+/* A lesson with a stage gets a wider column; prose keeps its own measure. */
+.lesson:has([data-stage]) { max-width: 1180px; }
+
+.stage {
+  container: stage / inline-size;
+  margin-top: 20px;
+  border-top: 2px solid var(--ink);
+}
+
+/* ---- colour roles, shared by arrows, dots and the key ---- */
+.k-user { --k: var(--k-user); }
+.k-model { --k: var(--k-model); }
+.k-tool-call { --k: var(--k-toolcall); }
+.k-tool-result { --k: var(--k-toolresult); }
+.k-system { --k: var(--k-system); }
+.k-error { --k: var(--k-error); }
+.k-transport { --k: var(--ink); }
+
+/* ---- renderers ---- */
+.stage-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; background: var(--rule); }
+.stage-row[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.stage-view { min-width: 0; background: var(--surface); padding: 14px clamp(8px, 2cqi, 20px) 12px; }
+@container stage (max-width: 819px) {
+  .stage-row[data-count="2"] { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Below 460px the diagram scrolls inside its own figure instead of shrinking its labels. */
+.seq-fig { margin: 0; overflow-x: auto; }
+.seq { display: block; width: 100%; min-width: 460px; max-width: 620px; height: auto; margin: 0 auto; overflow: visible; }
+.seq text { font-family: var(--font-text); font-size: 12px; fill: var(--ink); font-variant-numeric: tabular-nums; }
+.seq .seq-lane-l { font: 600 16px var(--font-display); letter-spacing: 0.01em; }
+.seq-life { stroke: var(--rule); stroke-width: 1; stroke-dasharray: 2 4; }
+
+.seq-row { --k: var(--ink); transition: opacity 0.18s ease-out; }
+.seq-line { stroke: var(--k); stroke-width: 1.5; }
+.seq-head, .seq-mark { fill: var(--k); }
+.seq-mark.hollow { fill: var(--surface); stroke: var(--k); stroke-width: 1.5; }
+.seq-mark.cross, .seq-mark.bar { fill: none; stroke: var(--k); stroke-width: 2; stroke-linecap: square; }
+
+.seq-row[data-state="future"] { opacity: 0.22; }
+.seq-row[data-state="future"] .seq-line { stroke-dasharray: 3 4; }
+.seq-row[data-state="future"] .seq-label { visibility: hidden; }
+.seq-row[data-state="past"] { opacity: 0.62; }
+.seq-row[data-state="now"] .seq-line { stroke-width: 2.5; }
+.seq .seq-row[data-state="now"] .seq-label { font-weight: 600; font-size: 12.5px; }
+
+.seq-step rect { fill: transparent; }
+.seq .seq-step text { font-weight: 600; fill: var(--muted); }
+.seq-step[data-state="future"] { opacity: 0.45; }
+.seq-step[data-state="now"] rect { fill: var(--ink); }
+.seq .seq-step[data-state="now"] text { fill: var(--bg); }
+
+.seq-dot { fill: var(--k); stroke: var(--surface); stroke-width: 2; opacity: 0; }
+
+.seq-key {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px;
+  margin: 10px 0 0; padding: 8px 0 0; list-style: none;
+  border-top: 1px solid var(--rule);
+  font-size: 13px; color: var(--muted);
+}
+.seq-key li { display: inline-flex; align-items: center; gap: 6px; }
+.seq-key svg { width: 14px; height: 14px; overflow: visible; }
+.seq-key .seq-mark.hollow { fill: var(--surface); }
+
+/* ---- caption, controls, metrics, what changed ---- */
+.stage-deck {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 20px clamp(20px, 4cqi, 44px);
+  padding-top: 18px;
+}
+@container stage (max-width: 819px) {
+  .stage-deck { grid-template-columns: minmax(0, 1fr); }
+}
+
+.cap { min-height: 8.5em; }
+.cap-meta {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px;
+  margin: 0; font-size: 13px; color: var(--muted);
+}
+.cap-n { font-variant-numeric: tabular-nums; }
+.role {
+  --r: var(--ink);
+  display: inline-flex; align-items: center;
+  padding: 1px 8px;
+  border: 1.5px solid var(--r);
+  color: var(--r);
+  font-weight: 600;
+}
+.role[data-role="problem"] { --r: var(--role-problem); }
+.role[data-role="technique"] { --r: var(--role-technique); }
+.role[data-role="solution"] { --r: var(--role-solution); }
+.role[data-role="trade-off"] { --r: var(--role-tradeoff); }
+.role[data-role="insight"] { --r: var(--role-insight); }
+.cap-name { margin: 8px 0 0; font: 600 clamp(26px, 3cqi, 32px)/1.05 var(--font-display); text-wrap: balance; }
+.cap-text { margin: 8px 0 0; max-width: 62ch; font-size: 17px; text-wrap: pretty; }
+
+.stage-ctl { margin-top: 16px; }
+.ctl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sbtn {
+  display: inline-flex; align-items: center; gap: 8px;
+  min-height: 44px; padding: 0 14px;
+  background: var(--bg); color: var(--ink);
+  border: 1px solid var(--ink);
+  font-size: 15px; font-weight: 600;
+}
+.sbtn:hover { background: var(--soft); }
+.sbtn[data-ctl="next"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.sbtn[data-ctl="next"]:hover { background: color-mix(in srgb, var(--accent) 84%, var(--ink)); }
+.sbtn.quiet { border-color: var(--rule); font-weight: 500; }
+.sbtn[aria-disabled="true"] { opacity: 0.4; cursor: default; }
+.sbtn[aria-disabled="true"]:hover { background: var(--bg); }
+.sbtn[data-ctl="next"][aria-disabled="true"]:hover { background: var(--accent); }
+.ico { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: square; }
+.ico-slot { display: inline-flex; }
+[data-ctl="play"] .ico { fill: currentColor; stroke: none; }
+.speed { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+.speed select {
+  min-height: 44px; padding: 0 8px;
+  background: var(--bg); color: var(--ink);
+  border: 1px solid var(--ink); border-radius: 0;
+  font: 16px var(--font-text); font-variant-numeric: tabular-nums;
+}
+
+.dots { display: flex; flex-wrap: wrap; gap: 2px; margin: 12px 0 0; padding: 0; list-style: none; }
+.dot {
+  display: inline-grid; place-items: center;
+  width: 36px; height: 36px; padding: 0;
+  background: none; border: 0;
+}
+.dot:hover { background: var(--soft); }
+.dot-m { width: 10px; height: 10px; border: 1.5px solid var(--ink); background: transparent; }
+.dot[data-state="past"] .dot-m { background: var(--ink); }
+.dot[aria-current="step"] .dot-m {
+  width: 14px; height: 14px;
+  background: var(--accent); border-color: var(--accent);
+  outline: 2px solid var(--ink); outline-offset: 2px;
+}
+.keys { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+.keys kbd {
+  display: inline-block; min-width: 1.6em; padding: 0 4px;
+  border: 1px solid var(--rule); border-bottom-width: 2px;
+  font: 13px/1.4 var(--font-text); color: var(--ink); text-align: center;
+}
+
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 0 14px; margin: 0; }
+.chip { position: relative; padding: 8px 0 10px; border-top: 2px solid var(--rule); }
+.chip dt { font-size: 13px; color: var(--muted); }
+.chip dd { margin: 2px 0 0; font: 600 34px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.chip .chg { display: none; }
+.chip[data-changed] { border-top-color: var(--accent); }
+.chip[data-changed] .chg {
+  display: inline-block; position: absolute; top: 8px; right: 0;
+  font-size: 13px; font-weight: 600; color: var(--accent);
+}
+
+.changed { margin-top: 14px; }
+.changed h3 { margin: 0 0 4px; font-size: 14px; font-weight: 600; }
+.chg-list { margin: 0; padding: 0; list-style: none; font-size: 14px; }
+.chg-list li {
+  display: grid; grid-template-columns: 1.4em minmax(0, 1fr);
+  padding: 5px 0; border-bottom: 1px solid var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+.chg-list li.none, .chg-list li:not([data-op]) { display: block; color: var(--muted); }
+.chg-list .op { font-weight: 700; }
+.chg-list [data-op="add"] .op { color: var(--accent); }
+
+.stage-origin {
+  max-width: 80ch;
+  margin: 18px 0 0; padding-top: 10px;
+  border-top: 1px solid var(--rule);
+  font-size: 14px; color: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seq-row { transition: none; }
+}
