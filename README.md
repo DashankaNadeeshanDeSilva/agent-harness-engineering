@@ -30,7 +30,6 @@ course/
   lessons/        lesson source files in Markdown
   volatile/       dated facts, each with as_of and source
   src/            the plain-JavaScript course runtime and its tests
-  probe/          the artifact runtime probe page
   publish.json    the private artifact the course is published to
   dist/           build output (not in git)
 docs/             design, plans, syllabus and notes

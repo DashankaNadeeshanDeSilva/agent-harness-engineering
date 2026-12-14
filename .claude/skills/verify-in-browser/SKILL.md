@@ -8,8 +8,7 @@ description: Use when a task has a browser check of the built course in course/d
 Rests on: plan "How tasks are run", Shared Contracts "DOM hooks for browser checks", Review Focus,
 and the browser steps of Tasks 13 to 20 in
 `docs/superpowers/plans/2026-12-13-first-lesson-end-to-end.md`; spec sections 8.6 (motion) and
-10.6 (accessibility). The page and its hooks are built by Tasks 10 and 13 to 18; check only what
-exists on your branch.
+10.6 (accessibility).
 
 ## Rules
 
@@ -23,7 +22,7 @@ exists on your branch.
 
 ## Steps
 
-1. **Build** from your own worktree: `make build` (Task 10). It must exit 0.
+1. **Build** from your own worktree: `make build`. It must exit 0.
 2. **Serve** in the background, and note the process so you can stop it:
    `python3 -m http.server <8700 + task number> -d course/dist`
 3. **Open a tab.** Invoke the `claude-in-chrome` skill, load its tools in one ToolSearch call, call
@@ -63,15 +62,30 @@ exists on your branch.
 - **Load failure** (Review Focus 5, Task 13 Step 5): move a lesson bundle in `course/dist/` aside,
   reload, confirm the message, the Retry button and a working sidebar, then put the file back.
 - **Reduced motion:** stepping with `prefers-reduced-motion: reduce` changes state with no moving
-  element. Claude in Chrome cannot emulate this media feature. Use the DevTools tools
-  (`new_page`, then `emulate` with `prefersReducedMotion: "reduce"`, then `close_page`) if this
-  session has them; otherwise report reduced motion as not verified.
-- **Widths 1280px and 400px:** `resize_window` to each. At 400px,
-  `document.documentElement.scrollWidth <= innerWidth` must be true.
+  element. Claude in Chrome cannot emulate this media feature; the chrome-devtools tools can
+  (`new_page`, then `emulate` with `prefersReducedMotion: "reduce"`, then `close_page`). Their
+  browser profile can be left locked by another session's browser: then report reduced motion as
+  not verified, with that reason.
+- **Widths 1280px and 400px:** `resize_window` may stop short of 400px (the window has a minimum
+  width). Read `innerWidth` after resizing; if it is not 400, measure another way and say which:
+  the chrome-devtools `emulate` with `viewport: "400x800x1"`, or the build loaded in a
+  same-origin `<iframe>` 400px wide. At 400px, `document.documentElement.scrollWidth <= innerWidth`
+  must be true. Never report 400px from a wider window.
 - **Light and dark:** set `document.documentElement.dataset.theme` to `"light"` and to `"dark"`,
-  and check each view still reads. The DevTools `emulate` tool's `colorScheme` covers the media
-  query path, when available.
+  and check each view still reads. The chrome-devtools `emulate` with `colorScheme` covers the
+  media query path.
+- **Keys:** the stage leaves a key alone when the focused element carries `data-own-keys` (the
+  code view's and the ledger's scrollers), so arrows scroll there; a button inside them still
+  steps the stage. Check both when you change key handling.
 - **Console errors:** `read_console_messages` with `onlyErrors: true` and a pattern; expect none.
+
+## The published artifact
+
+The course runs in a frame on another origin, so `javascript_tool`, `find` and `read_page` see
+only claude.ai's page around it, and the frame's storage cannot be cleared from the tab. Read
+the step from the top page's `location.hash` (the stage's route is copied there). To press a
+control, click the header's progress gauge, then use a Tab count rehearsed on the local build in
+a same-origin iframe of the frame's size. `docs/artifact-runtime-notes.md` records the counts.
 
 ## Report
 

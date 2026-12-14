@@ -28,7 +28,7 @@ SEARCH_DESCRIPTION = (
     "A self-paced course on AI agents and agent harness engineering, laid out as a map of 130 planned "
     "lessons in six parts: from the model call and the agent loop through tools, context, memory, "
     "protocols, sub-agents, permissions, security, evals, observability and running agents in "
-    "production. A written lesson steps through a "
+    "production. One lesson is written so far, on turning one model call into a loop: it steps through a "
     "diagram of a scripted agent run, with the harness code behind each step and a short check. It reads "
     "like an interactive textbook, with a course map, a tier filter and progress marks."
 )

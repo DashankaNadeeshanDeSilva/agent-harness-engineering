@@ -9,8 +9,6 @@ Rests on: spec section 9 (companion harness) and 17.2 and 17.4 (shared plumbing;
 come from the harness) in `docs/superpowers/specs/2026-12-13-agent-harness-course-design.md`;
 plan Global Constraints, Shared Contracts "Trace events", and Tasks 3, 4 and 5 in
 `docs/superpowers/plans/2026-12-13-first-lesson-end-to-end.md`.
-Built by: plumbing and schema in Task 3, v0 in Task 4, v1 in Task 5. Until those are merged, the
-contracts below are the plan's.
 
 ## Layout
 
@@ -28,7 +26,7 @@ A stage folder holds all of that stage's teaching code and runs on its own. It i
 unchanging plumbing from `harness/shared/` and never copies it (spec 17.2). Each stage stays small
 enough to read in one sitting, and two adjacent stages can be diffed.
 
-## Plumbing you use (Task 3)
+## Plumbing you use (`harness/shared/`)
 
 - Types: `ToolCall`, `Message`, `ToolSpec`, `ModelResponse` (frozen dataclasses, `shared/types.py`).
 - `Provider` protocol: `context_window`, `origin`, `complete(messages, tools=()) -> ModelResponse`.
@@ -71,7 +69,7 @@ The test then asserts `t.events == load_trace(TRACES / "<name>.jsonl")`.
 
 - Never edit a golden trace by hand. Change the fixture or the code, and write it again.
 - Lessons play these traces. Their stage blocks count events with `take`, so a change in the
-  number or order of events breaks the lesson's stage compile (Task 8 test). Run `make test` and
+  number or order of events breaks the lesson's stage compile in the build. Run `make test` and
   update the lesson's steps in the same task, or ask.
 
 ## Region markers
@@ -83,15 +81,15 @@ The test then asserts `t.events == load_trace(TRACES / "<name>.jsonl")`.
     # endregion
 ```
 
-- A region name is unique in its file and is closed. Lessons name regions, never line numbers
-  (Task 9), so renaming or removing a region breaks a lesson: search `course/lessons/` first.
+- A region name is unique in its file and is closed. Lessons name regions, never line numbers,
+  so renaming or removing a region breaks a lesson: search `course/lessons/` first.
 - Regions so far: `single-call` in v0; `run-loop` and `execute-tool` in v1, which lesson
   02.2 shows.
 
 ## Safety
 
 Tools are confined to a throwaway workspace directory (spec 9); v1's `read_file` is confined to
-`harness/workspace_sample/` (Task 5). A path outside the workspace, an unknown tool, or a tool
+`harness/workspace_sample/`. A path outside the workspace, an unknown tool, or a tool
 that raises becomes a tool result with `ok` false, and the loop continues.
 Files in `workspace_sample/` stay under 30 lines so traces and bundles stay small. Until
 permissions and the sandbox arrive in v8, command execution is limited to an allowlist (spec 9).
