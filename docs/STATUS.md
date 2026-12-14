@@ -285,3 +285,11 @@ review and merge.
   renderer file (production renderer about 24 KB JS + 13 KB CSS against 23.5 KB left). Still
   open: size approach, lesson depth and length, the template for the other 129 lessons, stage-key
   scope, the v0 tool-call question. Second plan not started.
+- 2026-12-14: **Owner decisions for the second plan.** (1) Size: minify the build (strip comments
+  and whitespace in the bundler; keep the 200 KB shell limit). (2) Stage keys act only when focus
+  is inside the stage or the stage is on screen; Space scrolls the page otherwise. (3) Lessons
+  keep 02.2's section template but are shorter than 02.2's ~2,800 words, while still including
+  everything important, written concisely. (4) v0 on a `tool_call` reply: end the run with stop
+  reason `tool_call` and show the requested call unanswered (no crash). The Machine Room rework
+  was stopped at the owner's request; nothing from it is merged. Next: refine the Strip Board
+  design into the full reference design for the second plan.
