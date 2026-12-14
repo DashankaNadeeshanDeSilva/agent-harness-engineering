@@ -52,7 +52,7 @@ test('window follows the events', () => {
   assert.deepEqual(run.steps[3].window.blocks.at(-1), { id: 'e6', kind: 'error', label: 'Tool error', tokens: 3, cached: false, summary: false });
   assert.deepEqual(run.steps[3].metrics, { model_calls: 1, tool_calls: 1, window_tokens: 163 });
   assert.deepEqual(run.steps[3].changedMetrics, ['tool_calls', 'window_tokens']);
-  assert.deepEqual(run.steps[3].changed, ['+ Tool error (3 tokens)', '~ Tool calls 0 → 1', '~ Tokens in window 160 → 163']);
+  assert.deepEqual(run.steps[3].changed, ['+ Tool error (3 tokens)', '~ Tool calls 0 to 1', '~ Tokens in window 160 to 163']);
   assert.equal(run.capacity, 1000);
 });
 
@@ -60,7 +60,7 @@ test('step 1 compares against an empty state', () => {
   const run = compileRun(loopStage());
   assert.deepEqual(run.steps[0].changed, [
     '+ System prompt (100 tokens)', '+ Tool definitions (50 tokens)', '+ Your message (2 tokens)',
-    '~ Tokens in window 0 → 152',
+    '~ Tokens in window 0 to 152',
   ]);
   assert.deepEqual(run.steps[0].changedMetrics, ['window_tokens']);
   assert.equal(run.steps[0].window.capacity, 1000);
@@ -133,7 +133,7 @@ test('context.compact replaces blocks with a summary where the first one was', (
   const lines = run.steps[2].changed;
   assert.deepEqual(lines.filter(l => l.startsWith('− ')), ['− Your message', '− Your message']);
   assert.deepEqual(lines.filter(l => l.startsWith('+ ')), ['+ Summary (3 tokens)']);
-  assert.deepEqual(lines, ['+ Summary (3 tokens)', '− Your message', '− Your message', '~ Tokens in window 26 → 20']);
+  assert.deepEqual(lines, ['+ Summary (3 tokens)', '− Your message', '− Your message', '~ Tokens in window 26 to 20']);
 });
 
 test('a custom metric takes its value from values and carries forward', () => {
@@ -145,7 +145,7 @@ test('a custom metric takes its value from values and carries forward', () => {
   assert.deepEqual(run.steps.map(x => x.metrics.cost), [null, 0.012, 0.012, 0.05]);
   assert.deepEqual(run.steps[1].changedMetrics, ['model_calls', 'cost']);
   assert.deepEqual(run.steps[2].changedMetrics, []);
-  assert.deepEqual(run.steps[3].changed.at(-1), '~ Cost $0.012 → $0.050');
+  assert.deepEqual(run.steps[3].changed.at(-1), '~ Cost $0.012 to $0.050');
 });
 
 test('window_fill is the share of capacity in use', () => {
@@ -158,8 +158,8 @@ test('window_fill is the share of capacity in use', () => {
 test('a metric counts as changed only when its shown value changes', () => {
   const run = compileRun(loopStage({ metrics: ['window_fill'] }));
   assert.deepEqual(run.steps.map(x => x.changedMetrics), [['window_fill'], [], ['window_fill'], []]);
-  assert.equal(run.steps[0].changed.at(-1), '~ Window used 0% → 15%');
-  assert.equal(run.steps[2].changed.at(-1), '~ Window used 15% → 16%');
+  assert.equal(run.steps[0].changed.at(-1), '~ Window used 0% to 15%');
+  assert.equal(run.steps[2].changed.at(-1), '~ Window used 15% to 16%');
   assert.deepEqual(run.steps[3].changed, ['+ Tool error (3 tokens)']);
 });
 
@@ -209,7 +209,7 @@ test('numbers in labels and changed lines use thousands separators', () => {
     [ev('model.request', { tokens_in: 1200, cached_tokens: 0, messages: [], tools: [] })],
   ]);
   const run = compileRun(s);
-  assert.deepEqual(run.steps[0].changed, ['+ System prompt (1,200 tokens)', '~ Tokens in window 0 → 1,200']);
+  assert.deepEqual(run.steps[0].changed, ['+ System prompt (1,200 tokens)', '~ Tokens in window 0 to 1,200']);
   assert.equal(run.steps[1].sequence.messages[0].label, 'window · 1,200 tokens');
 });
 

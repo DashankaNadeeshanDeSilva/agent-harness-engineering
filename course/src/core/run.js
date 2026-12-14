@@ -160,7 +160,7 @@ function changedLines(prevBlocks, blocks, metricsDef, prevMetrics, metrics, chan
   }
   for (const def of metricsDef) {
     if (changedMetrics.includes(def.id)) {
-      lines.push('~ ' + def.label + ' ' + fmtMetric(prevMetrics[def.id], def.format) + ' → ' + fmtMetric(metrics[def.id], def.format));
+      lines.push('~ ' + def.label + ' ' + fmtMetric(prevMetrics[def.id], def.format) + ' to ' + fmtMetric(metrics[def.id], def.format));
     }
   }
   return lines;

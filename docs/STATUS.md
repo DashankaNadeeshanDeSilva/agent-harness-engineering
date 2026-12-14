@@ -13,7 +13,7 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
 | 3 Lesson-done mark (e) | merged | ctx_0c3e899da14b / s03-lesson-done | 682a29e | tests red→green; make test 98/195/203 on the merge; worker browser check on 8803: done, reopened note, passed time unchanged | review CLEAN (round 1); no coordinator DevTools check (no layout change) |
 | 4 v0 on a tool-call reply (f) | merged | ctx_af1ab3797b50 / s04-v0-tool-call | 3da341f | tests red→green; make test 98/195/199; reviewer re-ran v0 with `--offer-read-file`: golden trace byte-identical; single-call region md5 unchanged | review CLEAN (round 1) |
 | 5 Stage-key rule | merged | ctx_fe600d15aef5 / s05-stage-keys | edabdda, 4179f54 | tests red→green; make test 98/234/253; worker real-key browser check on 8805: Space off screen scrolls (4749→6381, step 1), on screen steps/plays without scrolling, own-keys scrollers keep arrows, Space on Next presses once | review round 1 FINDINGS (1 should-fix), round 2 from the diff; **coordinator DevTools check pending** (profile locked) |
-| 6 Tokens and typography | waiting | | | | |
+| 6 Tokens and typography | merged | ctx_48367d84ebae / s06-tokens | 31fda06 | tests red→green (16 JS + fonts + glyph); make test 98/236/258; worker browser check on 8806: light/dark follow the system, all six font faces load, no glyphs, no overflow; reviewer computed contrast of every token pair in both schemes | review CLEAN of blockers; 2 should-fix deferred by coordinator to Tasks 8 and 14 (files they replace) |
 | 7 Board layout and flat rack | merged | ctx_9b7ff1455b36 / s07-board-layout | 2e32922, 5a03c26 | tests red→green, 6 mutations caught; reviewer computed every step of both 02.2 runs: rack = window blocks, bundles sum to tokens_in, plates = metrics | review round 1 FINDINGS (2 should-fix), round 2 checked by coordinator from the diff |
 | 8 Board renderer, switch to it | waiting | | | | |
 | 9 Controls, caption, Compare runs | waiting | | | | |
@@ -85,6 +85,17 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
   about 3.3 viewports can never reach 0.3 (keys then need focus); for Task 14, visibility ignores
   overlays (drawer open over a visible stage still takes arrows); help line says "on screen" but
   focus inside also works. Task 6 started.
+- 2026-12-14: Task 6 review: two should-fix, **deferred by coordinator decision** because the
+  files are replaced in this wave: (1) the old window view's `.win-mark` labels fall to 2.97:1
+  (tool call) and 4.43:1 (tool result) in light mode (window view deleted by Task 8); (2)
+  `shell.css` still overrides the new base type (16px/1.55, `::selection`, kbd size;
+  `stage.css .keys kbd`), so the new type is not yet on screen (Task 14 must drop those lines;
+  Task 9 the `.keys kbd` rule). Merged. Notes for later tasks: light `--k-toolcall` is 2.97:1 on
+  `--page` and 2.49:1 on `--board` (kind colour as a swatch only on `--stock`, text on a kind
+  uses its `-ink`); Instrument Sans turns `->` into an arrow (lesson has `-> str`): prose and
+  listings must set `font-variant-ligatures: no-common-ligatures no-contextual` where code text
+  appears (Tasks 10, 12); glyph test does not scan index.html or CSS escapes (none present);
+  `changed.js` comment still shows an arrow; `color-mix(--accent ...)` hovers are now no-ops.
 
 # Build status: first lesson
 
