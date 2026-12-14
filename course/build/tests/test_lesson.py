@@ -82,7 +82,8 @@ def test_framework_keys_are_sorted_by_entry_name():
 
 def test_lesson_without_a_build_stage_has_seven_sections():
     lesson = parse(LESSONS / "no-build.md")
-    assert list(lesson.sections) == KEYS[:-1] and lesson.build is None and lesson.stage_block is None
+    assert list(lesson.sections) == KEYS[:-1] and lesson.build is None
+    assert lesson.stage_block["renderers"] == ["graph"]
 
 
 def test_draft_without_sources_checks_or_frameworks_parses():
@@ -90,6 +91,7 @@ def test_draft_without_sources_checks_or_frameworks_parses():
     assert lesson.draft is True
     assert (lesson.sources, lesson.check_items, lesson.framework_keys) == ([], [], [])
     assert list(lesson.sections) == KEYS and lesson.sections["watch"] == ""
+    assert lesson.stage_block is None
 
 
 # --- One test per rule in the plan's error table -----------------------------------------------
@@ -311,6 +313,97 @@ def test_load_frameworks_rejects_a_bad_entry(tmp_path, old, new, message):
     assert text.count(old) == 1
     path = tmp_path / "frameworks.yaml"
     path.write_text(text.replace(old, new), encoding="utf-8")
+    with pytest.raises(VolatileError) as info:
+        load_frameworks(path)
+    assert str(info.value).startswith(f"{path}: ") and message in str(info.value)
+
+
+# --- Review findings on Task 7 ------------------------------------------------------------------
+
+SOURCE = '  - {title: Example source, org: Example Org, date: 2026-11-30, url: "https://example.com/source"}\n'
+STAGE = ("```stage\nrenderers: [sequence, window]\nmetrics: [model_calls]\ntrace: harness/traces/v01_slugify.jsonl\n"
+         "steps:\n  - {id: ask, name: You ask, role: problem, take: 2, caption: \"You ask.\"}\n```\n")
+
+
+@pytest.mark.parametrize("date", ["2026-13-45", "2026-02-30", '"2026-99-99"', "soon"])
+def test_source_date_must_be_a_real_date(tmp_path, date):
+    rejects(variant(tmp_path, ("date: 2026-11-30", f"date: {date}")), "source 1: date must be a real date")
+
+
+@pytest.mark.parametrize("date", ['"2026"', "2026-11", '"2026-11-30"'])
+def test_source_date_may_be_a_year_or_a_month(tmp_path, date):
+    assert parse(variant(tmp_path, ("date: 2026-11-30", f"date: {date}"))).sources[0]["date"] == date.strip('"')
+
+
+@pytest.mark.parametrize("old, new, message", [
+    ("minutes: 10", "minutes: !!int ten", "front matter is not valid YAML"),
+    ("multiple: false", "multiple: !!int no", "check block is not valid YAML"),
+])
+def test_yaml_value_errors_become_lesson_errors(tmp_path, old, new, message):
+    rejects(variant(tmp_path, (old, new)), message)
+
+
+@pytest.mark.parametrize("url", ['"https://example.com/source\\n"', '"https://example.com/a source"',
+                                 '"https:// example.com"', '"https://"'])
+def test_source_url_must_have_no_whitespace(tmp_path, url):
+    rejects(variant(tmp_path, ('"https://example.com/source"', url)), "source url must be https")
+
+
+def test_stage_block_required_unless_draft(tmp_path):
+    rejects(variant(tmp_path, (STAGE, "")), "missing stage block")
+
+
+def test_mistyped_stage_fence_is_a_missing_stage_block(tmp_path):
+    rejects(variant(tmp_path, (STAGE, STAGE.replace("```stage", "```Stage"))), "missing stage block")
+
+
+@pytest.mark.parametrize("empty", ["```stage\n```\n", "```stage\n{}\n```\n"])
+def test_empty_stage_block_is_a_missing_stage_block(tmp_path, empty):
+    rejects(variant(tmp_path, (STAGE, empty)), "missing stage block")
+
+
+def test_unknown_prerequisite(tmp_path):
+    rejects(variant(tmp_path, ('prerequisites: ["01.3"]', 'prerequisites: ["01.3", "99.9"]')),
+            "unknown prerequisite '99.9'")
+
+
+def test_lesson_cannot_be_its_own_prerequisite(tmp_path):
+    rejects(variant(tmp_path, ('prerequisites: ["01.3"]', 'prerequisites: ["02.2"]')),
+            "lists itself as a prerequisite")
+
+
+def test_draft_still_checks_prerequisites(tmp_path):
+    rejects(variant(tmp_path, ('prerequisites: ["01.3"]', 'prerequisites: ["99.9"]'), base="draft.md"),
+            "unknown prerequisite '99.9'")
+
+
+@pytest.mark.parametrize("minutes, message", [("10.0", "minutes must be a whole number"), ("true", "minutes")])
+def test_minutes_must_be_an_integer(tmp_path, minutes, message):
+    rejects(variant(tmp_path, ("minutes: 10", f"minutes: {minutes}")), message)
+
+
+def frameworks_variant(tmp_path, old, new):
+    text = (FIXTURES / "volatile/frameworks.yaml").read_text(encoding="utf-8")
+    assert text.count(old) == 1
+    path = tmp_path / "frameworks.yaml"
+    path.write_text(text.replace(old, new), encoding="utf-8")
+    return path
+
+
+DELTA_AS_OF = "as_of: 2026-12-01\n  source: https://example.com/delta"
+
+
+@pytest.mark.parametrize("old, new, message", [
+    (DELTA_AS_OF, DELTA_AS_OF.replace("2026-12-01", "2026-02-30"), "loop.delta: as_of must be a real date"),
+    (DELTA_AS_OF, DELTA_AS_OF.replace("2026-12-01", "2026-13-45"), "loop.delta: as_of must be a real date"),
+    (DELTA_AS_OF, DELTA_AS_OF.replace("2026-12-01", '"2026-99-99"'), "loop.delta: as_of must be a real date"),
+    (DELTA_AS_OF, DELTA_AS_OF.replace("2026-12-01", '"20261201"'), "loop.delta: as_of must be a real date"),
+    ("source: https://example.com/delta", 'source: "https://example.com/delta\\n"', "loop.delta: source must be"),
+    ("source: https://example.com/delta", 'source: "https://example.com/de lta"', "loop.delta: source must be"),
+    ("text: Runs the loop", "text: !!int Runs the loop", "not valid YAML"),
+])
+def test_load_frameworks_rejects_bad_dates_and_urls(tmp_path, old, new, message):
+    path = frameworks_variant(tmp_path, old, new)
     with pytest.raises(VolatileError) as info:
         load_frameworks(path)
     assert str(info.value).startswith(f"{path}: ") and message in str(info.value)

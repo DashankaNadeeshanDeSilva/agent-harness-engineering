@@ -11,7 +11,7 @@ from jsonschema.exceptions import best_match
 from markdown_it import MarkdownIt
 
 from .syllabus import Syllabus
-from .volatile import dates_as_text
+from .volatile import is_date, is_https_url, load_yaml
 
 # (heading, key) in the order a lesson must give them. "Build step" only when the syllabus has a build.
 SECTIONS = (
@@ -144,6 +144,13 @@ def _check_front_matter(meta: dict, syllabus: Syllabus, fail) -> None:
         fail(f"tier does not match the syllabus: {meta['tier']!r}, the syllabus has {ref.tier!r}")
     if meta["build"] != ref.build:
         fail(f"build does not match the syllabus: {meta['build']!r}, the syllabus has {ref.build!r}")
+    for prerequisite in meta["prerequisites"]:
+        if prerequisite == meta["id"]:
+            fail(f"lesson {meta['id']} lists itself as a prerequisite")
+        try:
+            syllabus.lesson(prerequisite)
+        except KeyError:
+            fail(f"unknown prerequisite {prerequisite!r}: it is not a lesson in the syllabus")
     slug = meta["slug"]
     if not SLUG.match(slug):
         fail(f"slug must match {SLUG.pattern}: {slug!r}")
@@ -151,15 +158,19 @@ def _check_front_matter(meta: dict, syllabus: Syllabus, fail) -> None:
         fail(f"slug must not end in -s<number>: {slug!r}")
     if slug in RESERVED_SLUGS or slug.startswith("comment-"):
         fail(f"slug is reserved: {slug!r}")
+    if type(meta["minutes"]) is not int:          # jsonschema counts 10.0 as an integer
+        fail(f"minutes must be a whole number, not {meta['minutes']!r}")
     if not 7 <= meta["minutes"] <= 12:
         fail(f"minutes must be between 7 and 12, not {meta['minutes']}")
     if len(meta["summary"]) > 160:
         fail(f"summary must be at most 160 characters, it has {len(meta['summary'])}")
     if not meta["sources"] and not meta.get("draft", False):
         fail("a lesson needs at least one source")
-    for source in meta["sources"]:
-        if not source["url"].startswith("https://"):
-            fail(f"source url must be https: {source['url']}")
+    for n, source in enumerate(meta["sources"], 1):
+        if not is_date(source["date"], day_required=False):
+            fail(f"source {n}: date must be a real date as YYYY-MM-DD, YYYY-MM or YYYY, not {source['date']!r}")
+        if not is_https_url(source["url"]):
+            fail(f"source url must be https with no whitespace: source {n} has {source['url']!r}")
 
 
 def _split_sections(tokens: list, build_allowed: bool, fail) -> list[tuple[str, list]]:
@@ -250,12 +261,11 @@ def parse_lesson(path: Path, syllabus: Syllabus, frameworks: Mapping[str, dict])
     if not match:
         fail("a lesson starts with YAML front matter between two --- lines")
     try:
-        meta = yaml.safe_load(match.group(1))
-    except yaml.YAMLError as exc:
+        meta = load_yaml(match.group(1))
+    except (yaml.YAMLError, ValueError) as exc:
         fail(f"front matter is not valid YAML: {exc}")
     if not isinstance(meta, dict):
         fail("front matter must be a YAML mapping")
-    meta = dates_as_text(meta)
     _check_front_matter(meta, syllabus, fail)
     draft = meta.get("draft", False)
     build_allowed = syllabus.lesson(meta["id"]).build is not None
@@ -278,8 +288,8 @@ def parse_lesson(path: Path, syllabus: Syllabus, frameworks: Mapping[str, dict])
             if DATA_BLOCKS[kind] != key:
                 fail(f"a {kind} block belongs in {TITLES[DATA_BLOCKS[kind]]}, not {heading}")
             try:
-                blocks[kind].append(dates_as_text(yaml.safe_load(token.content)))
-            except yaml.YAMLError as exc:
+                blocks[kind].append(load_yaml(token.content))
+            except (yaml.YAMLError, ValueError) as exc:
                 fail(f"{heading}: {kind} block is not valid YAML: {exc}")
         sections[key] = md.renderer.render(prose, md.options, env)
 
@@ -289,6 +299,9 @@ def parse_lesson(path: Path, syllabus: Syllabus, frameworks: Mapping[str, dict])
     stage = blocks["stage"][0] if blocks["stage"] else None
     if stage is not None and not isinstance(stage, dict):
         fail("the stage block must be a YAML mapping")
+    stage = stage or None                          # an empty block is no block
+    if stage is None and not draft:
+        fail("missing stage block: Watch it run needs one fenced stage block (lowercase ```stage)")
     check_items = _check_items(blocks["check"][0] if blocks["check"] else None, draft, fail)
     framework_keys = _framework_keys(blocks["frameworks"][0] if blocks["frameworks"] else None,
                                      frameworks, draft, fail)

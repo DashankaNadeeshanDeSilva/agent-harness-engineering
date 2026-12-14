@@ -20,6 +20,13 @@ Words get mixed up.
 
 Step through it.
 
+```stage
+renderers: [graph]
+metrics: []
+steps:
+  - {id: layers, name: Four layers, role: insight, events: [], caption: "Four layers."}
+```
+
 ## Under the hood
 
 Four layers.
