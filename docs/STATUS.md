@@ -218,3 +218,8 @@ review and merge.
   CLEAN, merged; `make test` green (92, 191, 176 JS). Wave 8 complete. T18 started.
 - 2026-12-14: Answered T18: may add a `route` option to createStage (stage.js + stage.test.js), false skips setLast and the hash write, for the predict item's frozen stage; default unchanged. May update test_site.py bundle-shape test for the placeholder items.
 - 2026-12-14: Answered T18: may edit one assertion in course/build/tests/test_lesson_02_2.py (check_items now the two placeholders).
+- 2026-12-14: **Owner decisions.** (1) Reviews: keep them safe but coarser. Only blockers and
+  should-fix findings go back to workers; nits are logged here. A fix is re-reviewed only when it
+  changes logic; small fixes are checked by the coordinator from the diff and the tests.
+  (2) The leftover DevTools Chrome (pid 43944) was stopped with the owner's permission; the
+  chrome-devtools profile is free again for reduced-motion and 400px checks.
