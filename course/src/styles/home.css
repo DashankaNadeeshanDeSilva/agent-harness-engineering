@@ -1,0 +1,294 @@
+/* Home: the course map as a strip board (parts on boards in three-quarter perspective,
+   modules as bays between rails, lessons as printed strips), its key, the Continue or Start
+   plate, and the plain lesson list below it. Below 620 px every bay but one folds to its
+   plate and counts, and every list module but one to its heading and counts; each heading's
+   button opens it in place. */
+
+.home { max-width: 1320px; margin: 0 auto; }
+.home-head { display: grid; gap: 14px; max-width: 72ch; }
+.lead { margin: 0; max-width: 60ch; font-size: 21px; line-height: 31px; text-wrap: pretty; }
+.note {
+  margin: 0; font-size: 15px; line-height: 1.5; color: var(--muted);
+  font-variation-settings: 'wdth' var(--wdth-chrome);
+}
+
+/* The Continue (or Start) plate: a solid plate beside the lesson's lifted strip. */
+.go-plate {
+  justify-self: start;
+  display: inline-flex; flex-wrap: wrap; align-items: stretch; gap: 10px;
+  margin-top: 10px;
+  color: var(--ink); text-decoration: none;
+  font-variation-settings: 'wdth' var(--wdth-chrome);
+}
+.gp-plate {
+  display: flex; flex-direction: column; justify-content: center; gap: 3px;
+  padding: 9px 14px 10px;
+  background: var(--ink); color: var(--page);
+  border-radius: 3px;
+  box-shadow: 0 2px 0 var(--rail-deep), 0 8px 12px -8px var(--shadow);
+  transition: background-color 180ms var(--ease);
+}
+.gp-verb { font: 600 26px/1 var(--font-display); }
+.gp-where { font-size: 14px; font-weight: 500; line-height: 1.25; }
+.gp-strip {
+  display: grid; grid-template-columns: 60px minmax(0, auto) auto; align-items: center; column-gap: 12px;
+  min-height: 52px; padding-right: 14px;
+  background: var(--stock); border-radius: 2px;
+  box-shadow: 0 3px 0 var(--stock-edge), 0 14px 20px -10px var(--shadow);
+  transform: translateY(-3px);
+  transition: transform 220ms var(--ease), box-shadow 220ms var(--ease);
+}
+.gp-strip .ms-band { min-height: 52px; }
+.gp-strip .ms-id { font-size: 20px; }
+.gp-t { font-size: 18px; font-weight: 600; line-height: 1.2; }
+.gp-m { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.go-plate:hover .gp-plate { background: var(--muted); }
+.go-plate:hover .gp-strip, .go-plate:focus-visible .gp-strip {
+  transform: translateY(-6px);
+  box-shadow: 0 3px 0 var(--stock-edge), 0 20px 26px -12px var(--shadow);
+}
+.go-plate:focus-visible { outline-offset: 6px; }
+
+/* The map's key, in words. */
+.map { margin-top: 40px; }
+.map-legend {
+  display: grid; gap: 8px;
+  font-size: 14px; line-height: 1.4; color: var(--muted);
+  font-variation-settings: 'wdth' var(--wdth-chrome);
+}
+.lg-row { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0; }
+.lg-item { display: inline-flex; align-items: center; gap: 8px; }
+.lg-item b { color: var(--ink); font-weight: 600; }
+.lg-swatch {
+  flex: none; width: 30px; height: 14px; border-radius: 1px;
+  background: linear-gradient(90deg, var(--ink) 30%, var(--stock) 30%);
+  box-shadow: 0 2px 0 var(--stock-edge);
+}
+.lg-swatch[data-state="passed"] {
+  background: transparent; box-shadow: none;
+  border: 1.5px solid var(--ink); transform: rotate(-6deg);
+}
+.lg-swatch[data-state="current"] {
+  transform: translateY(-3px);
+  box-shadow: inset 0 0 0 1.5px var(--ink), 0 2px 0 var(--stock-edge), 0 6px 6px -2px var(--shadow);
+}
+.lg-swatch[data-state="blank"] {
+  background: transparent; box-shadow: none;
+  border: 1px dashed color-mix(in srgb, var(--muted) 60%, transparent);
+}
+
+/* Each part is a board in three-quarter perspective; each module a bay between two rails. */
+.map-part { margin-top: 40px; }
+.map-part-t { margin: 0 0 14px; font: 600 30px/32px var(--font-display); letter-spacing: -0.005em; }
+.map-board { perspective: 1600px; perspective-origin: 50% -30%; overflow-x: clip; padding-bottom: 6px; }
+.bays {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 18px;
+  padding: 18px;
+  background: var(--board);
+  border-radius: 6px;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--stock) 35%, transparent), 0 1px 0 var(--rail), 0 18px 30px -22px var(--shadow);
+  transform: rotateX(7deg);
+  transform-origin: 50% 0;
+}
+.bay {
+  display: flex; flex-direction: column;
+  padding: 0 10px 10px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--rail) 0 5px, transparent 5px calc(100% - 5px), var(--rail) calc(100% - 5px));
+}
+.bay-plate {
+  margin: 0 -10px 12px;
+  padding: 8px 12px 7px;
+  background: var(--rail); color: var(--ink);
+  font: 600 20px/1.1 var(--font-display);
+  border-radius: 3px 3px 0 0;
+}
+.bay-n { font-variant-numeric: tabular-nums; }
+.bay[data-current] { background: linear-gradient(90deg, var(--ink) 0 5px, transparent 5px calc(100% - 5px), var(--ink) calc(100% - 5px)); }
+.bay[data-current] .bay-plate { background: var(--ink); color: var(--page); box-shadow: 0 2px 0 var(--rail-deep); }
+.bay-foot {
+  margin: auto 0 0; padding-top: 10px;
+  font-size: 13px; line-height: 1.3; color: var(--ink);
+  font-variation-settings: 'wdth' var(--wdth-chrome);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A lesson strip: a printed slab with its id on an ink band. */
+.ms-rack { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.ms { position: relative; }
+.ms-face {
+  position: relative;
+  display: grid; grid-auto-flow: column;
+  grid-template-columns: 50px minmax(0, 1fr); grid-auto-columns: auto;
+  align-items: center; column-gap: 10px;
+  min-height: 40px; padding-right: 10px;
+  background: var(--stock); color: var(--ink);
+  border-radius: 2px;
+  box-shadow: 0 3px 0 var(--stock-edge), 2px 6px 8px -4px var(--shadow);
+  text-decoration: none;
+  font-size: 14.5px; line-height: 1.25;
+  font-variation-settings: 'wdth' var(--wdth-chrome);
+  transition: transform 220ms var(--ease), box-shadow 220ms var(--ease);
+}
+.ms-band {
+  align-self: stretch; display: grid; place-items: center;
+  background: var(--ink); color: var(--stock);
+  border-radius: 2px 0 0 2px;
+}
+.ms-id { font: 600 17px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.ms-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ms-meta {
+  order: 2;
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.ms-meta .tm { width: 8px; height: 8px; }
+.stamp {
+  order: 1;
+  text-transform: uppercase;
+  padding: 1px 5px 0;
+  border: 1.5px solid currentColor; border-radius: 2px;
+  font: 600 14px/1.2 var(--font-display);
+  transform: rotate(-5deg);
+}
+.here {
+  position: absolute; right: 10px; top: -12px;
+  padding: 1px 7px;
+  background: var(--ink); color: var(--stock);
+  font-size: 13px; font-weight: 500; line-height: 18px;
+  border-radius: 2px;
+}
+.ms[data-state="current"] { z-index: 1; }
+.ms[data-state="current"] .ms-face {
+  transform: translateY(-3px);
+  box-shadow: inset 0 0 0 1.5px var(--ink), 0 3px 0 var(--stock-edge), 4px 12px 16px -6px var(--shadow);
+  font-weight: 600;
+}
+.ms[data-state="blank"] .ms-face {
+  background: transparent; color: var(--muted);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--muted) 45%, transparent);
+}
+.ms[data-state="blank"] .ms-band {
+  background: transparent; color: var(--muted);
+  box-shadow: inset -1px 0 0 color-mix(in srgb, var(--muted) 45%, transparent);
+}
+a.ms-face:hover, a.ms-face:focus-visible {
+  transform: translateY(-6px);
+  box-shadow: inset 0 0 0 1.5px var(--ink), 0 3px 0 var(--stock-edge), 4px 16px 20px -8px var(--shadow);
+}
+a.ms-face:focus-visible { outline-offset: 3px; }
+
+/* ---- the plain lesson list ---- */
+.list { margin-top: clamp(56px, 7vw, 88px); padding-top: 14px; border-top: 2px solid var(--ink); }
+.list-head { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; }
+.list-head h2 { margin: 0; font: 600 clamp(30px, 3.4vw, 40px)/1.05 var(--font-display); }
+.list-n {
+  flex-basis: 100%; margin: 0;
+  font-size: 14px; color: var(--muted);
+  font-variation-settings: 'wdth' var(--wdth-chrome);
+}
+.filter {
+  display: inline-grid; grid-template-columns: repeat(4, auto);
+  border: 1px solid var(--ink); border-radius: 3px; overflow: hidden;
+  font-variation-settings: 'wdth' var(--wdth-chrome);
+}
+.filter button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 0 14px;
+  background: var(--page); border: 0; border-left: 1px solid var(--line);
+  font-size: 15px; font-weight: 600;
+}
+.filter button:first-child { border-left: 0; }
+.filter button:hover { background: var(--stock-back); }
+.filter button:focus-visible { outline-offset: -4px; }
+.filter button[aria-pressed="true"] { background: var(--ink); color: var(--page); }
+.filter button[aria-pressed="true"]:focus-visible { outline-color: var(--page); }
+.filter button[aria-pressed="true"] .tm { --tm: currentColor; }
+.filter .n { font-size: 13px; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
+.filter button[aria-pressed="true"] .n { color: inherit; }
+
+.part { margin-top: 36px; }
+.part > h3 {
+  display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline;
+  margin: 0; padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font: 600 26px/1.1 var(--font-display);
+}
+.mods {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 28px clamp(24px, 3vw, 44px);
+  margin-top: 18px;
+}
+.mod h4 {
+  display: flex; gap: 10px;
+  margin: 0; padding-bottom: 8px;
+  border-bottom: 1px solid var(--ink);
+  font-size: 16px; line-height: 1.3;
+}
+.mod h4 .mid { color: var(--muted); font-weight: 400; }
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows li > a, .rows li > .off {
+  display: grid;
+  grid-template-columns: 2.8em minmax(0, 1fr);
+  column-gap: 8px; row-gap: 3px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+}
+.rows .lid { grid-row: span 3; color: var(--muted); font-size: 14px; padding-top: 1px; font-variant-numeric: tabular-nums; }
+.rows .lt, .rows .sum, .rows .meta { grid-column: 2; }
+.rows .lt { font-size: 15.5px; line-height: 1.35; }
+.rows li > a .lt { font-weight: 600; }
+.rows li > a:hover { background: var(--stock-back); }
+.rows li > a:hover .lt { text-decoration: underline; }
+.rows .sum { font-size: 14.5px; line-height: 1.45; }
+.rows .off .lt { color: var(--muted); }
+
+/* The fold button stands in for a bay plate's or a list module's title on narrow screens. */
+.fold {
+  display: none;
+  align-items: center; gap: 8px;
+  width: 100%; min-height: 44px;
+  background: none; border: 0;
+  color: inherit; font: inherit; text-align: left;
+}
+.fold-l { min-width: 0; }
+.fold-chev {
+  flex: none; width: 12px; height: 12px;
+  fill: none; stroke: currentColor; stroke-width: 2;
+  transition: transform 180ms var(--ease);
+}
+[data-open] > * > .fold .fold-chev { transform: rotate(90deg); }
+.bay-plate .fold { width: calc(100% + 24px); margin: -8px -12px -7px; padding: 8px 12px 7px; border-radius: inherit; }
+.bay-plate .fold:hover { background: var(--ink); color: var(--page); }
+.bay[data-current] .bay-plate .fold:hover { background: var(--muted); }
+.bay-plate .fold:focus-visible { outline-offset: -3px; }
+.bay[data-current] .bay-plate .fold:focus-visible { outline-color: var(--page); }
+.mod h4 .fold { flex-wrap: wrap; column-gap: 8px; row-gap: 0; padding: 6px 0; }
+.mod h4 .fold:hover { background: var(--stock-back); }
+.fold-n {
+  margin-left: auto;
+  font-size: 13px; font-weight: 400; color: var(--muted);
+  font-variation-settings: 'wdth' var(--wdth-chrome);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+  .bays { transform: rotateX(4deg); padding: 12px; gap: 16px; }
+  .lead { font-size: 19px; line-height: 28px; }
+  .filter { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .filter button:nth-child(3) { border-left: 0; }
+  .filter button:nth-child(n + 3) { border-top: 1px solid var(--line); }
+}
+@media (max-width: 619px) {
+  .fold-t { display: none; }
+  .fold { display: flex; }
+  .bay:not([data-open]) .bay-plate { margin-bottom: 0; }
+  .bay:not([data-open]) .ms-rack, .mod:not([data-open]) .rows { display: none; }
+  .mod:not([data-open]) h4 { padding-bottom: 0; }
+  .mods { gap: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gp-plate, .gp-strip, .ms-face, .fold-chev { transition: none; }
+}
