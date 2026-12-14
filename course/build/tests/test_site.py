@@ -69,7 +69,8 @@ def test_app_js_renders_from_main(tmp_path):
     build_site(ROOT, tmp_path)
     app = (tmp_path / "app.js").read_text()
     assert "__m['core/dom.js']" in app and "__m['main.js']" in app
-    assert "__m['core/player.js']" not in app             # not reachable from main.js yet
+    assert "__m['lesson/stage.js']" in app and "__m['core/player.js']" in app   # reachable since Task 14
+    assert ".test.js'] = " not in app                     # test modules are never bundled
     assert "The course data did not load." in app
 
 
