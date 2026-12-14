@@ -8,14 +8,12 @@ description: Use when publishing or republishing the built course from course/di
 Rests on: plan Task 1 Steps 6 and 7 and Task 20 Steps 3 to 5 in
 `docs/superpowers/plans/2026-12-13-first-lesson-end-to-end.md`; the "Browser checks and
 publishing" section of `docs/KICKOFF.md`; spec section 10.4 (artifact constraints).
-Task 1 creates the artifact and writes `course/publish.json`; Task 20 makes the first course
-publish. Until Task 1 is merged there is nothing to publish to.
 
 ## The one artifact
 
 Publishing is approved for exactly one artifact: private, titled "Agent harness course", whose
 slug is in `course/publish.json` (`{"slug": "<uuid>", "url": "https://claude.ai/artifact/…",
-"title": "Agent harness course"}`, written by Task 1).
+"title": "Agent harness course", "version": "<the version last published>"}`).
 
 - **Never share it** or change who can see it. These tools cannot change sharing anyway; if
   asked, say so and leave it to the owner.
@@ -27,6 +25,10 @@ slug is in `course/publish.json` (`{"slug": "<uuid>", "url": "https://claude.ai/
 
 ## Steps
 
+0. **Confirm the fact-check ran** on every lesson that is new or changed since the last publish:
+   a fresh reviewer who did not write it checked it against its research brief, the harness code
+   and `course/volatile/`, and every finding was fixed or cut (the `write-lesson` skill, "Draft,
+   and removing it"). Look for that review's report or commit; if there is none, stop and ask.
 1. **Test and build strictly**, from the repository root:
    `make test`, then `cd course/build && uv run python -m coursebuild build --root ../.. --strict`.
    Both exit 0, and the size table shows every file within budget (lesson bundles under 60,000
@@ -43,20 +45,20 @@ slug is in `course/publish.json` (`{"slug": "<uuid>", "url": "https://claude.ai/
    step 3), `mode: "replace"`, and one entry per file in `course/dist/`: `as` is the file's path
    relative to `course/dist/` (`index.html`, `app.js`, `styles.css`, `data/index.json`,
    `data/lessons/02-2.json`, …) and `path` is its absolute path. Replace mode removes files the
-   build no longer makes, such as the probe's. On a version conflict, go back to step 3.
+   build no longer makes. On a version conflict, go back to step 3.
 6. **Check the published page** with the `verify-in-browser` skill, at the url in
-   `course/publish.json`, in your own tab. Expected (Task 20 Step 5): the home view with 130
-   lessons; lesson 02.2 opens, steps, plays, switches variant and completes its checks; a reload
-   keeps progress when storage was `ok` in `docs/artifact-runtime-notes.md`. At most three screenshots.
-7. **Record it:** write the new version id into `course/publish.json` (Task 20 Step 4), and what
+   `course/publish.json`, in your own tab. Expected: the home view with 130 lessons; each
+   published lesson opens, steps, plays, switches variant and completes its checks; a reload
+   keeps progress. At most three screenshots. The frame is cross-origin: follow "The published
+   artifact" in `verify-in-browser`. Completing checks leaves progress in the owner's browser
+   that you cannot clear from the tab: say so in the report.
+7. **Record it:** write the new version id into `course/publish.json` as `version`, and what
    was confirmed in the browser into `docs/artifact-runtime-notes.md`, then commit.
 
-## The probe (Task 1 only)
+## Where the artifact came from
 
-Task 1 creates the artifact by publishing the probe page with `publish_files` and no slug (title
-"Agent harness course", icon "book", files `index.html`, `app.js`, `mod.js`, `data/x.json`), then
-writes the returned slug and url to `course/publish.json`. That is the only time an artifact is
-created. Its `script` and `fetch` lines must be ok; if either is not, stop and report.
+It was created once, by publishing a runtime probe page (now removed; see the git history of
+`course/probe/` and `docs/artifact-runtime-notes.md`). No other artifact is ever created.
 
 ## Common mistakes
 

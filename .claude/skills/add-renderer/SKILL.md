@@ -9,8 +9,6 @@ Rests on: plan Global Constraints, Shared Contracts ("Run", "Event meaning", "DO
 Tasks 10, 11, 13, 14 and 15 in `docs/superpowers/plans/2026-12-13-first-lesson-end-to-end.md`;
 spec sections 8.2 to 8.6 and 10.3 in
 `docs/superpowers/specs/2026-12-13-agent-harness-course-design.md`.
-Built by: the `Run` compiler in Task 11, the stage and registry in Task 14 (sequence), the window
-renderer in Task 15. Until those are merged, the contracts below are the plan's.
 
 ## The contract
 
@@ -22,12 +20,29 @@ A renderer is two modules and a test:
 | `course/src/renderers/<name>.layout.test.js` | `node --test` tests of the layout, no packages. |
 | `course/src/renderers/<name>.js` | A thin DOM applier: `create<Name>(el, run)` returns `{ apply(prev, snap, {animate, speed, reduced}), destroy() }`. |
 
-Register it in `RENDERERS` in `course/src/lesson/stage.js` (Task 14 starts it as
-`{ sequence: createSequence }`; Task 15 adds `window`). Styles go in
+Register it in `RENDERERS` in `course/src/lesson/stage.js`, today
+`{ sequence: createSequence, window: createWindow }`. Styles go in
 `course/src/styles/stage.css`, colours only through the tokens in `course/src/styles/tokens.css`.
 
-The compiled stage accepts `sequence`, `window`, `graph` and `code`. A renderer under any other
-name (`timeline`, `chart`) changes a Shared Contract: ask before adding it.
+The compiled stage (`RENDERERS` in `course/build/coursebuild/stage.py`) accepts `sequence`,
+`window`, `graph` and `code`. A renderer under any other name (`timeline`, `chart`) changes a
+Shared Contract: ask before adding it.
+
+## The stage that hosts it
+
+`createStage(el, { run, store, slug, initialStep, controls, route, onStep })` in
+`course/src/lesson/stage.js` mounts every renderer the run names and returns
+`{ goto, step, setRun, player, destroy }`. The lesson page makes one with the defaults.
+
+- `route: false` makes a stage that keeps no position: it never calls `store.setLast` and never
+  writes the hash. A predict check's frozen stage (`course/src/lesson/check-ui.js`) uses it with
+  `controls: false`. Any second stage on a page needs it, or it fights the lesson's route.
+- `controls: false` leaves out the buttons and the document key listener.
+- Keys: ArrowLeft and ArrowRight step, Space plays or pauses, `R` replays, a digit 1 to 9 jumps. A key
+  with a modifier, in a form field, or with focus on an element that carries `data-own-keys` is
+  left alone. Put `data-own-keys` on a focusable scroller that needs its own arrow keys (the code
+  view's and the ledger's do). Only the focused element is checked, not its ancestors, so a
+  button inside such a scroller still steps the stage.
 
 ## State first, motion second
 
@@ -52,18 +67,18 @@ animation's `finish` handler.
 - Read only the `StepSnap` fields (`sequence`, `window`, `ledger`, `metrics`, `code`). Every
   snapshot holds the complete state up to its step, so jumping or going back needs no replay.
 - Snapshots are deeply frozen. Copy before sorting or changing.
-- Use `eventKind`, `eventActors` and `defaultLabel` from `course/src/core/run.js` (Task 11) for
+- Use `eventKind`, `eventActors` and `defaultLabel` from `course/src/core/run.js` for
   colour roles, lanes and labels. Do not re-derive the event meaning table.
 - A renderer that needs a field the `Run` does not have is a Shared Contract change: ask.
 
 ## Colour roles
 
 Six roles, one meaning everywhere: user, model, tool call, tool result, system, error. Tokens
-`--k-user --k-model --k-toolcall --k-toolresult --k-system --k-error` (Task 13); `transport` is
+`--k-user --k-model --k-toolcall --k-toolresult --k-system --k-error` in `tokens.css`; `transport` is
 plain ink. Every mark carries its kind as a class **and** a text or shape mark, so that state is
 never carried by colour alone (spec 10.6).
 
-## Module rules (Task 10 lints them)
+## Module rules (the build lints them, `course/build/coursebuild/bundle.py`)
 
 - Imports: `import { a, b } from './relative.js';` only.
 - Exports: `export function`, `export const` or `export class` only.
@@ -85,7 +100,7 @@ later tasks query them.
 3. Write the applier; check it with the `verify-in-browser` skill, including the rapid-input
    check and reduced motion.
 
-Example of the shape, from Task 14:
+Example of the shape, from `course/src/renderers/sequence.layout.js`:
 
 ```js
 export function layoutSequence(run, { width = 560, top = 44, rowGap = 34, inset = 6 } = {})

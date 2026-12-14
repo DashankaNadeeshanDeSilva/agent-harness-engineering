@@ -8,12 +8,11 @@ description: Use when writing, editing or fact-checking a course lesson file und
 Rests on: spec sections 7.3 (template), 7.4 (voice), 7.5 (neutrality), 12 (research and
 fact-checking) in `docs/superpowers/specs/2026-12-13-agent-harness-course-design.md`, and plan
 Tasks 2, 7, 8, 9, 19 and 20 in `docs/superpowers/plans/2026-12-13-first-lesson-end-to-end.md`.
-The parser (`course/build/coursebuild/lesson.py`) is built by Task 7, the stage compiler by
-Task 8, code refs by Task 9. Until they are merged, the contracts below are the plan's.
+The code is in `course/build/coursebuild/`: `lesson.py`, `stage.py`, `regions.py`, `site.py`.
 
 ## Order of work
 
-1. **Research brief first** (spec 12, Task 2), one file per module, such as research/m02.md.
+1. **Research brief first** (spec 12), one file per module, such as research/m02.md.
    Headings, in order: `## Sources` (numbered: title, organisation, date, URL, `opened` or
    `not opened`), the topic sections, `## Frameworks`, `## Claims not confirmed`.
    - Open every source. A `not opened` source supports no claim.
@@ -24,9 +23,9 @@ Task 8, code refs by Task 9. Until they are merged, the contracts below are the 
      bounds the idea, two sentences, documentation URL, date read.
    - `research/recon/landscape-2026-12.md` is a starting point only: every item in it is unverified.
 2. **Lesson from the brief.** A claim with no opened source is checked or cut.
-3. **Fresh fact-check** by a reviewer who did not write it (Task 20 Step 1), then the owner reads it.
+3. **Fresh fact-check** by a reviewer who did not write it, then the owner reads it.
 
-## The lesson file (Task 7)
+## The lesson file
 
 One file per lesson under `course/lessons/m<NN>/`, named like
 `course/lessons/m02/02-2-from-one-call-to-a-loop.md`: YAML front matter, then `##` sections.
@@ -49,16 +48,17 @@ Front matter: `id` (quoted, `"02.2"`), `slug`, `title`, `summary`, `tier`, `minu
 The parser rejects: title or tier not matching `course/syllabus.yaml`; a slug outside the route
 rules in `CLAUDE.md`; minutes outside 7 to 12; a summary over 160 characters; sections out of
 order or missing; no sources; a non-https source; frameworks from fewer than three vendors; an
-unknown framework key; a `choose` item with no correct option. Raw HTML in prose is escaped.
+unknown framework key; a check item with no correct option, or several correct without
+`multiple: true`. Raw HTML in prose is escaped.
 
 Check items: `{id, kind: choose, prompt, multiple, options: [{text, correct, why}]}`, or
 `kind: predict` with `before: <step id>` (not the first step). Every option has a `why`.
 
 Framework entries live in `course/volatile/frameworks.yaml`, never in the lesson:
 `key: {vendor, name, text, as_of: YYYY-MM-DD, source: https://…}`. Lesson 02.2's keys start
-with `loop.` (Task 19). Entries are shown sorted by `name`.
+with `loop.`. Entries are shown sorted by `name`.
 
-## The stage block (Task 8)
+## The stage block
 
 ```yaml
 renderers: [sequence, window]           # one or two of sequence, window, graph, code
@@ -79,7 +79,7 @@ variants:
 - Optional per step: `labels: {"<seq>": "text"}`, `values` for custom metrics, `changed` to
   override the computed what-changed list.
 
-## Code refs (Task 9)
+## Code refs
 
 Code is shown only from regions in `harness/` (`# region: <name>` … `# endregion`). Declare a
 block under "Under the hood": `{id: loop, file: harness/stages/v01_loop/agent.py, region: run-loop}`.
@@ -103,16 +103,16 @@ text must match exactly one line of the region.
 
 `draft: true` skips only: sources, check items, framework entries, empty section bodies, and the
 6-to-10 step count. The strict build fails on any draft, so it can pass only after `draft` is
-removed. In this order (Tasks 19 and 20):
+removed. In this order:
 
 1. Write the lesson in full, then remove `draft`.
 2. `make test` passes, and the strict build exits 0 with every bundle under 60,000 bytes:
-   `cd course/build && uv run python -m coursebuild build --root ../.. --strict` (Task 19 Step 4).
+   `cd course/build && uv run python -m coursebuild build --root ../.. --strict`.
 3. Read the lesson top to bottom in the browser (`verify-in-browser`), stepping through every run
-   and completing every check. Fix prose that disagrees with what the stage shows (Task 19 Step 5).
+   and completing every check. Fix prose that disagrees with what the stage shows.
 4. Before publishing, a fresh reviewer who did not write the lesson fact-checks it against the
-   brief and the code (Task 20 Step 1). Fix or cut every finding. A lesson is never published
-   without this check.
+   brief and the code. Fix or cut every finding. A lesson is never published without this check;
+   `publish-course` confirms it before every publish.
 
 ## Common mistakes
 

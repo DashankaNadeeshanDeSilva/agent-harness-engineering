@@ -17,12 +17,13 @@ Where everything is: `docs/README.md`. The design is
 | `make test` | runs the three suites below |
 | `make test-harness` | `cd harness && uv run pytest -q` |
 | `make test-build` | `cd course/build && uv run pytest -q` |
-| `make test-js` | `node --test "course/src/**/*.test.js"` |
+| `make test-js` | `make build`, then `node --test "course/src/**/*.test.js"` |
 | `make build` | `cd course/build && uv run python -m coursebuild build --root ../..` writes `course/dist/` |
 | `make serve` | `python3 -m http.server 8765 -d course/dist` |
 
-The Makefile is written by Task 1 of the plan. Check these instructions and the project skills
-with `python3 tools/check_project_docs.py`.
+The strict build, the only one that may be published, fails on any `draft` lesson:
+`cd course/build && uv run python -m coursebuild build --root ../.. --strict`. Check these
+instructions and the project skills with `python3 tools/check_project_docs.py`.
 
 ## Hard rules
 
