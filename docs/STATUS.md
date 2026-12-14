@@ -246,3 +246,11 @@ review and merge.
 - 2026-12-14: T20 Steps 1-2 run by the coordinator before starting the T20 worker: fresh
   web-enabled read-only fact-checker (has not seen the writing), and `/code-review high` on
   first-lesson vs main. Findings go to the workers who wrote the work.
+- 2026-12-14: T20 Step 1 fact-check (fresh, web): no blockers; all numbers match the traces; all
+  prose claims on their linked pages; Build-step commands confirmed. Should-fix (to be batched to
+  T19's worker with the code-review findings): ADK and LangGraph entry descriptions not on the
+  linked page; "In AI SDK 7" not on the linked page; "this harness reduces them to..." implies a
+  provider adapter that does not exist; tool-error advice cites only Anthropic (brief has
+  OpenAI [12], [15]). Nits logged: Willison "LLM agent"; Cursor paraphrase; postmortem "for the
+  rest of the session"; token figures in one `why`; main-run step numbers in prose; "no answer is
+  delivered" vs CLI printing refusal text; "never raises" vs BaseException.
