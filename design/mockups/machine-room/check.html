@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Machine Room: check frames</title>
+<style>
+  body { margin: 16px; font: 14px/1.4 system-ui, sans-serif; background: #888; }
+  .row { display: flex; gap: 16px; align-items: flex-start; }
+  figure { margin: 0; }
+  figcaption { margin-bottom: 4px; }
+  iframe { border: 1px solid #333; background: #fff; height: 900px; }
+</style>
+</head>
+<body>
+<p>Same-origin frames for checking: lesson at 1280 px, at 400 px, and at 400 px dark with reduced motion. Add <code>?page=index.html</code> to check the home page instead.</p>
+<div class="row">
+  <figure><figcaption>1280 px</figcaption><iframe id="wide" width="1280" title="Lesson at 1280 pixels"></iframe></figure>
+</div>
+<div class="row">
+  <figure><figcaption>400 px</figcaption><iframe id="narrow" width="400" title="Lesson at 400 pixels"></iframe></figure>
+  <figure><figcaption>400 px, dark, reduced motion</figcaption><iframe id="dark" width="400" title="Lesson at 400 pixels, dark, reduced motion"></iframe></figure>
+</div>
+<script>
+  const page = new URLSearchParams(location.search).get('page') || 'lesson.html';
+  const safe = /^(lesson|index)\.html$/.test(page) ? page : 'lesson.html';
+  document.getElementById('wide').src = safe;
+  document.getElementById('narrow').src = safe;
+  document.getElementById('dark').src = safe + '?theme=dark&motion=reduce';
+</script>
+</body>
+</html>
