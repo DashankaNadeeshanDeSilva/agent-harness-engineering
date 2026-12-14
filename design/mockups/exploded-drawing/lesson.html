@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02.2 From one call to a loop · Agent harness course (Exploded Drawing mock-up)</title>
+<script>
+  (function () {
+    var q = new URLSearchParams(location.search);
+    var t = q.get('theme');
+    if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t;
+    if (q.get('motion') === 'reduce') document.documentElement.dataset.motion = 'reduce';
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600&family=Instrument+Sans:ital,wdth,wght@0,75..100,400..700;1,100,400&family=Red+Hat+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="stage.css">
+</head>
+<body>
+<div class="page" id="app" data-view="lesson">
+  <header class="set-head">
+    <a class="home" href="index.html">Agent harness course</a>
+    <nav aria-label="Breadcrumb"><ol class="crumbs" id="crumbs"></ol></nav>
+  </header>
+
+  <p class="mock"><strong>Mock-up.</strong> Not real here: the page shows only the top of the lesson and its stage; progress and checks are left out; the model's replies in this run are hand-written (the harness steps are real output); token counts are estimates at four characters per token.</p>
+
+  <article>
+    <div class="lesson-head">
+      <span class="lesson-no" id="lesson-no"></span>
+      <h1 id="title"></h1>
+      <p class="lead" id="summary"></p>
+      <ul class="meta" id="meta"></ul>
+    </div>
+
+    <section class="sec" aria-labelledby="h-problem">
+      <div class="sec-head">
+        <h2 id="h-problem">The problem</h2>
+      </div>
+      <div class="prose" id="problem"></div>
+    </section>
+
+    <section class="sec" aria-labelledby="h-watch" id="watch">
+      <div class="sec-head">
+        <h2 id="h-watch">Watch it run</h2>
+        <dl class="minit" id="minit"></dl>
+      </div>
+
+      <div class="stage-top">
+        <div class="cap" id="caption" aria-live="polite" aria-atomic="true"></div>
+        <dl class="metrics" id="metrics"></dl>
+      </div>
+
+      <div id="stage" data-stage></div>
+
+      <div class="controls" role="group" aria-label="Step controls">
+        <button class="btn" type="button" id="back"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M9 2L4 7l5 5" fill="none" stroke-width="2"/></svg>Back</button>
+        <button class="btn btn-ink" type="button" id="play"></button>
+        <button class="btn" type="button" id="next">Next<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M5 2l5 5-5 5" fill="none" stroke-width="2"/></svg></button>
+        <span class="counter" id="counter" aria-hidden="true"></span>
+        <span class="spacer"></span>
+        <button class="btn" type="button" id="explode" aria-pressed="false" aria-keyshortcuts="E">Explode view</button>
+        <button class="btn" type="button" id="whatif" aria-pressed="false"></button>
+      </div>
+
+      <div class="rail">
+        <div class="scrub">
+          <div class="segs" id="segs" aria-hidden="true"></div>
+          <input type="range" id="scrub" min="1" step="1" aria-label="Step">
+        </div>
+        <ol class="chips" id="chips" aria-label="Steps"></ol>
+      </div>
+      <p class="keys">Keys: <kbd>Left</kbd> and <kbd>Right</kbd> arrows step, <kbd>Space</kbd> play or pause, <kbd>1</kbd>–<kbd>9</kbd> jump, <kbd>E</kbd> explode the assembly.</p>
+
+      <div class="ledger-wrap">
+        <h3 id="h-ledger">Trace ledger</h3>
+        <table class="ledger" aria-labelledby="h-ledger">
+          <thead><tr><th scope="col" class="num">#</th><th scope="col" class="num">Step</th><th scope="col">From, to</th><th scope="col">Kind</th><th scope="col">Message</th><th scope="col" class="num">Tokens est.</th></tr></thead>
+          <tbody id="ledger"></tbody>
+        </table>
+      </div>
+    </section>
+  </article>
+</div>
+<script type="module" src="lesson.js"></script>
+</body>
+</html>

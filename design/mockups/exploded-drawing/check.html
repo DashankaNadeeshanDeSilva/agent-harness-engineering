@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Check: Exploded Drawing lesson at three sizes</title>
+<style>
+  body { margin: 0; padding: 12px; font: 13px/1.4 system-ui, sans-serif; background: #ccc; }
+  .row { display: flex; gap: 12px; align-items: flex-start; }
+  figure { margin: 0; }
+  figcaption { margin-bottom: 4px; }
+  iframe { border: 1px solid #555; background: #fff; height: 1500px; }
+</style>
+</head>
+<body>
+<div class="row">
+  <figure><figcaption>1280 px, system theme</figcaption><iframe id="f-wide" src="lesson.html" width="1280"></iframe></figure>
+  <figure><figcaption>400 px, system theme</figcaption><iframe id="f-narrow" src="lesson.html" width="400"></iframe></figure>
+  <figure><figcaption>400 px, dark, reduced motion</figcaption><iframe id="f-dark" src="lesson.html?theme=dark&amp;motion=reduce" width="400"></iframe></figure>
+</div>
+</body>
+</html>
