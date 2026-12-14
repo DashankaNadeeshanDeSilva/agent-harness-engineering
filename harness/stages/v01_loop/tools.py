@@ -27,8 +27,10 @@ def read_file_tool(workspace: Path) -> Tool:
         target = (root / path).resolve()
         if not target.is_relative_to(root):
             raise ToolError(f"path is outside the workspace: {path}")
-        if not target.is_file():
+        if not target.exists():
             raise ToolError(f"no such file: {path}")
+        if not target.is_file():
+            raise ToolError(f"not a file: {path}")
         return target.read_text(encoding="utf-8")
 
     spec = ToolSpec(

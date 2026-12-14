@@ -106,6 +106,8 @@ def test_read_file_reads_inside_and_refuses_outside(tmp_path):
             read(path=path)
     with pytest.raises(ToolError, match=r"^no such file: nope\.py$"):
         read(path="nope.py")
+    with pytest.raises(ToolError, match=r"^not a file: sub$"):
+        read(path="sub")
 
 
 def test_read_file_spec():
@@ -173,6 +175,10 @@ def region(path, name):
 
 def test_regions_the_lesson_shows():
     agent = HARNESS / "stages" / "v01_loop" / "agent.py"
-    assert "provider.complete(" in region(agent, "run-loop")
-    assert "while " in region(agent, "run-loop")
+    loop = region(agent, "run-loop")
+    assert "provider.complete(" in loop and "while " in loop
+    # The whole run, so that every step of the lesson has lines to point at.
+    for piece in ('messages = [Message("system"', '"run.start"', '"user.message"',
+                  'if stop == "end":', '"assistant.deliver"', '"run.end"'):
+        assert piece in loop, piece
     assert "def execute_tool(" in region(agent, "execute-tool")

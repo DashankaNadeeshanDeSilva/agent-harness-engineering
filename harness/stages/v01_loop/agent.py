@@ -34,6 +34,8 @@ def run_agent(
     trace: TraceWriter | None = None,
 ) -> RunResult:
     trace = trace if trace is not None else TraceWriter()
+
+    # region: run-loop
     specs = [tool.spec for tool in tools.values()]
     messages = [Message("system", system)]
     trace.emit("run.start", system_tokens=message_tokens(messages[0]), tools_tokens=tools_tokens(specs),
@@ -41,7 +43,6 @@ def run_agent(
     messages.append(Message("user", prompt))
     trace.emit("user.message", text=prompt, tokens=message_tokens(messages[-1]))
 
-    # region: run-loop
     turns, stop = 0, "max_turns"
     while turns < max_turns:
         turns += 1
@@ -63,12 +64,12 @@ def run_agent(
             messages.append(result)
             trace.emit("tool.result", id=call.id, ok=result.ok, output=result.text,
                        tokens=message_tokens(result))
-    # endregion
 
     text = reply.text if stop != "max_turns" else ""
     if stop == "end":
         trace.emit("assistant.deliver", text=text)
     trace.emit("run.end", reason=stop, turns=turns)
+    # endregion
     return RunResult(text=text, stop=stop, turns=turns, messages=tuple(messages))
 
 
