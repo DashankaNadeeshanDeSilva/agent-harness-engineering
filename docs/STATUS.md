@@ -17,8 +17,8 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
 | 7 Board layout and flat rack | merged | ctx_9b7ff1455b36 / s07-board-layout | 2e32922, 5a03c26 | tests red→green, 6 mutations caught; reviewer computed every step of both 02.2 runs: rack = window blocks, bundles sum to tokens_in, plates = metrics | review round 1 FINDINGS (2 should-fix), round 2 checked by coordinator from the diff |
 | 8 Board renderer, switch to it | merged | ctx_19f689ab7bb9 / s08-board | 616e7d9 | tests red→green; strict build ok; coordinator DevTools (port 8908): snapshot equality after rapid input, 0 animations under reduced motion, light/dark 1280/400; reviewer traced state-first in apply() | review round 1: 1 should-fix (predict flat racks unstyled) covered by Task 9's flat-rack styles, checked at Task 9 rebase |
 | 9 Controls, caption, Compare runs | merged | ctx_d00678e97242 (follow-ups ctx_b1bdce135d39, ctx_7124c2af188d) / s09-stage-controls | 0dcb84c, 02ec707 | tests red→green; make test 98/239/274 on the merge; shell 178,685 B; coordinator DevTools 400 light: Compare at s4 racks SYS SYS USR CALL RSLT / ... ERR, diff line computed, board hidden, no overflow, 0 animations under reduced motion; 1280 dark controls | review round 1: 2 should-fix (rebase-tied); round 2 by coordinator (diff, tests, DevTools) |
-| 10 Ledger and strip-back inspector | in review | ctx_f3dddcce9b35 / s10-ledger | | | |
-| 11 The board at 400 px | waiting | | | | |
+| 10 Ledger and strip-back inspector | fixing | ctx_f3dddcce9b35 / s10-ledger | | | |
+| 11 The board at 400 px | running | ctx_273488455264 / s11-narrow-board | | | |
 | 12 Lesson page | waiting | | | | |
 | 13 Checks in the strip language | running | ctx_bd2ea20e8d93 / s13-checks | | | |
 | 14 Home, header and drawer | merged | ctx_da77f4a54aed / s14-home | 3339df9, 6068361 | tests red→green; coordinator DevTools: 1280 dark Continue to -s4, 02.2 current, bay 02 current; 400 light after fold: page 6,014 px (was ~20,300), only bay 02 open, fold buttons aria-expanded, state said once, no overflow | review round 1 FINDINGS (home.css) + coordinator's 400 px finding; round 2 by coordinator DevTools + diff |
@@ -157,6 +157,9 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
   scrolls sideways and clips a chip mid-label even at 1280 ("el asks for a tool"); in the 640 px
   stage column chips must not be cut mid-label. The stage is ~2,060 px tall at 1280 before Task
   12's pinned layout.
+- 2026-12-14: Task 10 sent its rebase with the review items (follow-up ctx_6a5790dbae7c). Task 11
+  started from e48ae04, also carrying Task 8's slot nits (est. labels, tested tick arithmetic,
+  focus when a strip leaves the rack).
 
 # Build status: first lesson
 
