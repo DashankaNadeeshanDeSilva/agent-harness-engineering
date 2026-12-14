@@ -965,3 +965,9 @@ test('the stage has no separate inspector: a ledger row turns over in place', ()
     assert.equal(findAll(root, n => n.hasAttribute('data-inspector')).length, 0);
   });
 });
+
+test('Space on a focused tab panel, such as a back view\'s Neutral format, is left to it, so it scrolls', () => {
+  assert.equal(keyCommand({ key: ' ', target: fakeTarget('DIV', { role: 'tabpanel' }) }, 9), null);
+  assert.equal(keyCommand({ key: ' ', target: fakeTarget('DIV', { role: 'tabpanel' }), repeat: true }, 9), null);
+  assert.deepEqual(keyCommand({ key: 'ArrowRight', target: fakeTarget('DIV', { role: 'tabpanel' }) }, 9), { type: 'next' });
+});

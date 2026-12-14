@@ -50,7 +50,8 @@ function inFormField(target) {
 }
 
 // Roles whose element acts on Space by itself, or scrolls the page as the browser does.
-const SPACE_ROLES = new Set(['button', 'link', 'checkbox', 'radio', 'switch', 'tab', 'menuitem', 'option']);
+// A focused tab panel (a back view's Neutral format) scrolls on Space.
+const SPACE_ROLES = new Set(['button', 'link', 'checkbox', 'radio', 'switch', 'tab', 'tabpanel', 'menuitem', 'option']);
 
 // Focused links and controls: leave Space to them, so they are pressed once and a link
 // keeps the browser's own Space.
