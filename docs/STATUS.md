@@ -25,8 +25,8 @@ review and merge.
 | 16 Ledger and inspector | merged | ctx_72de18246aa5 / t16-ledger-inspector | 0265a9d, 011f3dd, e7e4190 | 176 JS tests after merge; browser on 8716: Step 5, rapid input, held ArrowRight by DOM query, no console errors | 400px via iframe; remembered-tab pref not done (one tab); copies sequence kind names |
 | 17 Lesson page, code view, what-if | merged | ctx_acec3000267c / t17-lesson-page | 344992f, d3c5068 | 153 JS tests; browser on 8717: Step 5 by DOM query incl. rapid input and page not scrolling with a code block | 16-row ledger check deferred (T16 not merged); 400px via iframe; reduced motion not verified |
 | 18 Checks and progress | merged | ctx_8decb0cb76ae / t18-checks-progress | 9831559, fae3f50 | 199 JS, 193 build tests; browser on 8718: wrong/right, predict plays step 4, Lesson done, 1 of 64 on home, survives reload, hash/main step/last unchanged by predict stage, rapid input exact | shell 176,140 of 200,000 B; header gauge reads '1 / 64'; reduced motion not verified |
-| 19 Write lesson 02.2 | fixing | ctx_81c6fec55d39 / t19-write-lesson | 6d6ee84 | make test 92/195/199; strict build passes, 02-2.json 51,281 of 60,000 B; browser read-through on 8719, checks wrong then right to Lesson done | edited test_site.py and test_lesson.py beyond its list; minutes 11; run.end has no stage row |
-| 20 Fact-check, publish, hand over | waiting | | | | |
+| 19 Write lesson 02.2 | merged | ctx_81c6fec55d39 / t19-write-lesson | 27c13e1, 7d45563 | make test 92/195/199; strict build passes, 02-2.json 50,991 of 60,000 B; browser read-through on 8719, checks wrong then right to Lesson done | edited test_site.py and test_lesson.py beyond its list; minutes 11; run.end has no stage row |
+| 20 Fact-check, publish, hand over | running (Steps 1-2 by coordinator) | | | | |
 
 ## Log
 
@@ -240,3 +240,9 @@ review and merge.
   nits: "stop reason" used before defined; Willison's "LLM agent" wording; token figures in one
   `why` outside the stage's estimate note; source org label; a refusal's text is still printed
   by the CLI though no answer is delivered.
+- 2026-12-14: T19 fixes checked from the diff (text only; T20 fact-check covers the whole
+  lesson), merged (f0d0c0d). `make test` green; strict build passes; shell 176,405 of 200,000 B.
+  OpenAI entry no longer states a default of 10 (its linked page does not hold it).
+- 2026-12-14: T20 Steps 1-2 run by the coordinator before starting the T20 worker: fresh
+  web-enabled read-only fact-checker (has not seen the writing), and `/code-review high` on
+  first-lesson vs main. Findings go to the workers who wrote the work.
