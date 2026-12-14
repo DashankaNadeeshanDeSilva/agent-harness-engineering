@@ -228,6 +228,123 @@
 .chg-list .op { font-weight: 700; }
 .chg-list [data-op="add"] .op { color: var(--accent); }
 
+/* ---- ledger and inspector: side by side when the stage is wide, else stacked ---- */
+.stage-books {
+  display: grid; grid-template-columns: minmax(0, 1fr);
+  gap: 20px clamp(20px, 4cqi, 44px);
+  margin-top: 22px; padding-top: 16px;
+  border-top: 1px solid var(--rule);
+}
+@container stage (min-width: 1000px) {
+  .stage-books { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: start; }
+}
+.ledger:focus { outline: none; }
+.ledger:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.ledger h3, .insp-title { margin: 0; font: 600 22px/1.1 var(--font-display); letter-spacing: 0.01em; }
+
+/* Positioned, so visually hidden text in the cells (.vh is absolute) is clipped by the scroller
+   and cannot widen the page. */
+.lg-scroll { position: relative; overflow-x: auto; margin-top: 6px; }
+.lg-scroll:focus { outline: none; }
+.lg-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lg {
+  width: 100%; min-width: 520px;
+  border-collapse: collapse;
+  font-size: 14px; font-variant-numeric: tabular-nums;
+}
+.lg caption { caption-side: top; padding: 0 0 8px; text-align: left; font-size: 13px; color: var(--muted); }
+.lg th {
+  padding: 6px 8px; text-align: left;
+  border-bottom: 1.5px solid var(--ink);
+  font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap;
+}
+.lg td { padding: 0 8px; height: 44px; border-bottom: 1px solid var(--soft); white-space: nowrap; }
+.lg .num { text-align: right; }
+/* The button fills its cell; a click elsewhere in the row presses it (ledger.js). */
+.lg tr[data-ledger-row] { cursor: pointer; }
+.lg tr[data-ledger-row]:hover { background: var(--soft); }
+.lg-now {
+  display: none;
+  margin-right: 8px; padding: 0 5px;
+  border: 1.5px solid var(--ink);
+  font-size: 13px; font-weight: 600; line-height: 1.35;
+}
+.lg tr[data-state="now"] { background: color-mix(in srgb, var(--accent) 9%, var(--surface)); }
+.lg tr[data-state="now"] td { font-weight: 600; }
+.lg tr[data-state="now"] .lg-now { display: inline-block; }
+.lg-kind { display: inline-flex; align-items: center; gap: 6px; }
+.lg-mark { width: 14px; height: 14px; flex: none; overflow: visible; }
+.lg-mark .seq-mark.hollow { fill: transparent; }
+.lg-what { width: 100%; white-space: normal; }
+.lg-open {
+  display: flex; align-items: center; gap: 8px;
+  width: 100%; min-height: 44px;
+  padding: 0; background: none; border: 0;
+  color: var(--ink); font: inherit; text-align: left; cursor: pointer;
+  text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px;
+}
+.lg-open:hover { text-decoration-color: currentColor; }
+.lg-open:focus-visible { outline: none; }
+.lg tr:has(.lg-open:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* A pointer drawn as a shape: it turns to point down and darkens when its row is open. */
+.lg-open::before {
+  content: ""; flex: none; width: 7px; height: 10px;
+  background: var(--rule); clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.lg-open[aria-expanded="true"]::before { background: var(--ink); transform: rotate(90deg); }
+.lg tr[data-selected] { background: var(--soft); box-shadow: inset 0 -2px 0 var(--ink); }
+
+.insp-host { min-width: 0; }
+.insp-empty {
+  margin: 0; padding: 14px 0 0;
+  border-top: 2px solid var(--rule);
+  font-size: 14px; color: var(--muted);
+}
+.insp[hidden], .insp-empty[hidden] { display: none; }
+.insp { container: insp / inline-size; border-top: 2px solid var(--ink); background: var(--surface); }
+.insp:focus { outline: none; }
+.insp:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.insp-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 8px 16px; padding: 10px 12px 8px;
+}
+.insp-k { font: 500 15px var(--font-text); color: var(--muted); letter-spacing: 0; }
+.insp-title code { font: 600 19px var(--font-mono); }
+.insp-close { min-height: 40px; }
+.insp-close kbd {
+  padding: 0 4px; border: 1px solid var(--rule); border-bottom-width: 2px;
+  font: 13px/1.4 var(--font-text); color: var(--muted);
+}
+.insp-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 12px; border-bottom: 1px solid var(--rule); }
+.insp-tab {
+  min-height: 44px; padding: 0 12px; margin-bottom: -1px;
+  background: none; color: var(--muted);
+  border: 0; border-bottom: 3px solid transparent;
+  font: 600 14px var(--font-text); cursor: pointer;
+}
+.insp-tab:hover { color: var(--ink); }
+.insp-tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.insp-panel { max-height: min(70vh, 560px); overflow: auto; padding: 8px 12px 12px; }
+.jl { margin: 0; padding: 0; list-style: none; }
+.jl-l {
+  display: grid; grid-template-columns: minmax(0, 1fr);
+  padding: 2px 0; border-bottom: 1px solid transparent;
+}
+.jl-l.has-note { border-bottom-color: var(--soft); padding-block: 5px; }
+.jl-t {
+  padding-left: calc(var(--d, 0) * 2ch);
+  font: 13px/1.5 var(--font-mono); color: var(--ink);
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.jl-n {
+  margin: 2px 0 0 calc(var(--d, 0) * 2ch + 2ch);
+  font-size: 13px; line-height: 1.45; color: var(--muted); text-wrap: pretty;
+}
+@container insp (min-width: 600px) {
+  .jl-l { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); column-gap: 18px; align-items: baseline; }
+  .jl-n { margin: 0; padding-left: 10px; border-left: 1px solid var(--rule); }
+}
+
 .stage-origin {
   max-width: 80ch;
   margin: 18px 0 0; padding-top: 10px;
