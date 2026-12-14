@@ -3,7 +3,9 @@
 // A wrong attempt shows why, for each chosen option and each missed right one, and leaves
 // the answer open to change; attempts are unlimited. A right answer is saved with
 // store.markCheck. When every item is right for the first time the lesson is passed:
-// store.markPassed, then onPassed. A predict item shows a small stage of its own, with no
+// store.markPassed, then onPassed. "Lesson done" shows only while every current item is
+// done; a lesson passed before a check was added shows a note instead, keeps its passed
+// record, and calls onPassed (not markPassed) once its new item is answered. A predict item shows a small stage of its own, with no
 // controls and no route, frozen on the step before the one asked about; a right answer
 // plays that step. Every result is told in words and a drawn mark, never by colour alone.
 
@@ -11,7 +13,7 @@ import { h, svg, clear } from '../core/dom.js';
 import { fmtInt } from '../core/format.js';
 import { compileRun } from '../core/run.js';
 import { createStage } from './stage.js';
-import { grade, explain, predictSteps, passesNow } from './checks.js';
+import { grade, explain, predictSteps, passesNow, lessonStatus } from './checks.js';
 
 let ids = 0;
 
@@ -44,7 +46,9 @@ export function createChecks(el, { items, stage: stageDef, store, lessonId, onPa
   const doneNote = h('p', { class: 'chk-passed', 'data-lesson-done': '', hidden: true },
     mark('right'), h('span', null, 'Lesson done'),
     h('span', { class: 'chk-passed-t' }, 'Every check is answered right. The course map shows this lesson as passed.'));
-  const status = h('div', { class: 'chk-status', role: 'status' }, tally, doneNote);
+  const reopenedNote = h('p', { class: 'chk-tally', 'data-lesson-reopened': '', hidden: true },
+    'You passed this lesson before a check was added. Answer the new one to finish it again.');
+  const status = h('div', { class: 'chk-status', role: 'status' }, tally, doneNote, reopenedNote);
 
   const root = h('div', { class: 'checks', 'data-checks': '' });
   if (list.length) root.append(status);
@@ -54,24 +58,30 @@ export function createChecks(el, { items, stage: stageDef, store, lessonId, onPa
     return Boolean(store && store.isPassed(lessonId));
   }
 
+  function currentStatus() {
+    return lessonStatus(list, store ? store.checksDone(lessonId) : [], isPassed());
+  }
+
   // The lesson passes the first time every current item is done: on a right answer, or on
   // mount when the items done already cover them all (an unanswered item was removed or
   // renamed), so a lesson never sticks as not passed with nothing left to answer.
-  function passIfDone() {
-    if (store && passesNow(list, store.checksDone(lessonId), isPassed())) {
-      store.markPassed(lessonId, new Date().toISOString());
-      syncStatus();
-      if (typeof onPassed === 'function') onPassed();
-    } else {
-      syncStatus();
-    }
+  // A reopened lesson keeps its passed record: finishing it again calls onPassed only.
+  // `was` is the status before the answer just saved (none on mount).
+  function passIfDone(was) {
+    const first = Boolean(store && passesNow(list, store.checksDone(lessonId), isPassed()));
+    if (first) store.markPassed(lessonId, new Date().toISOString());
+    syncStatus();
+    const again = was === 'reopened' && currentStatus() === 'done';
+    if ((first || again) && typeof onPassed === 'function') onPassed();
   }
 
   function syncStatus() {
     const done = doneSet(store, lessonId);
     const n = list.filter((item) => done.has(item.id)).length;
     tally.textContent = `${fmtInt(n)} of ${fmtInt(list.length)} ${list.length === 1 ? 'check' : 'checks'} answered right`;
-    doneNote.hidden = !isPassed();
+    const now = currentStatus();
+    doneNote.hidden = now !== 'done';
+    reopenedNote.hidden = now !== 'reopened';
   }
 
   function buildItem(item, at) {
@@ -173,12 +183,13 @@ export function createChecks(el, { items, stage: stageDef, store, lessonId, onPa
       const reveal = mini && steps ? `The stage above now plays step ${fmtInt(steps.reveal)}.` : null;
       showFeedback(explain(item, picked), reveal);
       settle();
+      const was = currentStatus();
       if (store) store.markCheck(lessonId, item.id);
       if (mini && steps) {
         stageLabel.textContent = revealText(steps);
         mini.goto(steps.reveal, { animate: true });
       }
-      passIfDone();
+      passIfDone(was);
     }
     form.addEventListener('submit', onSubmit);
 

@@ -4,7 +4,8 @@
 // blocks, whose marked lines follow the stage's step; "Try it" the what-if switch.
 // Section HTML comes from the build (Markdown with raw HTML disabled) and is the only
 // markup set on the page; every other string is text. "Check" holds the check items;
-// passing them all marks the lesson done in the head and tells the shell through onProgress.
+// the head shows Done only while every current item is answered right (a lesson passed
+// before a check was added does not), and finishing them tells the shell through onProgress.
 
 import { h, svg } from '../core/dom.js';
 import { fmtInt } from '../core/format.js';
@@ -13,6 +14,7 @@ import { createStage } from './stage.js';
 import { createCodeView } from './code-view.js';
 import { createWhatIf } from './whatif.js';
 import { createChecks } from './check-ui.js';
+import { lessonStatus } from './checks.js';
 import { prereqStatus, pager, hotLines, lessonPlace } from './model.js';
 
 const SECTIONS = [
@@ -61,13 +63,18 @@ function breadcrumb(bundle, index) {
       h('li', { 'aria-current': 'page' }, `Lesson ${fmtInt(place.n)} of ${fmtInt(place.of)}`)));
 }
 
+// Done in the head follows the current items, not only the stored passed record.
+function isDone(bundle, store) {
+  return Boolean(store) && lessonStatus(bundle.checks || [], store.checksDone(bundle.id), store.isPassed(bundle.id)) === 'done';
+}
+
 function metaLine(bundle, store, steps) {
   return h('p', { class: 'lmeta', 'data-lesson-meta': '' },
     h('span', { class: 'lid' }, bundle.id),
     bundle.tier ? tierMark(bundle.tier) : null,
     bundle.minutes ? h('span', null, `${fmtInt(bundle.minutes)} min`) : null,
     steps ? h('span', null, plural(steps, 'step', 'steps')) : null,
-    store && store.isPassed(bundle.id) ? h('span', { class: 'done' }, check(), 'Done') : null);
+    isDone(bundle, store) ? h('span', { class: 'done' }, check(), 'Done') : null);
 }
 
 function prereqList(bundle, index, store) {
@@ -111,7 +118,7 @@ function fillHead(head, title, bundle, index, store, steps, undo) {
   undo(() => { for (const node of after) node.remove(); });
 }
 
-// The head's meta line gains its Done mark when the lesson is passed on this page.
+// The head's meta line gains its Done mark when the lesson is finished on this page.
 function markDone(head) {
   const meta = head.querySelector('[data-lesson-meta]');
   if (meta && !meta.querySelector('.done')) meta.append(h('span', { class: 'done' }, check(), 'Done'));

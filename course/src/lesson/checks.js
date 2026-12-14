@@ -27,6 +27,13 @@ export function lessonPassed(items, doneIds) {
   return items.every((item) => done.has(item.id));
 }
 
+// 'done' when there is at least one item and every item is done; 'reopened' when the lesson
+// was passed earlier but an item is now open (a check was added); 'open' otherwise.
+export function lessonStatus(items, doneIds, passed) {
+  if (lessonPassed(items, doneIds)) return 'done';
+  return passed && Array.isArray(items) && items.length ? 'reopened' : 'open';
+}
+
 function itemName(item) {
   return item && item.id ? `predict item '${item.id}'` : 'predict item';
 }

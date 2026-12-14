@@ -2,13 +2,25 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { compileRun } from '../core/run.js';
-import { grade, lessonPassed, predictSteps, explain, passesNow } from './checks.js';
+import { grade, lessonPassed, lessonStatus, predictSteps, explain, passesNow } from './checks.js';
 
 // The real lesson, written by `make build`.
 const BUNDLE_02_2 = JSON.parse(readFileSync(new URL('../../dist/data/lessons/02-2.json', import.meta.url), 'utf8'));
 const RUN_02_2 = compileRun(BUNDLE_02_2.stage);
 
 const item = {id: 'q', kind: 'choose', multiple: true, options: [{text: 'a', correct: true, why: 'A'}, {text: 'b', correct: false, why: 'B'}, {text: 'c', correct: true, why: 'C'}]};
+
+test('lessonStatus', () => {
+  const two = [item, {...item, id: 'q2'}];
+  assert.deepEqual([lessonStatus([item], ['q'], true), lessonStatus([item], ['q'], false),
+    lessonStatus(two, ['q'], true), lessonStatus(two, ['q'], false), lessonStatus([], [], true)],
+    ['done', 'done', 'reopened', 'open', 'open']);
+});
+
+test('lessonStatus: done ids for items that no longer exist do not count', () => {
+  assert.equal(lessonStatus([item], ['old'], true), 'reopened');
+  assert.equal(lessonStatus(undefined, ['q'], true), 'open');
+});
 
 test('grade', () => {
   assert.equal(grade(item, [0, 2]).right, true);

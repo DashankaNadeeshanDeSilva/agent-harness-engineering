@@ -8,13 +8,13 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
 
 | Task | State | Worker / branch | Commit | Evidence | Open points |
 |---|---|---|---|---|---|
-| 1 Stage honesty fixes (a, c, d) | running | ctx_530572274fca / s01-stage-honesty | | | |
+| 1 Stage honesty fixes (a, c, d) | in review | ctx_530572274fca / s01-stage-honesty | | | |
 | 2 Bundler comment fix and minifier (b) | running | ctx_6207b87f18ab / s02-minifier | | | |
-| 3 Lesson-done mark (e) | running | ctx_0c3e899da14b / s03-lesson-done | | | |
+| 3 Lesson-done mark (e) | merged | ctx_0c3e899da14b / s03-lesson-done | 682a29e | tests red→green; make test 98/195/203 on the merge; worker browser check on 8803: done, reopened note, passed time unchanged | review CLEAN (round 1); no coordinator DevTools check (no layout change) |
 | 4 v0 on a tool-call reply (f) | merged | ctx_af1ab3797b50 / s04-v0-tool-call | 3da341f | tests red→green; make test 98/195/199; reviewer re-ran v0 with `--offer-read-file`: golden trace byte-identical; single-call region md5 unchanged | review CLEAN (round 1) |
 | 5 Stage-key rule | waiting | | | | |
 | 6 Tokens and typography | waiting | | | | |
-| 7 Board layout and flat rack | waiting | | | | |
+| 7 Board layout and flat rack | running | ctx_9b7ff1455b36 / s07-board-layout | | | |
 | 8 Board renderer, switch to it | waiting | | | | |
 | 9 Controls, caption, Compare runs | waiting | | | | |
 | 10 Ledger and strip-back inspector | waiting | | | | |
@@ -49,6 +49,11 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
   calls `read_file` with no tools offered (ScriptedProvider does not check offered tools);
   (b) for Task 15: the lesson's suggested `diff -u` of v0 and v1 now also shows the
   `READ_FILE_SPEC` block as v0-only noise.
+- 2026-12-14: Task 3 review CLEAN, merged. Worker departure accepted: on re-finishing a reopened
+  lesson, `onPassed` fires (not `markPassed`) so the head gets its Done mark; fires at most once.
+  Nits logged: no node test for the head Done mark in lesson.js (browser only); reopened note
+  reuses `.chk-tally`; a lesson whose checks were all removed loses its head mark while home
+  still shows it passed (plan's rule); note says "a check was added" even for a rename.
 
 # Build status: first lesson
 
