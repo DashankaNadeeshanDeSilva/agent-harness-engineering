@@ -53,7 +53,7 @@ implement and you do not fix: every change to code or content is made by a worke
 ## Phase A: write the second plan, then stop
 
 1. **Check where you are.** The repository is
-   `/Users/dashankadesilva/Drive/Projects/agent-harness-course`. `git status` must be clean; if
+   `<local path>`. `git status` must be clean; if
    not, stop and tell the owner.
 2. **Branch.** Create `strip-board` from `first-lesson`, then merge `redesign-research` into it
    (no-ff). Stay on `strip-board`. Workers start from its head. Do not touch `main`,

@@ -212,7 +212,7 @@ The best single source is the eleven-system source-code study [14]. Its headline
 47. OpenAI DevDay 2026 recap — https://tech.yahoo.com/ai/chatgpt/articles/everything-openai-announced-devday-2026-175117152.html
 48. Voice stack — https://getstream.io/blog/speech-apis/
 
-Scratch notes: /private/tmp/claude-501/s/118891102661/scratchpad/landscape/notes.md
+Scratch notes: <local path>
 
 ## Additional notes
 

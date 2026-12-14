@@ -1,6 +1,6 @@
 # System design course: structure and conventions
 
-Recon report, 2026-12-13. Source: the owner's system design course artifact, https://claude.ai/artifact/51S96rxmSMhWTByjMkDZyv
+Recon report, 2026-12-13. Source: the owner's system design course artifact, <private artifact>
 
 Read through the artifact route (no fallback needed). Title "System design line map", public, owned by the user, contract 0.0.0. Nothing was published or changed.
 

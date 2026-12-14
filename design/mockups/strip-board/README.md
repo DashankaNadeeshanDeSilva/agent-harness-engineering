@@ -211,7 +211,7 @@ Typography follows the component survey, section 2:
   emulation in this tool). The `data-theme` and `?motion=reduce` paths, which share the same CSS
   and code, were checked.
 
-Screenshots are outside the repository, in `/private/tmp/claude-501/s/471323151328/scratchpad/sb-ref/`:
+Screenshots are outside the repository, in `<local path>`:
 - `stage-1280-light.png`
 - `stage-1280-dark.png`
 - `lesson-400-full-page.png` (11 side-by-side frames of the 400 px page at successive scroll

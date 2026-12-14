@@ -301,7 +301,7 @@ review and merge.
 - 2026-12-14: Orca Run run_1d779cab7a7f. Wave 0 started: T0 (ctx_51f3ae1aae59), T1
   (ctx_d463b9192425). T1 authorised to also add `uv.lock` files and a root `.gitignore`
   (dist, venvs, caches), which the plan's file list leaves out.
-- 2026-12-14: T1 reported. Artifact slug 2080f559-2dc9-4d81-bdec-531492320089, read mode owner
+- 2026-12-14: T1 reported. Artifact slug <private artifact>, read mode owner
   (checked with get_artifact). Runtime: classic script, ES modules, fetch, localStorage and hash
   routing all work in the artifact frame.
 - 2026-12-14: T1 review CLEAN, merged (9b646c3); `make test` green on first-lesson. Nits kept

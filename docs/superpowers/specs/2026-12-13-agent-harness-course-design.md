@@ -29,7 +29,7 @@ open: it should be shareable with other engineers without reading as one vendor'
 Full reports were produced by research agents on 2026-12-13 and are saved in `research/recon/`:
 `system-design-course.md`, `protocol-explorer.md`, `designed-to-scale.md` and
 `landscape-2026-12.md`. The system design course itself is the owner's artifact at
-https://claude.ai/artifact/51S96rxmSMhWTByjMkDZyv and can be read with the artifact tools; it is
+<private artifact> and can be read with the artifact tools; it is
 the reference for voice and depth (section 7.4). The points that shape this design:
 
 **System design course (the owner's own).** One data-driven template made 72 uniform lessons cheap

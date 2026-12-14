@@ -16,7 +16,7 @@ written.
 ## Before you start any worker
 
 1. **Check where you are.** The project is the git repository at
-   `/Users/dashankadesilva/Drive/Projects/agent-harness-course`. It already exists and already
+   `<local path>`. It already exists and already
    holds the design, the plan, the syllabus and the research. Do not create another folder or
    repository. If your working directory is not that repository's root, or `git status` is not
    clean, stop and tell me.
