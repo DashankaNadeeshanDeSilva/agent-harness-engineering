@@ -17,7 +17,7 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
 | 7 Board layout and flat rack | merged | ctx_9b7ff1455b36 / s07-board-layout | 2e32922, 5a03c26 | tests red→green, 6 mutations caught; reviewer computed every step of both 02.2 runs: rack = window blocks, bundles sum to tokens_in, plates = metrics | review round 1 FINDINGS (2 should-fix), round 2 checked by coordinator from the diff |
 | 8 Board renderer, switch to it | running | ctx_19f689ab7bb9 / s08-board | | | |
 | 9 Controls, caption, Compare runs | running | ctx_d00678e97242 / s09-stage-controls | | | |
-| 10 Ledger and strip-back inspector | running | ctx_f3dddcce9b35 / s10-ledger | | | |
+| 10 Ledger and strip-back inspector | in review | ctx_f3dddcce9b35 / s10-ledger | | | |
 | 11 The board at 400 px | waiting | | | | |
 | 12 Lesson page | waiting | | | | |
 | 13 Checks in the strip language | waiting | | | | |
@@ -104,6 +104,19 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
   400x800 light: data-keys off at top, on at the view (1,102 px tall), no sideways overflow;
   40 animated gotos then goto(6) leave step 6; 0 animations under reduced motion; console only
   the favicon 404 (pre-existing).
+- 2026-12-14: Answered Task 9: `build_site` checked the budgets on the unminified test build too
+  (201,583 B there; 161,672 B minified). Task 9 may edit site.py and test_site.py for one change:
+  budgets are checked on the minified build only (the plan's rule). Task 9 also drops the dead
+  sequence/window styles and the old ledger/inspector rules from stage.css.
+- 2026-12-14: Task 10 reported (03243fa). Review: one should-fix, the predict item's mini stage
+  now shows a visible, focusable second ledger (its `.stage-books` hiding rule no longer
+  matches). Task 8 replaces that mini stage with flat racks, so the coordinator holds Task 10
+  until its rebase onto Tasks 8 and 9, then checks: no second `[data-ledger-row]` set on the
+  page; if any remains, the fix goes back. With the rebase: add `tabpanel` to the Space roles
+  (Space on the back view's panel plays the stage). Nits logged: `.bv-text` scrolls but is not
+  focusable; `createLedger` without a run crashes on open (stage always sets one); `setRun` does
+  not move focus off a removed row; rows-follow test compares ids only (cells rebuilt by
+  signature).
 
 # Build status: first lesson
 
