@@ -42,6 +42,7 @@ export function createShell(root, { index, store, onNavigate }) {
   let view = null;           // 'home' | 'lesson'
   let currentSlug = null;
   let lessonBody = null;     // where a lesson's content goes, while a lesson is shown
+  let lessonTop = null;      // the lesson's head, handed to renderInto with the body
   let drawerOpen = false;
 
   function tier() {
@@ -276,21 +277,10 @@ export function createShell(root, { index, store, onNavigate }) {
   }
 
   // ---- lesson ----
+  // While the lesson loads, the head holds only its title. The lesson page fills in the
+  // rest around this same heading, so it keeps its focus when the bundle arrives.
   function lessonHead(entry) {
-    const titles = new Map(allLessons(homeModel(index, store, 'all')).map((l) => [l.id, l]));
-    const pre = (entry.prerequisites || []).map((id) => titles.get(id)).filter(Boolean);
-    return h('header', { class: 'lhead' },
-      h('p', { class: 'lmeta' },
-        h('span', { class: 'lid' }, entry.id), tierMark(entry.tier),
-        entry.minutes ? h('span', null, `${fmtInt(entry.minutes)} min`) : null,
-        entry.draft ? h('span', { class: 'draft' }, 'Draft') : null,
-        store.isPassed(entry.id) ? doneMark() : null),
-      h('h1', { tabindex: '-1' }, entry.title),
-      entry.summary ? h('p', { class: 'lede' }, entry.summary) : null,
-      pre.length ? h('p', { class: 'pre' }, 'Before this: ', pre.map((l, i) => [
-        i ? ', ' : null,
-        l.available ? h('a', { href: `#${l.slug}` }, `${l.id} ${l.title}`) : `${l.id} ${l.title} (not written yet)`,
-      ])) : null);
+    return h('header', { class: 'lhead' }, h('h1', { tabindex: '-1' }, entry.title));
   }
 
   function setView(next) {
@@ -313,6 +303,7 @@ export function createShell(root, { index, store, onNavigate }) {
     setView('home');
     currentSlug = null;
     lessonBody = null;
+    lessonTop = null;
     const m = model();
     drawGauge(m);
     updateNav(m);
@@ -325,6 +316,7 @@ export function createShell(root, { index, store, onNavigate }) {
 
   // Called once when a lesson starts loading and again when its bundle arrives. The second
   // call for the same lesson replaces only the body, so the heading and its focus stay.
+  // renderInto(body, head) gets the head too, to fill in around the heading.
   function showLesson(entry, renderInto) {
     const first = view !== 'lesson' || currentSlug !== entry.slug || !lessonBody;
     setView('lesson');
@@ -334,15 +326,16 @@ export function createShell(root, { index, store, onNavigate }) {
     updateNav(m);
     if (first) {
       lessonBody = h('div', { class: 'lbody' });
-      clear(main).append(h('article', { class: 'lesson', 'data-lesson-view': entry.id }, lessonHead(entry), lessonBody));
-      if (typeof renderInto === 'function') renderInto(lessonBody);
+      lessonTop = lessonHead(entry);
+      clear(main).append(h('article', { class: 'lesson', 'data-lesson-view': entry.id }, lessonTop, lessonBody));
+      if (typeof renderInto === 'function') renderInto(lessonBody, lessonTop);
       window.scrollTo(0, 0);
       focusHeading();
       return;
     }
     const lost = lessonBody.contains(document.activeElement);
     clear(lessonBody);
-    if (typeof renderInto === 'function') renderInto(lessonBody);
+    if (typeof renderInto === 'function') renderInto(lessonBody, lessonTop);
     if (lost) focusHeading();
   }
 
