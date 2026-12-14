@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { RENDERERS, ORIGIN_NOTES, KEYS_MIN_VISIBLE, stepFromKey, keyCommand, keysLive, shouldAnimate, createStage } from './stage.js';
+import { readFileSync } from 'node:fs';
+import { RENDERERS, ORIGIN_NOTES, KEYS_MIN_VISIBLE, stepFromKey, keyCommand, keysLive, shouldAnimate, createStage, stepChips } from './stage.js';
 import { compileRun } from '../core/run.js';
 import { createBoard } from '../renderers/board.js';
 
@@ -677,4 +678,229 @@ test('an IntersectionObserver that throws leaves no keydown listener and no DOM 
     else delete globalThis.IntersectionObserver;
     delete RENDERERS.fine;
   }
+});
+
+// ---- Strip Board plan Task 9: the step chips, the scrubber, speed, the caption and Compare runs ----
+
+test('stepChips', () => assert.deepEqual(stepChips(4, 2, 0), [
+  { n: 1, state: 'past', left: true }, { n: 2, state: 'past', left: false }, { n: 3, state: 'now', left: false }, { n: 4, state: 'future', left: false }]));
+
+test('stepChips marks no chip left on first show, and never the current one', () => {
+  assert.deepEqual(stepChips(2, 0, null).map(c => c.left), [false, false]);
+  assert.deepEqual(stepChips(2, 1, 1).map(c => c.left), [false, false]);
+});
+
+const LESSON = JSON.parse(readFileSync(new URL('../../dist/data/lessons/02-2.json', import.meta.url), 'utf8'));
+const MAIN_02_2 = compileRun(LESSON.stage), MISS_02_2 = compileRun(LESSON.stage, 'missing-file');
+
+function stubbed(run) {
+  return { ...run, renderers: ['fine'] };
+}
+
+// A stage on a stub renderer that records every apply; fn gets the stage, its root and the calls.
+function stubStage(options, fn) {
+  const calls = [];
+  RENDERERS.fine = () => ({ apply(prev, snap, opts) { calls.push({ snap, opts }); }, destroy() {} });
+  try {
+    withFakeDocument(() => withFakeLocation(() => {
+      const host = new FakeElement('div');
+      const stage = createStage(host, { store: STORE, slug: 'x', route: false, ...options });
+      try {
+        fn({ stage, root: host.children[0], calls });
+      } finally {
+        stage.destroy();
+      }
+    }));
+  } finally {
+    delete RENDERERS.fine;
+  }
+}
+
+const byAttr = (root, name, value) => findAll(root, (n) => (value === undefined ? n.hasAttribute(name) : n.getAttribute(name) === String(value)));
+const fire = (el, type, extra = {}) => {
+  let prevented = false;
+  el.listeners[type]({ target: el, preventDefault() { prevented = true; }, ...extra });
+  return prevented;
+};
+
+test('one chip per step, a link to its route with its number and name; a click moves there and keeps the page', () => {
+  stubStage({ run: stubbed(MAIN_02_2) }, ({ stage, root, calls }) => {
+    const chips = byAttr(root, 'data-step-chip');
+    assert.equal(chips.length, 9);
+    assert.deepEqual(chips.map(c => c.tagName), Array(9).fill('A'));
+    assert.equal(chips[5].getAttribute('href'), '#x-s6');
+    assert.equal(textOf(chips[5]), '6' + MAIN_02_2.steps[5].name);
+    assert.equal(chips[0].getAttribute('aria-current'), 'step');
+    assert.equal(fire(chips[5], 'click'), true);
+    assert.equal(stage.step(), 6);
+    assert.equal(root.getAttribute('data-step'), '6');
+    assert.equal(chips[5].getAttribute('aria-current'), 'step');
+    assert.equal(chips[0].getAttribute('aria-current'), null);
+    assert.equal(chips[0].hasAttribute('data-left'), true);
+    assert.equal(calls.at(-1).opts.animate, false);   // a jump of five steps does not animate
+    fire(chips[6], 'click');
+    assert.equal(calls.at(-1).opts.animate, true);    // one step forward does
+    assert.equal(chips[5].hasAttribute('data-left'), true);
+    assert.equal(chips[0].hasAttribute('data-left'), false);
+  });
+});
+
+test('the scrubber is a range over the steps; its input event moves to its value and its valuetext follows', () => {
+  stubStage({ run: stubbed(MAIN_02_2) }, ({ stage, root }) => {
+    const [scrub] = byAttr(root, 'data-ctl', 'scrub');
+    assert.equal(scrub.tagName, 'INPUT');
+    assert.deepEqual(['type', 'min', 'max', 'step'].map(a => scrub.getAttribute(a)), ['range', '1', '9', '1']);
+    assert.equal(scrub.getAttribute('aria-valuetext'), `Step 1 of 9: ${MAIN_02_2.steps[0].name}`);
+    scrub.value = '4';
+    fire(scrub, 'input');
+    assert.equal(stage.step(), 4);
+    assert.equal(scrub.getAttribute('aria-valuetext'), `Step 4 of 9: ${MAIN_02_2.steps[3].name}`);
+    stage.goto(7);
+    assert.equal(scrub.value, '7');
+    const segs = findAll(root, (n) => n.getAttribute('class') === 'seg');
+    assert.equal(segs.length, 9);
+    assert.equal(segs[0].parent.getAttribute('aria-hidden'), 'true');
+    assert.deepEqual(segs.map(s => s.getAttribute('data-state')), ['past', 'past', 'past', 'past', 'past', 'past', 'now', 'future', 'future']);
+  });
+});
+
+test('speed is a radio group over the player speeds; choosing one sets the player and the pref', () => {
+  const prefs = [];
+  const store = { setLast() {}, pref: (k, fallback) => fallback, setPref: (k, v) => prefs.push([k, v]) };
+  stubStage({ run: stubbed(MAIN_02_2), store }, ({ stage, root }) => {
+    const radios = findAll(root, (n) => n.tagName === 'INPUT' && n.getAttribute('type') === 'radio');
+    assert.deepEqual(radios.map(r => textOf(r.parent)), ['0.5×', '1×', '1.5×', '2×']);
+    assert.equal(new Set(radios.map(r => r.getAttribute('name'))).size, 1);
+    assert.deepEqual(radios.map(r => Boolean(r.checked)), [false, true, false, false]);
+    fire(radios[3], 'change');
+    assert.equal(stage.player.state().speed, 2);
+    assert.deepEqual(prefs, [['speed', 2]]);
+    assert.deepEqual(radios.map(r => Boolean(r.checked)), [false, false, false, true]);
+  });
+});
+
+test('the caption is a polite live region: "4 / 9", the name, the role and the text', () => {
+  stubStage({ run: stubbed(MAIN_02_2), initialStep: 4 }, ({ root }) => {
+    const [cap] = byAttr(root, 'data-caption');
+    assert.equal(cap.getAttribute('aria-live'), 'polite');
+    const snap = MAIN_02_2.steps[3];
+    const part = (cls) => textOf(findAll(cap, (n) => n.getAttribute('class') === cls)[0]);
+    assert.equal(part('cap-n'), '4 / 9');
+    assert.equal(part('cap-name'), snap.name);
+    assert.equal(part('cap-text'), snap.caption);
+    const [shape] = findAll(cap, (n) => n.getAttribute('class') === 'rs');
+    assert.equal(shape.getAttribute('data-role'), snap.role);
+    assert.equal(shape.getAttribute('aria-hidden'), 'true');
+    assert.ok(['Problem', 'Technique', 'Solution', 'Trade-off', 'Insight'].includes(part('role-tag')));
+  });
+});
+
+test('the stage has no metrics strip and no what-changed list', () => {
+  stubStage({ run: stubbed(MAIN_02_2), initialStep: 4 }, ({ root }) => {
+    assert.equal(byAttr(root, 'data-metric').length, 0);
+    assert.equal(findAll(root, (n) => /\b(stage-metrics|stage-changed|changed)\b/.test(n.getAttribute('class') || '')).length, 0);
+  });
+});
+
+test('the controls: Back, Play, Next and Replay as drawn icons with names', () => {
+  stubStage({ run: stubbed(MAIN_02_2) }, ({ root }) => {
+    const names = ['back', 'play', 'next', 'replay'].map(c => byAttr(root, 'data-ctl', c)[0]);
+    assert.deepEqual(names.map(b => b.getAttribute('aria-label')), ['Back', 'Play', 'Next', 'Replay step']);
+    for (const b of names) assert.equal(findAll(b, (n) => n.tagName === 'SVG').length, 1);
+  });
+});
+
+const COMPARE = { a: { label: 'As written', run: stubbed(MAIN_02_2) }, b: { label: 'The file is missing', run: stubbed(MISS_02_2) } };
+
+test('without compare there is no Compare runs toggle', () => {
+  stubStage({ run: stubbed(MAIN_02_2) }, ({ root }) => {
+    assert.equal(byAttr(root, 'data-compare-toggle').length, 0);
+  });
+});
+
+test('Compare runs: the toggle shows two flat racks at the step and the difference; the board still gets the state', () => {
+  stubStage({ run: COMPARE.a.run, compare: COMPARE, initialStep: 4 }, ({ stage, root, calls }) => {
+    const [toggle] = byAttr(root, 'data-compare-toggle');
+    const [panel] = byAttr(root, 'data-compare');
+    assert.equal(toggle.getAttribute('aria-pressed'), 'false');
+    assert.equal(panel.hasAttribute('hidden'), true);
+    fire(toggle, 'click');
+    assert.equal(toggle.getAttribute('aria-pressed'), 'true');
+    assert.equal(panel.hasAttribute('hidden'), false);
+    const [view] = byAttr(root, 'data-view-of', 'fine');
+    assert.equal(view.hasAttribute('hidden'), true);
+    const racks = findAll(panel, (n) => n.getAttribute('class') === 'flat-rack');
+    assert.equal(racks.length, 2);
+    const ids = racks.map(r => byAttr(r, 'data-rack-strip').map(e => e.getAttribute('data-rack-strip')));
+    assert.deepEqual(ids, [MAIN_02_2.steps[3].window.blocks.map(b => b.id), MISS_02_2.steps[3].window.blocks.map(b => b.id)]);
+    assert.equal(textOf(byAttr(panel, 'data-compare-diff')[0]),
+      'At step 4, the file is missing holds the same number of strips and 30 fewer tokens est.');
+
+    stage.player.next();
+    assert.equal(calls.at(-1).snap, COMPARE.a.run.steps[4]);
+    assert.equal(calls.at(-1).opts.animate, false);   // hidden: the board is set, never animated
+    assert.match(textOf(byAttr(panel, 'data-compare-diff')[0]), /^At step 5, /);
+
+    fire(toggle, 'click');
+    assert.equal(toggle.getAttribute('aria-pressed'), 'false');
+    assert.equal(panel.hasAttribute('hidden'), true);
+    assert.equal(view.hasAttribute('hidden'), false);
+  });
+});
+
+test('Compare runs clamps the step to each run\'s length', () => {
+  const short = { ...COMPARE.b.run, steps: COMPARE.b.run.steps.slice(0, 3) };
+  const compare = { a: COMPARE.a, b: { label: 'Short', run: short } };
+  stubStage({ run: COMPARE.a.run, compare, initialStep: 9 }, ({ root }) => {
+    fire(byAttr(root, 'data-compare-toggle')[0], 'click');
+    const racks = findAll(root, (n) => n.getAttribute('class') === 'flat-rack');
+    assert.deepEqual(byAttr(racks[1], 'data-rack-strip').map(e => e.getAttribute('data-rack-strip')),
+      short.steps[2].window.blocks.map(b => b.id));
+  });
+});
+
+test('the run plate says which run the board shows', () => {
+  stubStage({ run: COMPARE.a.run, compare: COMPARE }, ({ stage, root }) => {
+    const [plate] = byAttr(root, 'data-run-plate');
+    assert.match(textOf(plate), /As written$/);
+    stage.setRun(COMPARE.b.run);
+    assert.match(textOf(plate), /The file is missing$/);
+    stage.setRun(COMPARE.a.run);
+    assert.match(textOf(plate), /As written$/);
+  });
+});
+
+// ---- Review of Task 9: Compare across a run switch, and chip clicks that open a new tab ----
+
+test('Compare stays on across setRun: the new host is hidden and the racks follow the new step', () => {
+  stubStage({ run: COMPARE.a.run, compare: COMPARE, initialStep: 4 }, ({ stage, root }) => {
+    fire(byAttr(root, 'data-compare-toggle')[0], 'click');
+    const [oldHost] = byAttr(root, 'data-view-of', 'fine');
+    stage.setRun(COMPARE.b.run);
+    stage.goto(1);
+    const hosts = byAttr(root, 'data-view-of', 'fine');
+    assert.equal(hosts.length, 1);
+    assert.notEqual(hosts[0], oldHost);
+    assert.equal(hosts[0].hasAttribute('hidden'), true);
+    const [panel] = byAttr(root, 'data-compare');
+    assert.equal(panel.hasAttribute('hidden'), false);
+    assert.equal(byAttr(root, 'data-compare-toggle')[0].getAttribute('aria-pressed'), 'true');
+    const racks = findAll(panel, (n) => n.getAttribute('class') === 'flat-rack');
+    assert.deepEqual(racks.map(r => byAttr(r, 'data-rack-strip').map(e => e.getAttribute('data-rack-strip'))),
+      [MAIN_02_2.steps[0].window.blocks.map(b => b.id), MISS_02_2.steps[0].window.blocks.map(b => b.id)]);
+    assert.match(textOf(byAttr(panel, 'data-compare-diff')[0]), /^At step 1, /);
+    assert.match(textOf(byAttr(root, 'data-run-plate')[0]), /The file is missing$/);
+  });
+});
+
+test('a chip click with a modifier or another button is left to the browser', () => {
+  stubStage({ run: stubbed(MAIN_02_2) }, ({ stage, root }) => {
+    const chip = byAttr(root, 'data-step-chip', 5)[0];
+    for (const extra of [{ metaKey: true }, { ctrlKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }]) {
+      assert.equal(fire(chip, 'click', { button: 0, ...extra }), false, JSON.stringify(extra));
+      assert.equal(stage.step(), 1, JSON.stringify(extra));
+    }
+    assert.equal(fire(chip, 'click', { button: 0 }), true);
+    assert.equal(stage.step(), 5);
+  });
 });

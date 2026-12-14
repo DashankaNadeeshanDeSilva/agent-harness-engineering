@@ -242,23 +242,31 @@ function build(el, { bundle, index, store, initialStep, head, onProgress }, undo
 
   if (!steps) return null;
 
-  let run = compileRun(bundle.stage);
+  // Each run is compiled once, so the stage's run plate knows a run it is given again.
+  const variants = bundle.stage.variants || [];
+  const runs = new Map();
+  const runOf = (variantId) => {
+    const key = variantId || '';
+    if (!runs.has(key)) runs.set(key, compileRun(bundle.stage, variantId || null));
+    return runs.get(key);
+  };
+  let run = runOf(null);
+  const compare = variants.length ? { a: { label: 'As written', run }, b: { label: variants[0].label, run: runOf(variants[0].id) } } : null;
   const runNote = h('p', { class: 'run-note', hidden: true });
   hosts.watch.append(runNote);
   const follow = (n) => {
     const snap = run && run.steps[n - 1];
     for (const { id, view } of views) view.highlight(hotLines(snap, id));
   };
-  const stage = createStage(hosts.watch, { run, store, slug: bundle.slug, initialStep, onStep: follow });
+  const stage = createStage(hosts.watch, { run, store, slug: bundle.slug, initialStep, onStep: follow, compare });
   setStage(stage);
   undo(() => stage.destroy());
 
-  const variants = bundle.stage.variants || [];
   if (variants.length) {
     const whatif = createWhatIf(hosts.try, {
       variants,
       onChoose(variantId) {
-        run = compileRun(bundle.stage, variantId);
+        run = runOf(variantId);
         stage.setRun(run);
         stage.goto(1);   // setRun keeps the step it was on; a new run starts at step 1
         const v = variants.find((x) => x.id === variantId);

@@ -16,7 +16,7 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
 | 6 Tokens and typography | merged | ctx_48367d84ebae / s06-tokens | 31fda06 | tests red→green (16 JS + fonts + glyph); make test 98/236/258; worker browser check on 8806: light/dark follow the system, all six font faces load, no glyphs, no overflow; reviewer computed contrast of every token pair in both schemes | review CLEAN of blockers; 2 should-fix deferred by coordinator to Tasks 8 and 14 (files they replace) |
 | 7 Board layout and flat rack | merged | ctx_9b7ff1455b36 / s07-board-layout | 2e32922, 5a03c26 | tests red→green, 6 mutations caught; reviewer computed every step of both 02.2 runs: rack = window blocks, bundles sum to tokens_in, plates = metrics | review round 1 FINDINGS (2 should-fix), round 2 checked by coordinator from the diff |
 | 8 Board renderer, switch to it | merged | ctx_19f689ab7bb9 / s08-board | 616e7d9 | tests red→green; strict build ok; coordinator DevTools (port 8908): snapshot equality after rapid input, 0 animations under reduced motion, light/dark 1280/400; reviewer traced state-first in apply() | review round 1: 1 should-fix (predict flat racks unstyled) covered by Task 9's flat-rack styles, checked at Task 9 rebase |
-| 9 Controls, caption, Compare runs | fixing | ctx_d00678e97242 / s09-stage-controls | | | |
+| 9 Controls, caption, Compare runs | merged | ctx_d00678e97242 (follow-ups ctx_b1bdce135d39, ctx_7124c2af188d) / s09-stage-controls | 0dcb84c, 02ec707 | tests red→green; make test 98/239/274 on the merge; shell 178,685 B; coordinator DevTools 400 light: Compare at s4 racks SYS SYS USR CALL RSLT / ... ERR, diff line computed, board hidden, no overflow, 0 animations under reduced motion; 1280 dark controls | review round 1: 2 should-fix (rebase-tied); round 2 by coordinator (diff, tests, DevTools) |
 | 10 Ledger and strip-back inspector | in review | ctx_f3dddcce9b35 / s10-ledger | | | |
 | 11 The board at 400 px | waiting | | | | |
 | 12 Lesson page | waiting | | | | |
@@ -152,6 +152,11 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
   not updated; verify-in-browser still lists removed hooks (Task 17).
 - 2026-12-14: Answered Task 13: new `ck-` class names, and it may delete the old check rules in
   lesson.css (lines 114-171, incl. dead `.chk-stage`); Task 12 rebases onto it.
+- 2026-12-14: Task 9 merged after rebase onto Task 8. Flat racks now styled everywhere (Task 8's
+  should-fix closed: the predict item's racks are styled). Note for Task 12: the step-chip rail
+  scrolls sideways and clips a chip mid-label even at 1280 ("el asks for a tool"); in the 640 px
+  stage column chips must not be cut mid-label. The stage is ~2,060 px tall at 1280 before Task
+  12's pinned layout.
 
 # Build status: first lesson
 
