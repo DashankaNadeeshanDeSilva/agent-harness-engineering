@@ -10,7 +10,7 @@ review and merge.
 | 1 Scaffold and runtime probe | merged | ctx_d463b9192425 / t01-scaffold-probe | ba93fdf | make test red→green (3 suites); probe: script, module, fetch, storage, hash all ok; artifact private, v1797235442-f27a | make build fails until T10 (expected) |
 | 2 Research brief | running | ctx_ae72a56cb266 / t02-research-brief | | | |
 | 3 Harness plumbing | merged | ctx_dca763cf35e7 / t03-harness-plumbing | 011899d | make test-harness red (import) → 69 passed | message_tokens estimates the concatenation; TraceWriter truncates on creation |
-| 4 Harness v0 | running | ctx_2fee13b3d636 / t04-harness-v0 | | | |
+| 4 Harness v0 | in review | ctx_2fee13b3d636 / t04-harness-v0 | 9cb9e19 | test_v00 red → 5 passed; golden trace re-run byte-identical; tokens 28+6=34 | a `tool_call` reply fails run.end schema validation (no reason value; not mapped, as instructed) |
 | 5 Harness v1 | running | ctx_7825bcba1469 / t05-harness-v1 | | | |
 | 6 Syllabus and index | merged | ctx_6bfafe031c83 / t06-syllabus-index | c4708aa | make test-build red (import) → 11 passed; YAML cross-checked against syllabus.md (130 rows) | extra rule: ids must be quoted strings; course title taken from CLAUDE.md |
 | 7 Lesson parser | running | ctx_170ff0e8b50c / t07-lesson-parser | | | |
@@ -18,7 +18,7 @@ review and merge.
 | 9 Code regions | waiting | | | | |
 | 10 Bundler and build | waiting | | | | |
 | 11 Run compiler | waiting | | | | |
-| 12 Player, router, store, format | fixing | ctx_e14fa58570c9 / t12-player-router-store | a438100 | make test-js red → 65 tests pass; 8 mutation breaks each caught | choices where plan is silent listed in report |
+| 12 Player, router, store, format | merged | ctx_e14fa58570c9 / t12-player-router-store | ed78877, 4ea2418 | make test-js red → 70 tests pass; 8 mutation breaks each caught; re-review all FIXED | choices where plan is silent listed in report |
 | 13 Visual system and shell | waiting | | | | |
 | 14 Stage and sequence renderer | waiting | | | | |
 | 15 Window renderer | waiting | | | | |
@@ -74,3 +74,5 @@ review and merge.
   should clamp, not reset; `#home` always routes home. Coordinator slip: this follow-up made five
   workers active at once (T2, T4, T5, T7 + T12 fix) against the limit of four. It is a small fix;
   no new worker starts until the count is back under four.
+- 2026-12-14: T12 re-review CLEAN (all four FIXED), merged (625a718); `make test` green, 70 JS
+  tests. Nit logged: `#home-s2` would open a lesson whose slug is `home` (none exists).
