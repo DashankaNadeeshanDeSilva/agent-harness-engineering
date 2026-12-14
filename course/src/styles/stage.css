@@ -119,6 +119,7 @@
 .win-tok { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
 .win-block[data-cached] { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--k) 14%, var(--bg)) 0 6px, color-mix(in srgb, var(--k) 26%, var(--bg)) 6px 8px); }
 
+.win-scale { margin: 6px 0 0; padding-top: 4px; border-top: 1px dashed var(--ink); font-size: 13px; text-align: center; text-wrap: balance; }
 .win-note { margin: 10px 0 0; padding-top: 8px; border-top: 1px solid var(--rule); font-size: 13px; color: var(--muted); text-align: center; }
 
 /* ---- caption, controls, metrics, what changed ---- */

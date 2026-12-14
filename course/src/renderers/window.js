@@ -6,12 +6,12 @@
 
 import { h } from '../core/dom.js';
 import { fmtInt } from '../core/format.js';
-import { windowScale, layoutWindow, blockTags } from './window.layout.js';
+import { windowScale, layoutWindow, blockTags, scaleText } from './window.layout.js';
 
 const HEIGHT = 360;
 const MOVE_MS = 420;
 const EASE = 'cubic-bezier(0.16, 1, 0.3, 1)';
-const NOTE = 'Block heights have a minimum. The numbers are exact.';
+const NOTE = 'Block heights have a minimum, so they are not to scale. Token counts are estimates at four characters per token.';
 
 // The word on every block, so its role never depends on colour.
 const KIND_MARK = {
@@ -81,12 +81,15 @@ export function createWindow(el, run) {
   }, h('span', { class: 'win-gauge-top' }, used, level), track);
 
   const col = h('ol', { class: 'win-col', style: `height: ${HEIGHT}px`, 'aria-label': 'Blocks in the window, first to last' });
+  // Says what the column is drawn against; fullness is the gauge's to show.
+  const scaleNote = h('p', { class: 'win-scale' }, scaleText(scale, run.capacity));
   const ghosts = h('div', { class: 'win-ghosts', 'aria-hidden': 'true' });
   const root = h('figure', { class: 'win-fig', 'data-renderer': 'window' },
     h('figcaption', { class: 'win-title' }, 'Context window'),
     gauge,
     h('div', { class: 'win-heads', 'aria-hidden': 'true' }, h('span', null, 'Block'), h('span', null, 'Tokens')),
     h('div', { class: 'win-stack' }, col, ghosts),
+    scaleNote,
     h('p', { class: 'win-note' }, NOTE));
   el.append(root);
 
@@ -97,6 +100,7 @@ export function createWindow(el, run) {
   }
 
   function setState(L, win) {
+    col.style.height = `${L.height}px`;
     const keep = new Set(L.blocks.map(b => b.id));
     for (const [id, p] of parts) {
       if (!keep.has(id)) {

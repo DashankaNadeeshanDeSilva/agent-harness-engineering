@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { compileRun } from '../core/run.js';
-import { gaugeLevel, windowScale, layoutWindow, blockTags } from './window.layout.js';
+import { gaugeLevel, windowScale, layoutWindow, blockTags, scaleText } from './window.layout.js';
 
 const BUNDLE = new URL('../../dist/data/lessons/02-2.json', import.meta.url);
 const STAGE_02_2 = JSON.parse(readFileSync(BUNDLE, 'utf8')).stage;
@@ -82,6 +82,21 @@ test('more blocks than the scale allows still keep the minimum', () => {
   const L = layoutWindow({ capacity: 1000, total: 150, blocks }, { scaleTokens: 150, maxBlocks: 30 });
   assert.ok(L.blocks.every(b => b.h >= 18));
   assert.ok(L.blocks.every((b, i) => i === 0 || b.y >= L.blocks[i - 1].y + L.blocks[i - 1].h));
+  // the column grows to fit: 30 * (18 + 2)
+  assert.equal(L.height, 600);
+  const last = L.blocks.at(-1); assert.ok(last.y + last.h <= L.height + 1e-6);
+});
+
+test('the column keeps its height when the blocks fit', () => {
+  const scale = windowScale(RUN_02_2);
+  for (const snap of RUN_02_2.steps) assert.equal(layoutWindow(snap.window, scale).height, 360);
+});
+
+test('scale text says what the column is scaled to', () => {
+  assert.equal(scaleText(windowScale(RUN_02_2), RUN_02_2.capacity),
+    "Scaled to this run's largest window (291 tokens), not to the 200,000-token capacity");
+  assert.equal(scaleText(windowScale(RUN_MISSING), RUN_MISSING.capacity),
+    "Scaled to this run's largest window (327 tokens), not to the 200,000-token capacity");
 });
 
 test('the cached and summary tags of a hand-made window', () => {

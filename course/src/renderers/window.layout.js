@@ -24,7 +24,10 @@ export function windowScale(run) {
 }
 
 export function layoutWindow(win, { height = 360, minBlock = 18, gap = 2, scaleTokens, maxBlocks } = {}) {
-  const spare = Math.max(0, height - maxBlocks * (minBlock + gap));
+  // The column grows when the run has more blocks than fit at the minimum, so the last
+  // block always ends inside it.
+  const column = Math.max(height, maxBlocks * (minBlock + gap));
+  const spare = column - maxBlocks * (minBlock + gap);
   const per = scaleTokens > 0 ? spare / scaleTokens : 0;
   let y = 0;
   const blocks = win.blocks.map((b) => {
@@ -37,7 +40,7 @@ export function layoutWindow(win, { height = 360, minBlock = 18, gap = 2, scaleT
     return out;
   });
   const fill = win.capacity > 0 ? win.total / win.capacity : 0;
-  return { blocks, fill, gauge: gaugeLevel(fill), used: `${fmtInt(win.total)} of ${fmtInt(win.capacity)} tokens` };
+  return { height: column, blocks, fill, gauge: gaugeLevel(fill), used: `${fmtInt(win.total)} of ${fmtInt(win.capacity)} tokens` };
 }
 
 // The words a block carries besides its label: what colour alone must not tell.
@@ -46,4 +49,10 @@ export function blockTags(block) {
   if (block.summary) tags.push('summary');
   if (block.cached) tags.push('cached');
   return tags;
+}
+
+// What the column is drawn against: the run's own largest window, not the capacity. The
+// gauge shows how full the window is; this line keeps a full column from reading as a full window.
+export function scaleText({ scaleTokens }, capacity) {
+  return `Scaled to this run's largest window (${fmtInt(scaleTokens)} tokens), not to the ${fmtInt(capacity)}-token capacity`;
 }
