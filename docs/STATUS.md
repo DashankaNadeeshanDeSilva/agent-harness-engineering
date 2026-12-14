@@ -15,8 +15,8 @@ review and merge.
 | 6 Syllabus and index | merged | ctx_6bfafe031c83 / t06-syllabus-index | c4708aa | make test-build red (import) → 11 passed; YAML cross-checked against syllabus.md (130 rows) | extra rule: ids must be quoted strings; course title taken from CLAUDE.md |
 | 7 Lesson parser | merged | ctx_170ff0e8b50c / t07-lesson-parser | ac3e88e, b61422d | make test-build red → 97 passed after fixes; 10 mutation breaks caught | 5 rules added beyond the plan's table, under review |
 | 8 Stage compiler | merged | ctx_9fab508b2daa / t08-stage-compiler | 5d90bcc, a6b9810 | make test-build red (import) → 133 passed after fixes; main 9 steps [2,1,1,2,1,3,1,1,2]; variant 9 steps, 18 events | 5 decisions beyond the plan under review |
-| 9 Code regions | running | ctx_b36a32c7ceed / t09-code-regions | | | |
-| 10 Bundler and build | waiting | | | | |
+| 9 Code regions | merged | ctx_b36a32c7ceed / t09-code-regions | 85cf39f | make test-build red → 160 passed; refs on all 9 main and 9 variant steps, checked against trace events by a test | provides `compile_lesson_stage` for T10; extra guards (nested markers, empty region, files outside harness/) |
+| 10 Bundler and build | running | ctx_2da409a03d2c / t10-bundler-build | | | |
 | 11 Run compiler | waiting | | | | |
 | 12 Player, router, store, format | merged | ctx_e14fa58570c9 / t12-player-router-store | ed78877, 4ea2418 | make test-js red → 70 tests pass; 8 mutation breaks each caught; re-review all FIXED | choices where plan is silent listed in report |
 | 13 Visual system and shell | waiting | | | | |
@@ -123,3 +123,8 @@ review and merge.
   keys; tests for the worker's own extra rules and for origin copied from a `recorded` trace.
 - 2026-12-14: T8 re-review CLEAN (all four FIXED; captions rescoped to this run and harness),
   merged; `make test` green (92 harness, 133 build, 70 JS). T9 started.
+- 2026-12-14: T9 review CLEAN, merged; `make test` green (92, 160, 70). Reviewer re-derived every
+  step's highlighted lines against its events: all match. Nits logged for later: near-miss region
+  markers (e.g. `# endregion: r`) are silently treated as code; `to` is not searched after `from`;
+  the lesson test checks required lines are highlighted but not that extra lines are not (watch
+  when T19 edits refs). T10 started.
