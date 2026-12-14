@@ -15,13 +15,13 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
 | 5 Stage-key rule | merged | ctx_fe600d15aef5 / s05-stage-keys | edabdda, 4179f54 | tests red→green; make test 98/234/253; worker real-key browser check on 8805: Space off screen scrolls (4749→6381, step 1), on screen steps/plays without scrolling, own-keys scrollers keep arrows, Space on Next presses once | review round 1 FINDINGS (1 should-fix), round 2 from the diff; **coordinator DevTools check pending** (profile locked) |
 | 6 Tokens and typography | merged | ctx_48367d84ebae / s06-tokens | 31fda06 | tests red→green (16 JS + fonts + glyph); make test 98/236/258; worker browser check on 8806: light/dark follow the system, all six font faces load, no glyphs, no overflow; reviewer computed contrast of every token pair in both schemes | review CLEAN of blockers; 2 should-fix deferred by coordinator to Tasks 8 and 14 (files they replace) |
 | 7 Board layout and flat rack | merged | ctx_9b7ff1455b36 / s07-board-layout | 2e32922, 5a03c26 | tests red→green, 6 mutations caught; reviewer computed every step of both 02.2 runs: rack = window blocks, bundles sum to tokens_in, plates = metrics | review round 1 FINDINGS (2 should-fix), round 2 checked by coordinator from the diff |
-| 8 Board renderer, switch to it | waiting | | | | |
-| 9 Controls, caption, Compare runs | waiting | | | | |
-| 10 Ledger and strip-back inspector | waiting | | | | |
+| 8 Board renderer, switch to it | running | ctx_19f689ab7bb9 / s08-board | | | |
+| 9 Controls, caption, Compare runs | running | ctx_d00678e97242 / s09-stage-controls | | | |
+| 10 Ledger and strip-back inspector | running | ctx_f3dddcce9b35 / s10-ledger | | | |
 | 11 The board at 400 px | waiting | | | | |
 | 12 Lesson page | waiting | | | | |
 | 13 Checks in the strip language | waiting | | | | |
-| 14 Home, header and drawer | waiting | | | | |
+| 14 Home, header and drawer | running | ctx_da77f4a54aed / s14-home | | | |
 | 15 Rewrite 02.2 shorter | waiting | | | | |
 | 16 Fact-check 02.2 | waiting | | | | |
 | 17 Finish: docs, checks, review, stop | waiting | | | | |
@@ -96,6 +96,7 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
   listings must set `font-variant-ligatures: no-common-ligatures no-contextual` where code text
   appears (Tasks 10, 12); glyph test does not scan index.html or CSS escapes (none present);
   `changed.js` comment still shows an arrow; `color-mix(--accent ...)` hovers are now no-ops.
+- 2026-12-14: Wave 3 started from c16906e: Tasks 8, 9, 10, 14 (merge order 8, 9, 10 for stage.js).
 
 # Build status: first lesson
 
