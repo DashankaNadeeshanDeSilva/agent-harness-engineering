@@ -1,3 +1,46 @@
+# Build status
+
+## Second plan: Strip Board
+
+Plan: `docs/superpowers/plans/2026-12-14-strip-board.md`. Brief: `docs/KICKOFF-strip-board.md`.
+Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 23278ce). Baseline
+`make test`: 92 harness, 195 build, 199 JS.
+
+| Task | State | Worker / branch | Commit | Evidence | Open points |
+|---|---|---|---|---|---|
+| 1 Stage honesty fixes (a, c, d) | waiting | | | | |
+| 2 Bundler comment fix and minifier (b) | waiting | | | | |
+| 3 Lesson-done mark (e) | waiting | | | | |
+| 4 v0 on a tool-call reply (f) | waiting | | | | |
+| 5 Stage-key rule | waiting | | | | |
+| 6 Tokens and typography | waiting | | | | |
+| 7 Board layout and flat rack | waiting | | | | |
+| 8 Board renderer, switch to it | waiting | | | | |
+| 9 Controls, caption, Compare runs | waiting | | | | |
+| 10 Ledger and strip-back inspector | waiting | | | | |
+| 11 The board at 400 px | waiting | | | | |
+| 12 Lesson page | waiting | | | | |
+| 13 Checks in the strip language | waiting | | | | |
+| 14 Home, header and drawer | waiting | | | | |
+| 15 Rewrite 02.2 shorter | waiting | | | | |
+| 16 Fact-check 02.2 | waiting | | | | |
+| 17 Finish: docs, checks, review, stop | waiting | | | | |
+
+### Log
+
+- 2026-12-14: Phase A. `strip-board` created; baseline green. Plan drafted by an Opus planning
+  sub-agent, reviewed and owned by the coordinator; spec section 17 entries 5 to 13 added.
+- 2026-12-14: **Owner instructions.** (1) Review twice only: at most two review rounds per task,
+  then ask the owner. (2) Workers may run their own sub-agents in parallel (Opus or Fable),
+  editing only their task's files, never committing; they tell the coordinator first and list
+  them in `worker_done`. (3) **The owner approved the plan in advance** ("I trust you on the
+  plan; go ahead with development; only stop and ask if there is a critical thing"). Phase B
+  starts without a separate approval stop.
+- 2026-12-14: Coordinator settled the plan's eight open questions (see the plan's last section):
+  whole-stage `authored` label; sequence and window deleted; no "what changed" list (`data-new`
+  instead); a passed lesson stays passed when an item is added; sheet 520 px; four speeds kept;
+  rack cap 8 at 400 px; length test "shorter than today", guide checked at review.
+
 # Build status: first lesson
 
 Plan: `docs/superpowers/plans/2026-12-13-first-lesson-end-to-end.md`. Brief: `docs/KICKOFF.md`.

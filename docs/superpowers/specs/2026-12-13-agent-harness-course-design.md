@@ -495,3 +495,46 @@ Made on 2026-12-13 while writing the first implementation plan. Each is flagged 
    stage plays the trace file the harness itself wrote from a fixture, and the lesson only groups
    those events into steps and captions them. Token counts in such runs are computed by the
    harness with a stated estimate of four characters per token.
+
+Made on 2026-12-14 from the owner's decisions after reviewing the first lesson and the redesign
+research. They are implemented by `docs/superpowers/plans/2026-12-14-strip-board.md`; the
+sections named below are not rewritten, this list overrides them where they differ.
+
+5. **The look is the Strip Board.** The harness is a board in three-quarter perspective (CSS 3D
+   on HTML); every message is a printed strip with a kind code (USR, MDL, CALL, RSLT, SYS, ERR);
+   the context window is the rack, the model a slot that reads a copied bundle and wipes, the
+   tool a printer; stations the step touches are lit and the others dim, as state. This settles
+   section 8.7's "builder proposes the concrete design". Consequences in the plan: section 8.4's
+   metrics strip moves onto the stations' name plates and the "what changed" list is dropped
+   (new strips are marked instead); the inspector opens as the turned-over back of a ledger row,
+   keeping the neutral-format tab of entry 3; section 10.5's sidebar becomes a drawer at every
+   width, and the home page is the strip-board course map plus the plain lesson list.
+6. **Section 8.7 stays as written.** The board is not isometric and does not take the reference
+   sites' blueprint look; no change to 8.7 beyond entry 5.
+7. **A new renderer, `board`.** Section 8.3's table gains `board`, which replaces `sequence` and
+   `window` on the lesson stage; the plan retires those two, and later renderers (graph,
+   timeline, chart, code) will be drawn in the board's language. No `Run` or `StepSnap` field is
+   added: the board derives everything (for example a request's bundle, the leading window
+   blocks that sum to its `tokens_in`) from existing snapshots. The build accepts exactly the
+   renderer names the runtime registers.
+8. **Size.** Section 10.2's budgets are unchanged, including 200,000 bytes for the page shell
+   with the engine, now measured on a build that strips comments and whitespace from JavaScript
+   and CSS. If the shell still exceeds it, the owner is asked.
+9. **Stage keys.** Section 8.1's "full keyboard control" and 10.6 are refined: stage keys act
+   only when focus is inside the stage or the stage is at least 30 percent visible; otherwise
+   the page keeps them and Space scrolls. Keys never act in form fields, Space never on a focused
+   button or link, and scrollers that own their arrow keys keep them.
+10. **Lesson length.** Section 7.3's template stays, and lessons are shorter than 02.2's first
+    version (about 2,800 words), including everything important, written concisely. About 1,500
+    to 2,000 words is a guide, not a cap.
+11. **v0 on a tool-call reply.** Section 9's trace format: `run.end` may carry the reason
+    `tool_call`, meaning the run ended on a reply asking for a tool call the stage does not run.
+    v0 ends there and shows the requested call unanswered instead of failing.
+12. **Fonts, name and themes are fixed.** "Agent harness course"; Barlow Condensed, Instrument
+    Sans (with its width axis) and Red Hat Mono. Section 14's open name and section 8.7's open
+    faces are closed. Light and dark get equal care and follow the host: colours are
+    `light-dark()` tokens with `color-scheme`, and a host `data-theme` (section 10.4) only sets
+    the scheme. There is no theme switch, so section 10.5 no longer stores a theme.
+13. **Reviews are coarse.** Only blockers and should-fix findings go back to a builder; nits are
+    logged; a small fix is checked from its diff and tests, and only a fix that changes logic is
+    reviewed again. This is process; no section of this design changes.
