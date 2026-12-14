@@ -189,6 +189,38 @@ Draft. Written in Task 19.
 
 Draft. Written in Task 19.
 
+```check
+- id: who-runs
+  kind: choose
+  prompt: "Placeholder: in this run, who runs read_file?"
+  multiple: false
+  options:
+    - text: The model
+      correct: false
+      why: "The model only replies with a tool call that names read_file and its arguments; it runs nothing."
+    - text: The harness
+      correct: true
+      why: "The harness reads the tool call, runs read_file and adds the output to the window as a tool result."
+    - text: The user
+      correct: false
+      why: "The user asked the question at the start; the harness runs the tool without asking again in this run."
+- id: next-step
+  kind: predict
+  before: run-tool
+  prompt: "Placeholder: the model has replied with a tool call. What happens next?"
+  multiple: false
+  options:
+    - text: The harness runs the tool and adds its result to the window
+      correct: true
+      why: "A tool call is a request; the harness runs read_file and appends the file's contents as a tool result."
+    - text: The harness shows the tool call to the user as the answer
+      correct: false
+      why: "A tool call is not an answer; the harness delivers only a reply that has no tool calls."
+    - text: The model reads the file itself
+      correct: false
+      why: "The model cannot reach the file; it sees only the window the harness sends it."
+```
+
 ## Build step
 
 Draft. Written in Task 19.

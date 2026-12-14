@@ -41,7 +41,10 @@ def test_lesson_02_2_other_sections_are_draft_placeholders():
     lesson = parse_lesson(LESSON, syllabus, {})
     for key in ("problem", "hood", "try", "production", "frameworks", "check", "build"):
         assert lesson.sections[key] == "<p>Draft. Written in Task 19.</p>\n", key
-    assert lesson.check_items == [] and lesson.framework_keys == []
+    # Two placeholder check items for Task 18's browser check; Task 19 replaces them.
+    assert [(c["id"], c["kind"], c.get("before")) for c in lesson.check_items] == [
+        ("who-runs", "choose", None), ("next-step", "predict", "run-tool")]
+    assert lesson.framework_keys == []
 
 
 def test_lesson_02_2_declares_the_two_code_blocks():

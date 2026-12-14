@@ -128,6 +128,21 @@ def _write(out: Path, files: dict[str, bytes]) -> None:
         path.write_bytes(content)
 
 
+def _predict_problems(check_items: list[dict], stage) -> list[str]:
+    """A predict item's `before` must name a step of the lesson's stage, and not its first step."""
+    step_ids = [step["id"] for step in (stage or {}).get("steps", [])]
+    problems = []
+    for item in check_items:
+        if item.get("kind") != "predict":
+            continue
+        name, before = item["id"], item["before"]
+        if before not in step_ids:
+            problems.append(f"predict item {name!r}: no step {before!r}")
+        elif step_ids.index(before) == 0:
+            problems.append(f"predict item {name!r}: {before!r} is the first step; a prediction needs a step before it")
+    return problems
+
+
 def build_site(root: Path, out: Path, *, strict: bool = False) -> dict:
     """Build the course from `root` into `out`; returns {"files": {relpath: size in bytes}, "lessons": [ids]}.
 
@@ -175,6 +190,7 @@ def build_site(root: Path, out: Path, *, strict: bool = False) -> dict:
         except (StageError, RegionError) as exc:
             problems.append(f"{where}: {exc}")
             continue
+        problems.extend(f"{where}: {p}" for p in _predict_problems(lesson.check_items, stage))
         built.append((lesson, stage, blocks))
 
     script = _script(root, problems)

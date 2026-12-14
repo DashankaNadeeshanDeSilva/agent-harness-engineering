@@ -3,7 +3,8 @@
 // the sources and the pager. "Watch it run" holds the stage; "Under the hood" the code
 // blocks, whose marked lines follow the stage's step; "Try it" the what-if switch.
 // Section HTML comes from the build (Markdown with raw HTML disabled) and is the only
-// markup set on the page; every other string is text.
+// markup set on the page; every other string is text. "Check" holds the check items;
+// passing them all marks the lesson done in the head and tells the shell through onProgress.
 
 import { h, svg } from '../core/dom.js';
 import { fmtInt } from '../core/format.js';
@@ -11,6 +12,7 @@ import { compileRun } from '../core/run.js';
 import { createStage } from './stage.js';
 import { createCodeView } from './code-view.js';
 import { createWhatIf } from './whatif.js';
+import { createChecks } from './check-ui.js';
 import { prereqStatus, pager, hotLines, lessonPlace } from './model.js';
 
 const SECTIONS = [
@@ -109,6 +111,12 @@ function fillHead(head, title, bundle, index, store, steps, undo) {
   undo(() => { for (const node of after) node.remove(); });
 }
 
+// The head's meta line gains its Done mark when the lesson is passed on this page.
+function markDone(head) {
+  const meta = head.querySelector('[data-lesson-meta]');
+  if (meta && !meta.querySelector('.done')) meta.append(h('span', { class: 'done' }, check(), 'Done'));
+}
+
 // ---- sections ----
 
 function frameworkList(entries) {
@@ -147,7 +155,6 @@ function pagerNav(bundle, index) {
 // what was already built is taken down again, the stage's key listener included, before
 // the error goes on to the caller; so a retry starts from the shell's bare head.
 export function renderLesson(el, { bundle, index, store, initialStep = 1, onProgress, head = null } = {}) {
-  // onProgress: called when the learner's progress on this lesson changes (checks, Task 18).
   const undos = [];
   const undo = (fn) => undos.push(fn);
   let stage = null;
@@ -158,7 +165,7 @@ export function renderLesson(el, { bundle, index, store, initialStep = 1, onProg
   }
 
   try {
-    stage = build(el, { bundle, index, store, initialStep, head }, undo, (made) => { stage = made; });
+    stage = build(el, { bundle, index, store, initialStep, head, onProgress }, undo, (made) => { stage = made; });
   } catch (err) {
     destroy();
     throw err;
@@ -172,7 +179,7 @@ export function renderLesson(el, { bundle, index, store, initialStep = 1, onProg
   };
 }
 
-function build(el, { bundle, index, store, initialStep, head }, undo, setStage) {
+function build(el, { bundle, index, store, initialStep, head, onProgress }, undo, setStage) {
   const sections = bundle.sections || {};
   const steps = hasSteps(bundle) ? bundle.stage.steps.length : 0;
 
@@ -212,6 +219,19 @@ function build(el, { bundle, index, store, initialStep, head }, undo, setStage) 
     views.push({ id, view });
     undo(() => view.destroy());
   }
+
+  // The check: a predict item builds its own small stage from the as-written run.
+  const checks = createChecks(hosts.check, {
+    items: bundle.checks || [],
+    stage: steps ? bundle.stage : null,
+    store,
+    lessonId: bundle.id,
+    onPassed() {
+      markDone(head);
+      if (typeof onProgress === 'function') onProgress();
+    },
+  });
+  undo(() => checks.destroy());
 
   if (!steps) return null;
 
