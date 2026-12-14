@@ -67,6 +67,7 @@ def test_every_listed_field_is_required(validator, type_):
     event("run.start", origin="made-up"),
     event("model.response", stop="done"),
     event("run.end", reason="timeout"),
+    event("run.end", reason="tool"),
     event("permission.decision", decision="maybe"),
     event("context.append", kind="purple"),
     event("context.compact", replaced=[3]),
@@ -80,6 +81,10 @@ def test_every_listed_field_is_required(validator, type_):
 ])
 def test_wrong_values_are_rejected(validator, bad):
     assert not validator.is_valid(bad)
+
+
+def test_run_may_end_on_an_unanswered_tool_call(validator):
+    validator.validate(event("run.end", reason="tool_call", turns=1))
 
 
 def test_permission_rule_may_be_a_string(validator):

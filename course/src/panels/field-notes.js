@@ -40,7 +40,7 @@ export const FIELD_NOTES = {
     text: 'The final answer the harness hands back to you.',
   },
   'run.end': {
-    reason: 'Why the loop stopped: the model answered, the turn limit was reached, the output ran out, the model refused, or an error.',
+    reason: 'Why the loop stopped: the model answered, the turn limit was reached, the output ran out, the model refused, an error, or the reply asked for a tool call this stage does not run.',
     turns: 'How many times the harness called the model in this run.',
   },
 };

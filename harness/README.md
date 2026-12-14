@@ -25,7 +25,13 @@ run's events as JSON Lines). v1 also takes `--max-turns N` (default 10). v1 prin
 then a summary line such as `3 model calls, 2 tool calls, stopped: end`. If a fixture runs out of
 replies, or does not fit the conversation, the stage prints the reason and exits with status 2.
 
+v0 also takes `--offer-read-file`, which offers the model v1's `read_file` tool. v0 has no loop and
+runs no tools, so if the reply asks for one the stage prints the reply text (if any), one line per
+call such as `Unanswered tool call: read_file {"path": "slug/utils.py"}`, then `stopped: tool_call`,
+and exits with status 0. The trace's `run.end` then gives the reason `tool_call`.
+
 ```sh
+uv run python -m stages.v00_single_call --fixture fixtures/v00_tool_call.json --offer-read-file "What does slugify do?"
 uv run python -m stages.v01_loop --fixture fixtures/v01_missing_file.json "Why does test_slugify fail?"
 uv run python -m stages.v01_loop --fixture fixtures/v01_never_stops.json --max-turns 3 "Why does test_slugify fail?"
 ```

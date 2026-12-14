@@ -1,0 +1,15 @@
+{
+  "origin": "hand-written",
+  "note": "A hand-written example, not a recorded model reply. One call with the read_file tool offered: the model asks to read the file, but v0 has no loop to run the tool, so the run stops on the unanswered tool call.",
+  "context_window": 200000,
+  "responses": [
+    {
+      "expect_last_role": "user",
+      "stop": "tool_call",
+      "text": "",
+      "tool_calls": [
+        {"id": "c1", "name": "read_file", "args": {"path": "slug/utils.py"}}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+{"seq":1,"type":"run.start","system_tokens":28,"tools_tokens":64,"capacity":200000,"origin":"hand-written"}
+{"seq":2,"type":"user.message","text":"What does slugify do?","tokens":6}
+{"seq":3,"type":"model.request","tokens_in":98,"cached_tokens":0,"messages":[{"role":"system","text":"You answer questions about a small code repository. Keep your answers short, and say so when you are not sure.","tool_calls":[],"tool_call_id":null,"ok":true},{"role":"user","text":"What does slugify do?","tool_calls":[],"tool_call_id":null,"ok":true}],"tools":[{"name":"read_file","description":"Read a text file in the repository and return its contents.","parameters":{"type":"object","properties":{"path":{"type":"string","description":"Path relative to the repository root."}},"required":["path"]}}]}
+{"seq":4,"type":"model.response","stop":"tool_call","text":"","tool_calls":[{"id":"c1","name":"read_file","args":{"path":"slug/utils.py"}}],"tokens_out":9}
+{"seq":5,"type":"run.end","reason":"tool_call","turns":1}
