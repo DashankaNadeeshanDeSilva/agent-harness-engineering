@@ -8,12 +8,12 @@ review and merge.
 |---|---|---|---|---|---|
 | 0 Project instructions and skills | merged | ctx_51f3ae1aae59 / t00-project-docs | 25ec0cc, 95f00fa | checker red (7 missing) → exit 0; mutation test of checker (13 defects caught); CLAUDE.md 75 lines; skill bodies 63-116 lines | skill pressure tests not run (no sub-agents for workers); T20 must strip 'which task builds it' notes |
 | 1 Scaffold and runtime probe | merged | ctx_d463b9192425 / t01-scaffold-probe | ba93fdf | make test red→green (3 suites); probe: script, module, fetch, storage, hash all ok; artifact private, v1797235442-f27a | make build fails until T10 (expected) |
-| 2 Research brief | in review | ctx_ae72a56cb266 / t02-research-brief | ebe7152 | 28 sources (26 opened, 9 orgs); 6 frameworks from 6 vendors; no topic claim cites a not-opened source (author's script) | being fact-checked at the source by a web-capable read-only reviewer |
+| 2 Research brief | fixing | ctx_ae72a56cb266 / t02-research-brief | ebe7152 | 28 sources (26 opened, 9 orgs); 6 frameworks from 6 vendors; no topic claim cites a not-opened source (author's script) | being fact-checked at the source by a web-capable read-only reviewer |
 | 3 Harness plumbing | merged | ctx_dca763cf35e7 / t03-harness-plumbing | 011899d | make test-harness red (import) → 69 passed | message_tokens estimates the concatenation; TraceWriter truncates on creation |
 | 4 Harness v0 | merged | ctx_2fee13b3d636 / t04-harness-v0 | 72701d8, 2639012 | test_v00 red → 5 passed; golden trace re-run byte-identical; tokens 28+6=34 | a `tool_call` reply fails run.end schema validation (no reason value; not mapped, as instructed) |
-| 5 Harness v1 | running | ctx_7825bcba1469 / t05-harness-v1 | | | |
+| 5 Harness v1 | in review | ctx_7825bcba1469 / t05-harness-v1 | a36d425 | test_v01 red → 18 passed (87 harness); traces 14 and 18 events, regenerate byte-identical; CLI summaries 3/2/end, 4/3/end | 9 design choices listed for review; README's v0 section unverified on its branch |
 | 6 Syllabus and index | merged | ctx_6bfafe031c83 / t06-syllabus-index | c4708aa | make test-build red (import) → 11 passed; YAML cross-checked against syllabus.md (130 rows) | extra rule: ids must be quoted strings; course title taken from CLAUDE.md |
-| 7 Lesson parser | in review | ctx_170ff0e8b50c / t07-lesson-parser | b94fa7d | make test-build red → 68 passed; 10 mutation breaks caught | 5 rules added beyond the plan's table, under review |
+| 7 Lesson parser | fixing | ctx_170ff0e8b50c / t07-lesson-parser | b94fa7d | make test-build red → 68 passed; 10 mutation breaks caught | 5 rules added beyond the plan's table, under review |
 | 8 Stage compiler | waiting | | | | |
 | 9 Code regions | waiting | | | | |
 | 10 Bundler and build | waiting | | | | |
@@ -86,3 +86,14 @@ review and merge.
   instructions, because checking a research brief means opening its sources; the `reviewer`
   sub-agent has no web tools.
 - 2026-12-14: T4 re-review FIXED, merged; `make test` green (74 harness tests).
+- 2026-12-14: T2 fact-check (sources re-opened with the reviewer's own fetches): all framework
+  defaults CONFIRMED, including LangGraph 10,007 from 1.1.4. FINDINGS sent back (follow-up
+  ctx_6bac0e169285): cache price stated without its exceptions; incident cause and remedy
+  misattributed; two detection claims were inference presented as sourced; stop vocabulary from
+  one provider only (vendor bias), and one more search for a non-Anthropic primary incident;
+  missing versions for AI SDK and LangGraph names/defaults; four nits.
+- 2026-12-14: T7 review FINDINGS sent back (follow-up ctx_5eaa243ac155): invalid dates crash
+  with a traceback; `as_of` not validated as a real date and URL `$` anchoring; a non-draft
+  lesson parses with no stage block; prerequisites not checked against the syllabus (design
+  10.2); float minutes. Note for T8: draft front matter must include `summary`, `terms: []`,
+  `sources: []`.
