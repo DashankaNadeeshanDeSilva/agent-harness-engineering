@@ -18,7 +18,7 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
 | 8 Board renderer, switch to it | merged | ctx_19f689ab7bb9 / s08-board | 616e7d9 | tests red→green; strict build ok; coordinator DevTools (port 8908): snapshot equality after rapid input, 0 animations under reduced motion, light/dark 1280/400; reviewer traced state-first in apply() | review round 1: 1 should-fix (predict flat racks unstyled) covered by Task 9's flat-rack styles, checked at Task 9 rebase |
 | 9 Controls, caption, Compare runs | merged | ctx_d00678e97242 (follow-ups ctx_b1bdce135d39, ctx_7124c2af188d) / s09-stage-controls | 0dcb84c, 02ec707 | tests red→green; make test 98/239/274 on the merge; shell 178,685 B; coordinator DevTools 400 light: Compare at s4 racks SYS SYS USR CALL RSLT / ... ERR, diff line computed, board hidden, no overflow, 0 animations under reduced motion; 1280 dark controls | review round 1: 2 should-fix (rebase-tied); round 2 by coordinator (diff, tests, DevTools) |
 | 10 Ledger and strip-back inspector | merged | ctx_f3dddcce9b35 (follow-up ctx_6a5790dbae7c) / s10-ledger | 4cbaadb, 6489d0b | tests red→green; make test 98/239/297 on the merge; shell 181,883 B; coordinator DevTools 400 dark + reduced motion: every step of both runs ledger ids and board strips equal the snapshot, 0 animations; one ledger, none in Check; e3 opens with est. | review round 1: 1 should-fix closed by the rebase; round 2 by coordinator (tests, DevTools) |
-| 11 The board at 400 px | running | ctx_273488455264 / s11-narrow-board | | | |
+| 11 The board at 400 px | merged | ctx_273488455264 / s11-narrow-board | 35bf049 | tests red→green; make test 98/239/305 on the merge; shell 186,625 B; coordinator DevTools 400x800 light and dark: fit script [] on every step of both runs (largest station span 540 of 560), strips + '+N' = blocks, no overflow, 0 animations; board, controls and caption on one screen | review CLEAN (round 1) |
 | 12 Lesson page | running | ctx_974dcf2dd64c / s12-lesson-page | | | |
 | 13 Checks in the strip language | fixing | ctx_bd2ea20e8d93 / s13-checks | | | |
 | 14 Home, header and drawer | merged | ctx_da77f4a54aed / s14-home | 3339df9, 6068361 | tests red→green; coordinator DevTools: 1280 dark Continue to -s4, 02.2 current, bay 02 current; 400 light after fold: page 6,014 px (was ~20,300), only bay 02 open, fold buttons aria-expanded, state said once, no overflow | review round 1 FINDINGS (home.css) + coordinator's 400 px finding; round 2 by coordinator DevTools + diff |
@@ -168,6 +168,13 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
   submit button had focus (Enter on a radio, or Safari, drops focus to body). With it: restore
   `accent-color` on inputs; one announcement per answer. Nits logged: `explain`'s wrong title is
   unused and contradicts Try again; wrong unchosen options show no verdict (plan allows).
+- 2026-12-14: Task 11 merged. Reviewer computed every step of both runs: only system/tools are
+  ever hidden (missing-file steps 7 to 9), never a new or event-touched strip; plate total counts
+  all blocks; ticks fit the 72 px well. Nits logged: strip faces show bare token counts ("est."
+  on the plate only); `.bd-delta` 12.5 px; "+N" row counts as a list item; a dead flex rule;
+  tick test partly repeats its formula; `.bd-view { overflow-x: clip }` could hide in-board
+  overflow from the scrollWidth test (screenshots showed no clipped plates beyond the planned
+  ellipsis on job lines).
 
 # Build status: first lesson
 

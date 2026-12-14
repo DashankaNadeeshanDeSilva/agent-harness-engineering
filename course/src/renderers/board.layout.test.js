@@ -5,7 +5,8 @@ import { compileRun } from '../core/run.js';
 import { fmtInt } from '../core/format.js';
 import {
   CODE, KIND_NAME, STATIONS, indexRun, blockText, bundleOf, boardState, activeStations,
-  plateMetrics, rackView, eventDetail, lampText,
+  plateMetrics, rackView, eventDetail, lampText, RACK_MAX, slotScale, sliceHeights, stackHeight, tickMarks,
+  metricDelta, rackMoreText,
 } from './board.layout.js';
 
 const BUNDLE = new URL('../../dist/data/lessons/02-2.json', import.meta.url);
@@ -298,4 +299,87 @@ test('no board text uses an arrow or approx glyph', () => {
       if (st.delivered) assert.doesNotMatch(st.delivered.text, bad);
     }
   }
+});
+
+test('the rack caps: 16 strips wide, 8 narrow', () => {
+  assert.deepEqual(RACK_MAX, { wide: 16, narrow: 8 });
+  assert.ok(Object.isFrozen(RACK_MAX));
+  const blocks = MISS.steps.at(-1).window.blocks;
+  assert.equal(rackView(blocks, RACK_MAX.narrow).hidden, Math.max(0, blocks.length - 8));
+  assert.ok(blocks.length > 8, 'the missing-file run overflows the narrow rack');
+});
+
+test('slotScale: the run\'s largest window fills the well, with headroom and a floor', () => {
+  assert.equal(slotScale(142, 100), 128 / 108);
+  assert.equal(slotScale(40, 100), 60 / 108);
+  assert.equal(slotScale(0, 0), 60 / 1.08);
+});
+
+test('slice heights follow tokens, never under 2 px, rounded as drawn', () => {
+  const blocks = [{ tokens: 100 }, { tokens: 1 }, { tokens: 33 }];
+  assert.deepEqual(sliceHeights(blocks, 0.5), [50, 2, 16.5]);
+  assert.deepEqual(sliceHeights(blocks, 1 / 3), [33.3, 2, 11]);
+});
+
+test('stackHeight adds the 1 px gaps between slices', () => {
+  const blocks = [{ tokens: 100 }, { tokens: 1 }, { tokens: 33 }];
+  assert.equal(stackHeight(blocks, 0.5), 50 + 2 + 16.5 + 2);
+  assert.equal(stackHeight([], 0.5), 0);
+});
+
+test('a tick stands where the top of its earlier bundle stood, in the drawn slices', () => {
+  for (const run of [MAIN, MISS]) {
+    const ix = indexRun(run);
+    const k = slotScale(142, ix.max);
+    for (const snap of run.steps) {
+      const st = boardState(ix, snap);
+      const marks = tickMarks(st.blocks, st.ticks, k);
+      assert.equal(marks.length, st.ticks.length);
+      marks.forEach((m, i) => {
+        const { slices } = bundleOf(st.blocks, st.ticks[i]);
+        assert.equal(m.tokens, st.ticks[i]);
+        assert.equal(m.label, `${fmtInt(st.ticks[i])} est.`);
+        assert.equal(m.bottom, Number((7 + stackHeight(slices, k)).toFixed(1)), snap.id);
+      });
+    }
+  }
+  // Within the step that reads, the tick of the earlier request sits under the top of the bundle.
+  const ix = indexRun(MAIN);
+  const st = boardState(ix, MAIN.steps[4]);
+  const k = slotScale(142, ix.max);
+  const [mark] = tickMarks(st.blocks, st.ticks, k);
+  assert.ok(mark.bottom < 7 + stackHeight(st.reading.slices, k));
+});
+
+test('a tick whose tokens match no leading blocks falls back to the plain scale', () => {
+  const blocks = [{ tokens: 10 }, { tokens: 10 }];
+  assert.deepEqual(tickMarks(blocks, [15], 2), [{ tokens: 15, bottom: 37, label: '15 est.' }]);
+  assert.equal(tickMarks(blocks, [1234], 0)[0].label, '1,234 est.');
+});
+
+test('metricDelta: the change from the step before, only for a changed counted metric', () => {
+  assert.equal(metricDelta(169, 120, 'int', true), '+49');
+  assert.equal(metricDelta(3, undefined, 'int', true), '+3');
+  assert.equal(metricDelta(100, 1100, 'int', true), '-1,000');
+  assert.equal(metricDelta(0, 0, 'int', true), '+0');
+  assert.equal(metricDelta(169, 120, 'int', false), '');
+  assert.equal(metricDelta(0.5, 0.25, 'pct', true), '');
+  assert.equal(metricDelta(null, 3, 'int', true), '');
+  for (const run of [MAIN, MISS]) {
+    run.steps.forEach((snap, i) => {
+      const before = i ? run.steps[i - 1].metrics : {};
+      for (const id of snap.changedMetrics) {
+        if (typeof snap.metrics[id] !== 'number') continue;
+        const d = metricDelta(snap.metrics[id], before[id], 'int', true);
+        assert.equal(Number(d.replace(/,/g, '')), snap.metrics[id] - (before[id] || 0));
+      }
+    });
+  }
+});
+
+test('rackMoreText names the strips the rack hides', () => {
+  assert.equal(rackMoreText(0), '');
+  assert.equal(rackMoreText(1), '+1 earlier strip');
+  assert.equal(rackMoreText(4), '+4 earlier strips');
+  assert.equal(rackMoreText(1200), '+1,200 earlier strips');
 });

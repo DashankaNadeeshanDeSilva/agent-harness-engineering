@@ -14,7 +14,7 @@ test('the slot reading an exact bundle: its tokens and strips, and no note', () 
   const st = at(2);
   assert.equal(st.reading.exact, true);
   assert.deepEqual(slotText(st), {
-    slot: 'reading', label: `reading ${st.reading.tokens}`, sub: `${st.reading.slices.length} strips copied`, note: null,
+    slot: 'reading', label: `reading ${st.reading.tokens} est.`, sub: `${st.reading.slices.length} strips copied`, note: null,
   });
 });
 
@@ -31,7 +31,7 @@ test('one copied strip is counted in the singular', () => {
 });
 
 test('the empty slot says what it read last, or that nothing was sent', () => {
-  assert.deepEqual(slotText(at(4)), { slot: 'empty', label: 'empty', sub: `last read ${at(4).lastRead}`, note: null });
+  assert.deepEqual(slotText(at(4)), { slot: 'empty', label: 'empty', sub: `last read ${at(4).lastRead} est.`, note: null });
   assert.deepEqual(slotText(at(1)), { slot: 'empty', label: 'empty', sub: 'nothing sent yet', note: null });
 });
 

@@ -176,6 +176,54 @@ export function rackView(blocks, max) {
   return { shown: blocks.slice(blocks.length - keep), hidden: blocks.length - keep };
 }
 
+// How many strips the rack shows: the newest 16 on a wide board, the newest 8 on a narrow one.
+export const RACK_MAX = Object.freeze({ wide: 16, narrow: 8 });
+
+// The row above a capped rack: how many older strips it leaves out.
+export function rackMoreText(hidden) {
+  return hidden > 0 ? `+${plural(hidden, 'earlier strip')}` : '';
+}
+
+// ---- The slot's well: every height it draws, in px ----
+// The well pads its bundle 7 px top and bottom; slices are 1 px apart and never under 2 px.
+const WELL_PAD = 7;
+const SLICE_GAP = 1;
+const SLICE_MIN = 2;
+
+// Pixels per token: the run's largest window fills the well with 8 percent headroom.
+export function slotScale(wellHeight, max) {
+  return Math.max(60, wellHeight - 2 * WELL_PAD) / (Math.max(1, max) * 1.08);
+}
+
+// Each slice's drawn height, rounded as the board writes it.
+export function sliceHeights(blocks, k) {
+  return blocks.map(b => Number(Math.max(SLICE_MIN, b.tokens * k).toFixed(1)));
+}
+
+// The height of a stack of slices with its gaps.
+export function stackHeight(blocks, k) {
+  const hs = sliceHeights(blocks, k);
+  return hs.reduce((a, b) => a + b, 0) + Math.max(0, hs.length - 1) * SLICE_GAP;
+}
+
+// Where each earlier request's tick stands above the well's floor: at the top of the slices
+// its bundle would draw now, so a tick lines up with the bundle the model is reading. A
+// request that no leading blocks add up to falls back to the plain scale.
+export function tickMarks(blocks, ticks, k) {
+  return ticks.map(n => {
+    const b = bundleOf(blocks, n);
+    const h = b.exact ? stackHeight(b.slices, k) : n * k;
+    return { tokens: n, bottom: Number((WELL_PAD + h).toFixed(1)), label: `${fmtInt(n)} est.` };
+  });
+}
+
+// A struck numeral's "+N": the change from the step before, for a changed whole-number metric.
+export function metricDelta(value, before, format, changed) {
+  if (!changed || format !== 'int' || typeof value !== 'number') return '';
+  const d = value - (before || 0);
+  return `${d >= 0 ? '+' : ''}${fmtInt(d)}`;
+}
+
 // The fields and text of one ledger row's message: what its turned-over view shows.
 export function eventDetail(ix, row) {
   const hit = ix.events.get(row.eventId);
