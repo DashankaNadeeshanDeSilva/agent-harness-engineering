@@ -46,6 +46,8 @@
 .sheet-draw { min-width: 0; overflow: hidden; }
 .dwg { display: block; width: 100%; height: auto; aspect-ratio: 960 / 600; }
 .dwg.is-narrow { aspect-ratio: 480 / 560; }
+.dwg-note { margin: 0; padding: 6px 12px 8px; border-top: 1px solid var(--rule); color: var(--muted);
+  font: 400 12.5px/18px var(--text); font-variation-settings: "wdth" 87.5; text-wrap: pretty; }
 .sheet-side { grid-area: side; border-left: 1.5px solid var(--ink); min-width: 0; }
 
 .cam { transform-origin: 0 0; }
