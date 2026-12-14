@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createStore } from '../core/store.js';
 import { prereqStatus, pager, hotLines, lessonPlace, codeTokens, lineRanges, hotStatus, linkText, sectionList, stickyTop } from './model.js';
+import { pinStage } from './lesson.js';
 
 // The real course index and lesson bundle, written by `make build`.
 const INDEX = JSON.parse(readFileSync(new URL('../../dist/data/index.json', import.meta.url), 'utf8'));
@@ -60,6 +61,19 @@ test('stickyTop keeps the pinned stage under the index, or raises it so its foot
   assert.equal(stickyTop(860, 946), -94);
   assert.equal(stickyTop(0, 0), 46);
   assert.equal(stickyTop(NaN, 800), 46);
+});
+
+test('pinStage measures the [data-stage] element itself, not whatever comes first in the column', () => {
+  const props = {};
+  const col = {
+    firstElementChild: { offsetHeight: 100 },
+    querySelector: (sel) => (sel === '[data-stage]' ? { offsetHeight: 946 } : null),
+    style: { setProperty: (k, v) => { props[k] = v; } },
+  };
+  pinStage(col, 860);
+  assert.deepEqual(props, { '--pin-top': '-94px' });
+  const empty = { querySelector: () => null, style: { setProperty: () => assert.fail('no stage, no pin') } };
+  pinStage(empty, 860);
 });
 
 test('prereqStatus marks a written prerequisite and whether it is passed', () => {
