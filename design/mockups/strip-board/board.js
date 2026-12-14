@@ -4,8 +4,8 @@
 // Every moving piece that is not a rack strip is a ghost in the .fly layer; ghosts carry no
 // data hooks and are removed when their motion ends or is cancelled.
 
-import { fmtInt } from './course-core/format.js';
-import { CODE, KIND_NAME, indexRun, boardState, blockText, bundleOf, slotScale, seqOf } from './board.layout.js';
+import { fmtInt, fmtMetric } from './course-core/format.js';
+import { KIND_NAME, indexRun, boardState, blockText, bundleOf, slotScale, seqOf, activeStations } from './board.layout.js';
 
 const EASE = 'cubic-bezier(0.16, 1, 0.3, 1)';
 let uidN = 0;
@@ -40,8 +40,18 @@ export function setStruck(el, text, animate, motion, speed = 1) {
   motion.push({ a, el: was });
 }
 
-function plate(text) {
-  return h('p', { class: 'plate' }, text);
+// A station's name plate: solid, with its job line; it never dims.
+function plate(name, job, extra) {
+  return h('div', { class: 'plate' },
+    h('p', { class: 'pn' }, name, h('span', { class: 'pj' }, job)), extra);
+}
+
+// The turned-over view of a message: kind band, fields, text. Used by strips and the ledger.
+export function backView(kind, code, fields, text) {
+  return h('div', { class: 'back-view', 'data-kind': kind },
+    h('span', { class: 'band' }, h('span', { class: 'code' }, code)),
+    h('dl', { class: 'fields' }, ...fields.map(([k, v]) => h('div', null, h('dt', null, k), h('dd', null, v)))),
+    text ? h('p', { class: 'bv-text' }, text) : null);
 }
 
 // The printed face of a strip: header band with its code, label, tokens, step.
@@ -68,15 +78,26 @@ export function createBoard(el, run) {
 
   // ---- drawn once ----
   const padSurface = h('div', { class: 'pad-surface' });
-  const pad = h('section', { class: 'station pad', 'aria-label': 'You' }, plate('You'), padSurface);
+  const pad = h('section', { class: 'station pad', 'data-station': 'you', 'aria-label': 'You' },
+    plate('You', 'asks, reads the answer'), padSurface);
 
-  const counter = struck();
+  // Metrics live on the plates of the stations they count, each a struck numeral.
+  const metricEls = new Map();
+  function metric(id, label, unit) {
+    const def = run.metricsDef.find(m => m.id === id);
+    if (!def) return null;
+    const v = struck();
+    const delta = h('span', { class: 'delta' });
+    const el = h('p', { class: 'pm', 'data-metric': id }, label ? h('span', { class: 'pm-l' }, label) : null,
+      h('span', { class: 'pm-v' }, v, unit ? h('span', { class: 'u' }, unit) : null, delta));
+    metricEls.set(id, { el, v, delta, format: def.format });
+    return el;
+  }
+  const counter = metric('window_tokens', null, ' tokens est.') || h('p', { class: 'pm' });
   const rack = h('ol', { class: 'rack', 'aria-label': 'Context window, kept by the harness: one strip per block' });
   const foot = h('div', { class: 'rack-foot' });
-  const rackCol = h('section', { class: 'rack-col', 'aria-label': 'The rack' },
-    h('div', { class: 'rack-head' },
-      h('p', { class: 'plate' }, 'Window'),
-      h('p', { class: 'rack-count', 'data-rack-count': '' }, counter, h('span', { class: 'u' }, ' tokens est.'))),
+  const rackCol = h('section', { class: 'station rack-col', 'data-station': 'window', 'aria-label': 'Context window' },
+    plate('Context window', 'kept by the harness', counter),
     rack, foot);
 
   const lampState = h('span', { class: 'vh' });
@@ -91,15 +112,18 @@ export function createBoard(el, run) {
   const slotLabel = h('p', { class: 'slot-label' });
   const slotSub = h('p', { class: 'slot-sub' });
   const slotVh = h('span', { class: 'vh' });
-  const slot = h('section', { class: 'station slot', 'data-slot': 'empty', 'aria-label': 'Model' },
-    plate('Model'), well, slotLabel, slotSub, slotVh);
+  const slot = h('section', { class: 'station slot', 'data-station': 'model', 'data-slot': 'empty', 'aria-label': 'Model' },
+    plate('Model', 'reads the window, keeps nothing', metric('model_calls', 'calls')), well, slotLabel, slotSub, slotVh);
 
   const prName = h('span', { class: 'pr-name' });
   const prArgs = h('span', { class: 'pr-args' });
   const prDisplay = h('p', { class: 'pr-display' }, prName, prArgs);
   const mouth = h('div', { class: 'mouth', 'aria-hidden': 'true' });
-  const prBody = h('div', { class: 'pr-body' }, prDisplay, mouth);
-  const printer = h('section', { class: 'station printer', 'aria-label': 'Tool' }, plate('Tool'), prBody);
+  const prBody = h('div', { class: 'pr-body', 'aria-hidden': 'true' }, mouth);
+  const toolNames = ix.firstRequest ? ix.firstRequest.tools.map(t => t.name).join(', ') : 'none';
+  const printer = h('section', { class: 'station printer', 'data-station': 'tool', 'aria-label': 'Tool' },
+    plate('Tool', toolNames, metric('tool_calls', 'calls')), prBody, prDisplay);
+  const stations = [pad, rackCol, slot, printer];
 
   const fly = h('div', { class: 'fly', 'aria-hidden': 'true' });
   const board = h('div', { class: 'board', 'data-board': '' }, pad, rackCol, lamp, slot, printer, fly);
@@ -187,9 +211,20 @@ export function createBoard(el, run) {
   }
 
   // ---- final state ----
+  function setMetrics(snap, animate) {
+    const before = snap.index > 0 ? run.steps[snap.index - 1].metrics : {};
+    for (const [id, m] of metricEls) {
+      const val = snap.metrics[id];
+      const changed = snap.changedMetrics.includes(id);
+      setStruck(m.v, fmtMetric(val, m.format), animate, motion, speed);
+      m.el.toggleAttribute('data-changed', changed);
+      const d = val - (before[id] || 0);
+      m.delta.textContent = changed ? `${d >= 0 ? '+' : ''}${fmtInt(d)}` : '';
+    }
+  }
+
   function setState(st, animate) {
     syncRack(st.blocks);
-    setStruck(counter, fmtInt(st.total), animate, motion, speed);
 
     foot.replaceChildren();
     if (st.runEnd) {
@@ -412,6 +447,9 @@ export function createBoard(el, run) {
       const animate = !!opts.animate && !opts.reduced;
       state = boardState(ix, snap);
       setState(state, animate);
+      setMetrics(snap, animate);
+      const on = activeStations(snap);
+      for (const st of stations) st.dataset.active = on.has(st.dataset.station) ? 'yes' : 'no';
       board.dataset.step = String(state.step);
       if (animate) play(snap, state);
     },
