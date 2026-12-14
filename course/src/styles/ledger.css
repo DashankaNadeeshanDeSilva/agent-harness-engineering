@@ -1,0 +1,142 @@
+/* The ledger, "What happened so far": a table on stock paper, one row per message, and the
+   back view a row turns over to. Kind colours appear only as bands and chips on --stock, with
+   their -ink partner for the printed code. Rows of this step are marked in words and weight. */
+
+.stage-ledger { min-width: 0; margin-top: 22px; }
+.ledger { min-width: 0; }
+.ledger .ld-title { margin: 0; font: 600 22px/26px var(--font-display); color: var(--ink); }
+.ld-note {
+  max-width: 66ch; margin: 4px 0 10px;
+  font-size: 14px; line-height: 1.45; color: var(--muted);
+  font-variation-settings: 'wdth' var(--wdth-chrome);
+}
+
+/* Positioned, so visually hidden text in the cells (.vh is absolute) is clipped here and
+   cannot widen the page. The table scrolls inside this region, never the page. */
+.ld-scroll {
+  position: relative; max-width: 100%; max-height: 34rem; overflow: auto;
+  background: var(--stock); border: 1px solid var(--line); border-radius: 3px;
+  scrollbar-width: thin; scrollbar-color: var(--rail-deep) transparent;
+}
+.ld-scroll:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.ld {
+  width: 100%; min-width: 34rem;
+  border-collapse: collapse;
+  font-size: 14px; line-height: 1.35; color: var(--ink);
+  font-variation-settings: 'wdth' var(--wdth-chrome);
+}
+.ld th {
+  position: sticky; top: 0; z-index: 1;
+  padding: 8px 10px 6px; text-align: left; white-space: nowrap;
+  background: var(--stock); border-bottom: 1.5px solid var(--ink);
+  font-size: 13px; font-weight: 600; color: var(--muted);
+}
+.ld td { padding: 0 10px; height: 44px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.ld tbody tr:last-child td { border-bottom: 0; }
+
+/* Numbers: Red Hat Mono, tabular, so a changing count does not shift its column. */
+.ld td.ld-n, .ld td.ld-num {
+  font-family: var(--font-mono); font-size: 13.5px; font-variant-numeric: tabular-nums;
+  font-variant-ligatures: no-contextual; white-space: nowrap;
+}
+.ld .ld-num { text-align: right; }
+.ld td.ld-n { width: 1%; padding-block: 4px; }
+.ld-now:empty { display: none; }
+.ld-now {
+  display: block; width: max-content; margin: 2px 0 0; padding: 0 5px;
+  border: 1.5px solid var(--ink); border-radius: 2px;
+  font: 600 12px/1.4 var(--font-text); font-variation-settings: 'wdth' var(--wdth-tight);
+  white-space: nowrap;
+}
+.ld tr[data-state="now"] td { font-weight: 600; }
+
+.ld-ft, .ld-kind { white-space: nowrap; font-variation-settings: 'wdth' var(--wdth-tight); }
+.ld-arrow {
+  width: 16px; height: 10px; margin: 0 6px; vertical-align: -1px;
+  fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;
+}
+.ld-code {
+  display: inline-block; min-width: 4.2ch; padding: 1px 5px; border-radius: 2px;
+  background: var(--k); color: var(--k-ink); text-align: center;
+  font: 500 12px/1.4 var(--font-mono); font-variant-ligatures: no-contextual;
+}
+
+/* The message button fills its cell: a drawn pointer that turns down when the row is open. */
+.ld-msg { width: 100%; }
+.ld-open {
+  display: flex; align-items: center; gap: 8px;
+  width: 100%; min-height: 44px; padding: 0;
+  background: none; border: 0; color: var(--ink);
+  font: inherit; text-align: left; cursor: pointer;
+  text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px;
+}
+.ld-open::before {
+  content: ""; flex: none; width: 7px; height: 10px;
+  background: var(--muted); clip-path: polygon(0 0, 100% 50%, 0 100%);
+  transition: transform 160ms var(--ease);
+}
+.ld-open:hover { text-decoration-color: currentColor; }
+.ld-open[aria-expanded="true"]::before { background: var(--ink); transform: rotate(90deg); }
+.ld-open:focus-visible { outline: none; }
+.ld tr:has(> td > .ld-open:focus-visible) { outline: 2px solid var(--ink); outline-offset: -2px; }
+
+/* ---- The back view: a row turned over ---- */
+
+.ld-back > td { height: auto; padding: 2px 10px 12px; }
+.bv {
+  display: grid; grid-template-columns: 50px minmax(0, 1fr);
+  background: var(--stock); border: 1px solid var(--line); border-radius: 2px;
+  box-shadow: 0 1px 3px var(--shadow);
+  font-weight: 400;
+}
+.bv-band {
+  display: flex; justify-content: center; padding-top: 10px;
+  background: var(--k); color: var(--k-ink); border-radius: 1px 0 0 1px;
+}
+.bv-code { font: 500 12px/1.2 var(--font-mono); font-variant-ligatures: no-contextual; }
+.bv-body { min-width: 0; padding: 10px 14px 12px; }
+.bv-fields { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 14px; margin: 0; }
+.bv-fields div { display: contents; }
+.bv-fields dt { color: var(--muted); font-size: 13px; }
+.bv-fields dd {
+  margin: 0; font: 400 13px/1.45 var(--font-mono);
+  font-variant-numeric: tabular-nums; font-variant-ligatures: no-common-ligatures no-contextual;
+  overflow-wrap: anywhere;
+}
+.bv-text {
+  max-width: 72ch; max-height: 9em; overflow: auto; margin: 10px 0 0;
+  font: 400 13px/1.45 var(--font-mono); font-variant-ligatures: no-common-ligatures no-contextual;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+
+.bv-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 12px; border-bottom: 1px solid var(--line); }
+.bv-tab {
+  min-height: 36px; padding: 0 2px; margin-bottom: -1px;
+  background: none; border: 0; border-bottom: 2px solid transparent;
+  color: var(--muted); font: 600 13px/1 var(--font-text); font-variation-settings: 'wdth' var(--wdth-chrome);
+  cursor: pointer;
+}
+.bv-tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+.bv-panel { max-height: 18rem; overflow: auto; padding: 8px 0 0; container: bv / inline-size; }
+
+.nf { margin: 0; padding: 0; list-style: none; }
+.nf-l { display: grid; grid-template-columns: minmax(0, 1fr); padding: 2px 0; }
+.nf-l.has-note { padding-block: 5px; border-bottom: 1px solid var(--line); }
+.nf-t {
+  padding-left: calc(var(--d, 0) * 2ch);
+  font: 400 13px/1.5 var(--font-mono); font-variant-ligatures: no-common-ligatures no-contextual;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.nf-n {
+  margin: 2px 0 0 calc(var(--d, 0) * 2ch + 2ch);
+  font-size: 13px; line-height: 1.45; color: var(--muted); text-wrap: pretty;
+}
+@container bv (min-width: 600px) {
+  .nf-l { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); column-gap: 18px; align-items: baseline; }
+  .nf-n { margin: 0; padding-left: 10px; border-left: 1px solid var(--line); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ld-open::before { transition: none; }
+}

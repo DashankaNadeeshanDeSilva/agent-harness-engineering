@@ -12,7 +12,6 @@ import { createBoard } from '../renderers/board.js';
 import { createCaption } from '../panels/caption.js';
 import { createCompare } from '../panels/compare.js';
 import { createLedger } from '../panels/ledger.js';
-import { createInspector } from '../panels/inspector.js';
 
 // The build accepts exactly these names (RENDERERS in course/build/coursebuild/stage.py; a test holds them equal).
 export const RENDERERS = { board: createBoard };
@@ -121,7 +120,8 @@ let made = 0;   // a unique name for each stage's speed radios
 // route: false makes a stage that keeps no position: it never calls store.setLast and never
 // writes the hash. `registry` maps renderer names to their makers; tests pass a stub.
 // compare: { a: { label, run }, b: { label, run } } or null. With controls, it adds Compare runs.
-export function createStage(el, { run, store, slug, initialStep = 1, controls = true, route = true, onStep, compare = null, registry = RENDERERS } = {}) {
+// ledgerEl: where the ledger goes; by default it sits inside the stage, after the caption.
+export function createStage(el, { run, store, slug, initialStep = 1, controls = true, route = true, onStep, compare = null, registry = RENDERERS, ledgerEl = null } = {}) {
   const reducedQuery = typeof matchMedia === 'function' ? matchMedia(REDUCED) : null;
   const firstRun = run;
   let current = null;        // the Run on screen
@@ -144,16 +144,9 @@ export function createStage(el, { run, store, slug, initialStep = 1, controls = 
   const cmp = comparable ? createCompare(cmpHost) : null;
   let comparing = false;
 
-  // ---- ledger and inspector: the text form of the stage, and the event behind a row ----
-  // The inspector stays open while its event is in the ledger; a step back past that event,
-  // or a new run, closes it. Focus inside it then moves to the ledger, never to the page.
+  // ---- the ledger: the text form of the stage; its rows turn over in place (panels/ledger.js) ----
   const ledgerHost = h('div', { class: 'stage-ledger' });
-  const inspHost = h('div', { class: 'stage-insp' });
-  const books = h('div', { class: 'stage-books', onkeydown: onBooksKey }, ledgerHost, inspHost);
-  const inspector = createInspector(inspHost, { onClose: () => closeInspector() });
-  const ledger = createLedger(ledgerHost, { onSelect: inspect, controls: inspector.id });
-  let events = new Map();    // eventId -> event, for the run on screen
-  let inspected = null;      // the eventId the inspector shows
+  const ledger = createLedger(ledgerHost);
 
   // ---- controls ----
   const ui = {};
@@ -203,9 +196,10 @@ export function createStage(el, { run, store, slug, initialStep = 1, controls = 
     views,
     controlsEl,
     capHost,
-    books,
+    ledgerEl ? null : ledgerHost,
     origin);
   el.append(root);
+  if (ledgerEl) ledgerEl.append(ledgerHost);
 
   // ---- the key rule: how much of the view is on screen ----
   // Without IntersectionObserver the ratio stays 0, so keys act only with focus inside.
@@ -225,51 +219,6 @@ export function createStage(el, { run, store, slug, initialStep = 1, controls = 
       if (observer) observer.disconnect();
       observer = null;
     }
-  }
-
-  function rowButton(id) {
-    return id ? ledgerHost.querySelector(`[data-ledger-row="${id}"] .lg-open`) : null;
-  }
-
-  function inspect(id) {
-    if (id === inspected) {
-      closeInspector();       // the open row's own button closes it again
-      return;
-    }
-    const event = events.get(id);
-    if (!event) return;
-    inspected = id;
-    ledger.select(id);
-    inspector.show(event);
-    inspector.focus();
-  }
-
-  // Close. When the learner closed it, or focus was in it, focus goes back to the row that
-  // opened it, or to the ledger when that row is gone; otherwise focus is left where it is.
-  function closeInspector({ learner = true } = {}) {
-    const id = inspected;
-    const hadFocus = learner || inspector.contains(document.activeElement);
-    inspected = null;
-    inspector.hide();
-    ledger.select(null);
-    if (!hadFocus) return;
-    const row = rowButton(id);
-    if (row) row.focus();
-    else ledgerHost.querySelector('[data-ledger]').focus();
-  }
-
-  function onBooksKey(e) {
-    if (e.key !== 'Escape' || e.defaultPrevented || !inspected || !ledgerHost.contains(e.target)) return;
-    e.preventDefault();
-    closeInspector();
-  }
-
-  // After a step change: the ledger shows this step's rows; an inspected row that is gone closes.
-  function syncBooks(snap) {
-    const hadFocus = ledgerHost.contains(document.activeElement);
-    ledger.update(snap);
-    if (inspected && !snap.ledger.some(r => r.eventId === inspected)) closeInspector({ learner: false });
-    if (hadFocus && !ledgerHost.contains(document.activeElement)) ledgerHost.querySelector('[data-ledger]').focus();
   }
 
   function reduced() {
@@ -370,7 +319,7 @@ export function createStage(el, { run, store, slug, initialStep = 1, controls = 
     const opts = { animate: animate && !comparing, speed, reduced: reduced() };
     for (const r of renderers) r.apply(prev, snap, opts);
     caption.update(snap, count());
-    syncBooks(snap);
+    ledger.update(snap);
     if (shown !== null && shown !== index) left = shown;
     shown = index;
     syncSteps(index);
@@ -403,8 +352,7 @@ export function createStage(el, { run, store, slug, initialStep = 1, controls = 
     current = nextRun;
     shown = null;
     left = null;
-    events = new Map(current.steps.flatMap(s => s.events).map(e => [`e${e.seq}`, e]));
-    if (inspected) closeInspector({ learner: false });
+    ledger.setRun(current);
     const sides = h('div', { class: 'stage-row', 'data-count': '0' });
     renderers = [];
     for (const name of current.renderers || []) {
@@ -473,7 +421,9 @@ export function createStage(el, { run, store, slug, initialStep = 1, controls = 
 
   function onKey(e) {
     if (e.defaultPrevented || !count()) return;
-    if (!keysLive({ focusInside: root.contains(e.target), ratio })) return;
+    // A ledger placed outside the stage (ledgerEl) is still inside it for the key rule.
+    const inside = root.contains(e.target) || ledgerHost.contains(e.target);
+    if (!keysLive({ focusInside: inside, ratio })) return;
     const cmd = keyCommand(e, count());
     if (!cmd) return;
     e.preventDefault();
@@ -490,7 +440,7 @@ export function createStage(el, { run, store, slug, initialStep = 1, controls = 
     caption.destroy();
     if (cmp) cmp.destroy();
     ledger.destroy();
-    inspector.destroy();
+    ledgerHost.remove();
     root.remove();
   }
 
