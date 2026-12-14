@@ -72,6 +72,17 @@ function copy(x) {
   return JSON.parse(JSON.stringify(x));
 }
 
+// The value as it will be stored and read back, or undefined when it cannot be stored
+// (undefined, a function, a symbol, a BigInt, a cycle).
+function roundTrip(value) {
+  try {
+    const text = JSON.stringify(value);
+    return typeof text === 'string' ? JSON.parse(text) : undefined;
+  } catch (e) {
+    return undefined;
+  }
+}
+
 export function createStore(storage) {
   const data = load(storage);
 
@@ -113,8 +124,9 @@ export function createStore(storage) {
       return data.last ? { ...data.last } : null;
     },
     setPref(key, value) {
-      if (!okKey(key)) return;
-      data.prefs[key] = value;
+      const stored = roundTrip(value);
+      if (!okKey(key) || stored === undefined) return;
+      data.prefs[key] = stored;
       save();
     },
     pref(key, fallback) {

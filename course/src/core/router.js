@@ -18,15 +18,19 @@ function known(s, slugs) {
   return Array.isArray(slugs) && isSlug(s) && slugs.includes(s);
 }
 
+// 0 means no step. A step too large to be a safe integer becomes the largest one, which
+// the stage clamps to the last step.
 function stepNumber(digits) {
   const n = Number(digits);
-  return Number.isSafeInteger(n) && n >= 1 ? n : null;
+  if (n === 0) return null;
+  return Number.isSafeInteger(n) ? n : Number.MAX_SAFE_INTEGER;
 }
 
 export function parseHash(hash, slugs) {
   const home = { view: 'home' };
   if (typeof hash !== 'string') return home;
   const h = hash.startsWith('#') ? hash.slice(1) : hash;
+  if (h === 'home') return home;
   if (known(h, slugs)) return { view: 'lesson', slug: h, step: null };
   const m = WITH_STEP.exec(h);
   if (m && known(m[1], slugs)) return { view: 'lesson', slug: m[1], step: stepNumber(m[2]) };

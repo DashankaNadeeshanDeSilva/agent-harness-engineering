@@ -131,7 +131,7 @@ for (const [name, act, index] of [
   ['next', (p) => p.next(), 2],
   ['back', (p) => p.back(), 0],
   ['goto', (p) => p.goto(2), 2],
-  ['replay', (p) => p.replay(), 0],
+  ['replay', (p) => p.replay(), 1],
 ]) {
   test(`rule: ${name} stops playing and cancels the timer`, () => {
     const { player, clock, calls } = setup();
@@ -144,6 +144,16 @@ for (const [name, act, index] of [
     );
   });
 }
+
+test('replay keeps the current step, stops playing and reports replay', () => {
+  const { player, clock, calls } = setup();
+  player.goto(3);
+  player.replay();
+  assert.deepEqual(
+    { last: calls.at(-1), pending: clock.pending().length },
+    { last: { state: { index: 3, playing: false, speed: 1 }, reason: 'replay' }, pending: 0 },
+  );
+});
 
 test('rule: goto clamps out-of-range and non-integer values', () => {
   const { player } = setup();

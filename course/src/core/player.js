@@ -97,10 +97,10 @@ export function createPlayer({ steps, onChange = () => {}, setTimer = setTimeout
     else play();
   }
 
+  // Replays the current step's animation: the index stays where it is.
   function replay() {
     if (destroyed) return;
     stop();
-    index = 0;
     emit('replay');
   }
 

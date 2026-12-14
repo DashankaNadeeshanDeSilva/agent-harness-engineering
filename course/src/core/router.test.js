@@ -21,8 +21,16 @@ test('parseHash reads leading zeros in the step', () => {
   assert.deepEqual(parseHash('#a-b-s04', ['a-b']), {view: 'lesson', slug: 'a-b', step: 4});
 });
 
-test('parseHash gives step null for a step too large to be a safe integer', () => {
-  assert.deepEqual(parseHash('#a-b-s99999999999999999999', ['a-b']), {view: 'lesson', slug: 'a-b', step: null});
+test('parseHash gives MAX_SAFE_INTEGER for a step too large to be a safe integer, so the stage clamps it to the last step', () => {
+  assert.deepEqual(parseHash('#a-b-s99999999999999999999', ['a-b']), {view: 'lesson', slug: 'a-b', step: Number.MAX_SAFE_INTEGER});
+});
+
+test('parseHash gives step null for step 0 written with several zeros', () => {
+  assert.deepEqual(parseHash('#a-b-s000', ['a-b']), {view: 'lesson', slug: 'a-b', step: null});
+});
+
+test('#home routes home even when home is in the slug list', () => {
+  assert.deepEqual(parseHash('#home', ['home']), {view: 'home'});
 });
 
 test('parseHash routes home when the slug list holds a slug the rules forbid', () => {

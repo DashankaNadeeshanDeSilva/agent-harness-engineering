@@ -148,6 +148,24 @@ test('a v1 record with wrongly typed fields keeps the well-typed ones', () => {
   assert.deepEqual(s.state(), {v: 1, passed: {ok: '2026-12-13T00:00:00Z'}, checks: {l: {a: true}}, last: null, prefs: {}});
 });
 
+test('setPref ignores a value that does not survive a JSON round trip', () => {
+  const cycle = {}; cycle.self = cycle;
+  const f = fake({});
+  const s = createStore(f);
+  s.setPref('k', 'kept');
+  for (const bad of [undefined, () => 1, 10n, cycle, Symbol('s')]) s.setPref('k', bad);
+  assert.deepEqual({pref: s.pref('k', 'fb'), prefs: s.state().prefs}, {pref: 'kept', prefs: {k: 'kept'}});
+});
+
+test('after a bad setPref, markPassed still persists to storage', () => {
+  const cycle = {}; cycle.self = cycle;
+  const f = fake({});
+  const s = createStore(f);
+  for (const bad of [undefined, () => 1, 10n, cycle]) s.setPref(String(typeof bad), bad);
+  s.markPassed('02.2', '2026-12-13T00:00:00Z');
+  assert.deepEqual(JSON.parse(f.data[STORE_KEY]).passed, {'02.2': '2026-12-13T00:00:00Z'});
+});
+
 test('state() returns a copy', () => {
   const s = createStore(null);
   s.state().passed.x = 't';
