@@ -19,8 +19,8 @@ review and merge.
 | 10 Bundler and build | merged | ctx_2da409a03d2c / t10-bundler-build | 5bd9504 | make test-build red → 191 passed; build: 02-2.json 32,208 B, index 23,889 B, shell 4,427 B; browser check on 8710: title, '130 lessons', no console errors, failure message | 9 decisions/departures under review |
 | 11 Run compiler | merged | ctx_45a6c60df6de / t11-run-compiler | 0747617, a3ed2f0 | make test-js red → 91 tests pass; real-bundle accounting holds both runs (main 119…291, variant 119…327; 12 and 16 ledger rows) | `cached_tokens` is 0 in all data, so no block is ever shown cached; worker choices under review |
 | 12 Player, router, store, format | merged | ctx_e14fa58570c9 / t12-player-router-store | ed78877, 4ea2418 | make test-js red → 70 tests pass; 8 mutation breaks each caught; re-review all FIXED | choices where plan is silent listed in report |
-| 13 Visual system and shell | fixing | ctx_44562e0c8e84 / t13-visual-shell | d112cc4 | make test-js red → 80 pass; shell 45,033 of 200,000 B; browser check on 8713 light/dark, 1280/400: 130 entries, Core filter 64, routes never blank, failed-bundle Retry works, no overflow | impeccable full flow not run (needs PRODUCT.md, outside files); reduced motion not emulated |
-| 14 Stage and sequence renderer | waiting | | | | |
+| 13 Visual system and shell | merged | ctx_44562e0c8e84 / t13-visual-shell | d964e74, 4920c09 | make test-js red → 103 pass; shell 49,904 of 200,000 B; browser check on 8713 light/dark, 1280/400: 130 entries, Core filter 64, routes never blank, failed-bundle Retry works, no overflow | impeccable full flow not run (needs PRODUCT.md, outside files); reduced motion not emulated |
+| 14 Stage and sequence renderer | running | ctx_fac339f5fadc / t14-stage-sequence | | | |
 | 15 Window renderer | waiting | | | | |
 | 16 Ledger and inspector | waiting | | | | |
 | 17 Lesson page, code view, what-if | waiting | | | | |
@@ -148,3 +148,8 @@ review and merge.
   focus lost and sidebar rebuilt on every navigation (should-fix); empty part headings under a
   filter; hash steps swallowed while loading; SEARCH_DESCRIPTION to say "planned". For T14: the
   load-time `setLast` writes `step: null` for `#slug`, replacing a saved step; T14 owns setLast.
+- 2026-12-14: T13 re-review CLEAN (all FIXED; passed lamps carry a check, ~15:1 and ~18:1
+  against the lit fill), merged; `make test` green (92, 191, 103 JS). Look chosen by the worker
+  for the owner to judge: bench-instrument faceplate, lamp-panel course map, Barlow Condensed /
+  Instrument Sans / Red Hat Mono. Nit logged: in the narrow drawer, choosing the link for the
+  view already on screen fires no hashchange, so focus stays on a hidden link. T14 started.
