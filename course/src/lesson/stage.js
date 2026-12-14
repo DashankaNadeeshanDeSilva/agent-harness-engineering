@@ -51,11 +51,16 @@ function inFormField(target) {
   return tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || Boolean(target && target.isContentEditable);
 }
 
-// Elements that Space presses by itself: leave Space to them, so they are pressed once.
+// Roles whose element acts on Space by itself, or scrolls the page as the browser does.
+const SPACE_ROLES = new Set(['button', 'link', 'checkbox', 'radio', 'switch', 'tab', 'menuitem', 'option']);
+
+// Focused links and controls: leave Space to them, so they are pressed once and a link
+// keeps the browser's own Space.
 function pressable(target) {
   const tag = tagOf(target);
   const role = target && typeof target.getAttribute === 'function' ? target.getAttribute('role') : null;
-  return tag === 'BUTTON' || tag === 'SUMMARY' || role === 'button';
+  const link = tag === 'A' && typeof target.hasAttribute === 'function' && target.hasAttribute('href');
+  return tag === 'BUTTON' || tag === 'SUMMARY' || link || SPACE_ROLES.has(role);
 }
 
 // The focused element itself needs its own keys, such as a focusable horizontal scroller.
@@ -183,13 +188,19 @@ export function createStage(el, { run, store, slug, initialStep = 1, controls = 
   let ratio = 0;
   let observer = null;
 
+  // An observer that cannot be made is treated as no observer: the ratio stays 0.
   function watchView() {
     if (!controls || typeof IntersectionObserver !== 'function') return;
-    observer = new IntersectionObserver((entries) => {
-      for (const entry of entries) if (entry.target === views) ratio = entry.intersectionRatio;
-      root.setAttribute('data-keys', ratio >= KEYS_MIN_VISIBLE ? 'on' : 'off');
-    }, { threshold: [0, KEYS_MIN_VISIBLE, 1] });
-    observer.observe(views);
+    try {
+      observer = new IntersectionObserver((entries) => {
+        for (const entry of entries) if (entry.target === views) ratio = entry.intersectionRatio;
+        root.setAttribute('data-keys', ratio >= KEYS_MIN_VISIBLE ? 'on' : 'off');
+      }, { threshold: [0, KEYS_MIN_VISIBLE, 1] });
+      observer.observe(views);
+    } catch {
+      if (observer) observer.disconnect();
+      observer = null;
+    }
   }
 
   function rowButton(id) {
@@ -408,8 +419,8 @@ export function createStage(el, { run, store, slug, initialStep = 1, controls = 
     throw err;
   }
   if (controls) {
-    document.addEventListener('keydown', onKey);
     watchView();
+    document.addEventListener('keydown', onKey);
   }
 
   return {

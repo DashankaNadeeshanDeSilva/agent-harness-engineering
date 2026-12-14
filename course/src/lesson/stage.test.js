@@ -563,3 +563,59 @@ test('the key help line names keys in words, with no arrow or dash glyphs', () =
     assert.deepEqual(kbds, ['Left', 'Right', 'Space', 'R', '1', '9']);
   });
 });
+
+// ---- Review of Task 5: Space is left to any focused link or control ----
+
+function fakeTarget(tagName, attrs = {}) {
+  return {
+    tagName,
+    hasAttribute: (n) => Object.hasOwn(attrs, n),
+    getAttribute: (n) => (Object.hasOwn(attrs, n) ? attrs[n] : null),
+  };
+}
+
+test('Space on a focused link is left to the link', () => {
+  assert.equal(keyCommand({ key: ' ', target: fakeTarget('A', { href: '#home' }) }, 9), null);
+  assert.equal(keyCommand({ key: ' ', repeat: true, target: fakeTarget('A', { href: '#home' }) }, 9), null);
+  assert.deepEqual(keyCommand({ key: 'ArrowRight', target: fakeTarget('A', { href: '#home' }) }, 9), { type: 'next' });
+});
+
+test('an anchor with no href is not a link: Space still toggles', () => {
+  assert.deepEqual(keyCommand({ key: ' ', target: fakeTarget('A') }, 9), { type: 'toggle' });
+});
+
+test('Space on a focused element with an interactive role is left to it', () => {
+  for (const role of ['button', 'link', 'checkbox', 'radio', 'switch', 'tab', 'menuitem', 'option']) {
+    assert.equal(keyCommand({ key: ' ', target: fakeTarget('DIV', { role }) }, 9), null, role);
+  }
+  assert.deepEqual(keyCommand({ key: ' ', target: fakeTarget('DIV', { role: 'note' }) }, 9), { type: 'toggle' });
+  assert.equal(keyCommand({ key: ' ', target: fakeTarget('SUMMARY') }, 9), null);
+});
+
+test('an IntersectionObserver that throws leaves no keydown listener and no DOM behind', () => {
+  RENDERERS.fine = () => ({ apply() {}, destroy() {} });
+  const had = Object.hasOwn(globalThis, 'IntersectionObserver');
+  const saved = globalThis.IntersectionObserver;
+  globalThis.IntersectionObserver = class { constructor() { throw new Error('observer failed'); } };
+  try {
+    withFakeDocument((keydown) => {
+      const host = new FakeElement('div');
+      let stage = null;
+      try {
+        stage = createStage(host, { run: threeSteps(), store: STORE, slug: 'x', route: false });
+      } catch {
+        // Either outcome is fine, provided nothing is left behind when it throws.
+      }
+      if (stage) {
+        assert.equal(keydown.size, 1);
+        stage.destroy();
+      }
+      assert.equal(keydown.size, 0);
+      assert.equal(host.children.length, 0);
+    });
+  } finally {
+    if (had) globalThis.IntersectionObserver = saved;
+    else delete globalThis.IntersectionObserver;
+    delete RENDERERS.fine;
+  }
+});
