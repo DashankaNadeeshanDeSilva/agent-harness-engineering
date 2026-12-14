@@ -1,0 +1,147 @@
+{
+  "origin": "hand-written",
+  "note": "An example run, written by hand: the model never stops asking for slug/utils.py. Only the harness's turn limit ends the run. Ten replies, all tool calls.",
+  "context_window": 200000,
+  "responses": [
+    {
+      "expect_last_role": "user",
+      "stop": "tool_call",
+      "text": "",
+      "tool_calls": [
+        {
+          "id": "c1",
+          "name": "read_file",
+          "args": {
+            "path": "slug/utils.py"
+          }
+        }
+      ]
+    },
+    {
+      "expect_last_role": "tool",
+      "stop": "tool_call",
+      "text": "",
+      "tool_calls": [
+        {
+          "id": "c2",
+          "name": "read_file",
+          "args": {
+            "path": "slug/utils.py"
+          }
+        }
+      ]
+    },
+    {
+      "expect_last_role": "tool",
+      "stop": "tool_call",
+      "text": "",
+      "tool_calls": [
+        {
+          "id": "c3",
+          "name": "read_file",
+          "args": {
+            "path": "slug/utils.py"
+          }
+        }
+      ]
+    },
+    {
+      "expect_last_role": "tool",
+      "stop": "tool_call",
+      "text": "",
+      "tool_calls": [
+        {
+          "id": "c4",
+          "name": "read_file",
+          "args": {
+            "path": "slug/utils.py"
+          }
+        }
+      ]
+    },
+    {
+      "expect_last_role": "tool",
+      "stop": "tool_call",
+      "text": "",
+      "tool_calls": [
+        {
+          "id": "c5",
+          "name": "read_file",
+          "args": {
+            "path": "slug/utils.py"
+          }
+        }
+      ]
+    },
+    {
+      "expect_last_role": "tool",
+      "stop": "tool_call",
+      "text": "",
+      "tool_calls": [
+        {
+          "id": "c6",
+          "name": "read_file",
+          "args": {
+            "path": "slug/utils.py"
+          }
+        }
+      ]
+    },
+    {
+      "expect_last_role": "tool",
+      "stop": "tool_call",
+      "text": "",
+      "tool_calls": [
+        {
+          "id": "c7",
+          "name": "read_file",
+          "args": {
+            "path": "slug/utils.py"
+          }
+        }
+      ]
+    },
+    {
+      "expect_last_role": "tool",
+      "stop": "tool_call",
+      "text": "",
+      "tool_calls": [
+        {
+          "id": "c8",
+          "name": "read_file",
+          "args": {
+            "path": "slug/utils.py"
+          }
+        }
+      ]
+    },
+    {
+      "expect_last_role": "tool",
+      "stop": "tool_call",
+      "text": "",
+      "tool_calls": [
+        {
+          "id": "c9",
+          "name": "read_file",
+          "args": {
+            "path": "slug/utils.py"
+          }
+        }
+      ]
+    },
+    {
+      "expect_last_role": "tool",
+      "stop": "tool_call",
+      "text": "",
+      "tool_calls": [
+        {
+          "id": "c10",
+          "name": "read_file",
+          "args": {
+            "path": "slug/utils.py"
+          }
+        }
+      ]
+    }
+  ]
+}
