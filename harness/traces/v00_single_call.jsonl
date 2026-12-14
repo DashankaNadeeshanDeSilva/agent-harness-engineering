@@ -1,0 +1,5 @@
+{"seq":1,"type":"run.start","system_tokens":28,"tools_tokens":0,"capacity":200000,"origin":"hand-written"}
+{"seq":2,"type":"user.message","text":"What does slugify do?","tokens":6}
+{"seq":3,"type":"model.request","tokens_in":34,"cached_tokens":0,"messages":[{"role":"system","text":"You answer questions about a small code repository. Keep your answers short, and say so when you are not sure.","tool_calls":[],"tool_call_id":null,"ok":true},{"role":"user","text":"What does slugify do?","tool_calls":[],"tool_call_id":null,"ok":true}],"tools":[]}
+{"seq":4,"type":"model.response","stop":"end","text":"I cannot see the repository's files from here, so I can only guess from the name. A function called slugify usually turns a title into a URL-friendly string by lowercasing it and replacing spaces with dashes.","tool_calls":[],"tokens_out":52}
+{"seq":5,"type":"run.end","reason":"end","turns":1}
