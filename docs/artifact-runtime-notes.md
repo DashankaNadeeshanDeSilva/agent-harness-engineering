@@ -89,3 +89,14 @@ storage in the owner's Chrome. It could not be cleared from the tab, because the
 cross-origin and the course has no reset control. To start fresh, open the artifact, choose the
 course frame in DevTools (Console, context drop-down, or Application > Local Storage for the
 `frame.claudeusercontent.com` origin) and remove the key `ahc-v1`.
+
+## Strip Board publish (2026-12-14)
+
+Version 1797275426-5aed, published from the strict build of `strip-board` in replace mode: five
+files (`index.html`, `app.js`, `styles.css`, `data/index.json`, `data/lessons/02-2.json`), each
+matching the local build by sha256 (checked with `list_files`). Read mode `owner`, title "Agent
+harness course". Opened in the owner's Chrome at `#from-one-call-to-a-loop-s4`: the lesson page
+loads in the host's dark theme, the section index, terms, the pinned board at step 4 (strips SYS
+SYS USR CALL RSLT, 169 tokens est., LOOP lit), the ledger rows 1 to 5 with 4 and 5 marked "this
+step", the controls and the step 4 caption all render. Not checked in the published frame: the
+Tab-count key walk (counts not yet rehearsed on the new layout) and progress across a reload.

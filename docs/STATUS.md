@@ -257,6 +257,10 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
   redact the artifact slugs and local paths in a final commit of the public copy only (history
   keeps them), keep the Orca run ids, full history with the noreply email, MIT, public repo
   `agent-harness-engineering`; Pages later.
+- 2026-12-14: **Published** to the private course artifact (publish-course skill): version
+  1797275426-5aed, replace mode, five files matching the build by sha256, read mode owner. The
+  published page checked in the owner's Chrome at step 4 (board, ledger, caption, dark theme).
+  Recorded in `course/publish.json` and `docs/artifact-runtime-notes.md`.
 
 # Build status: first lesson
 
