@@ -221,3 +221,65 @@ test('createStage that throws leaves no keydown listener and no DOM behind', () 
     delete RENDERERS.boom;
   }
 });
+
+// A fake location that records every hash write, installed for fn only.
+function withFakeLocation(fn) {
+  const had = Object.hasOwn(globalThis, 'location');
+  const saved = globalThis.location;
+  const writes = [];
+  globalThis.location = {
+    hash: '#home',
+    replace(h) { writes.push(h); this.hash = h; },
+    set href(v) { writes.push(v); },
+  };
+  try {
+    return fn(writes);
+  } finally {
+    if (had) globalThis.location = saved;
+    else delete globalThis.location;
+  }
+}
+
+function recordingStore() {
+  const last = [];
+  return { last, setLast: (slug, n) => last.push([slug, n]), pref: (k, fallback) => fallback, setPref() {} };
+}
+
+test('by default each step is saved with setLast and written to the hash', () => {
+  RENDERERS.fine = () => ({ apply() {}, destroy() {} });
+  try {
+    withFakeDocument(() => withFakeLocation((writes) => {
+      const store = recordingStore();
+      const stage = createStage(new FakeElement('div'), { run: tinyRun('fine'), store, slug: 'x' });
+      stage.goto(2);
+      assert.deepEqual(store.last, [['x', 1], ['x', 2]]);
+      assert.deepEqual(writes, ['#x-s1', '#x-s2']);
+      stage.destroy();
+    }));
+  } finally {
+    delete RENDERERS.fine;
+  }
+});
+
+test('with route: false stepping saves nothing and leaves the location alone', () => {
+  RENDERERS.fine = () => ({ apply() {}, destroy() {} });
+  try {
+    withFakeDocument((keydown) => withFakeLocation((writes) => {
+      const store = recordingStore();
+      const steps = [];
+      const stage = createStage(new FakeElement('div'), {
+        run: tinyRun('fine'), store, slug: 'x', initialStep: 1, controls: false, route: false, onStep: (n) => steps.push(n),
+      });
+      stage.goto(2, { animate: true });
+      assert.equal(stage.step(), 2);
+      assert.deepEqual(steps, [1, 2]);
+      assert.deepEqual(store.last, []);
+      assert.deepEqual(writes, []);
+      assert.equal(globalThis.location.hash, '#home');
+      assert.equal(keydown.size, 0);    // controls: false takes no document keys
+      stage.destroy();
+    }));
+  } finally {
+    delete RENDERERS.fine;
+  }
+});

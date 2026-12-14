@@ -38,7 +38,10 @@ def test_lesson_bundle_shape(tmp_path):
     assert list(bundle) == ["id", "slug", "title", "summary", "tier", "minutes", "prerequisites", "build", "draft",
                             "terms", "sources", "sections", "stage", "code", "checks", "frameworks"]
     assert set(bundle["code"]["loop"]) == {"file", "region", "language", "lines"}
-    assert bundle["code"]["loop"]["region"] == "run-loop" and bundle["checks"] == [] and bundle["frameworks"] == []
+    assert bundle["code"]["loop"]["region"] == "run-loop" and bundle["frameworks"] == []
+    # Two placeholder check items for Task 18's browser check; Task 19 replaces them.
+    assert [(c["id"], c["kind"], c.get("before")) for c in bundle["checks"]] == [
+        ("who-runs", "choose", None), ("next-step", "predict", "run-tool")]
     assert all(isinstance(r[0], int) for s in bundle["stage"]["steps"] for rs in s["code"].values() for r in rs)
     entry = next(l for p in json.loads((tmp_path / "data/index.json").read_text())["parts"]
                  for m in p["modules"] for l in m["lessons"] if l["id"] == "02.2")
@@ -157,6 +160,34 @@ def test_every_problem_is_reported_at_once(tmp_path):
     assert any(l.startswith("course/lessons/m02/b-role.md: ") and "unknown role 'fix'" in l for l in lines), lines
     assert any(l.startswith("course/lessons/m03/c-region.md: ") and "no-such-region" in l for l in lines), lines
     assert not (tmp_path / "out").exists()                # nothing is written when the build fails
+
+
+def with_predict(text: str, *items: tuple[str, str]) -> str:
+    """Lesson 02.2 with its Check section holding one predict item per (id, before)."""
+    block = "".join(f"- id: {item_id}\n  kind: predict\n  before: {before}\n  prompt: What comes next?\n"
+                    f"  multiple: false\n  options:\n    - {{text: a, correct: true, why: A}}\n"
+                    f"    - {{text: b, correct: false, why: B}}\n" for item_id, before in items)
+    head, rest = text.split("## Check\n", 1)
+    return f"{head}## Check\n\n```check\n{block}```\n\n## Build step{rest.split('## Build step', 1)[1]}"
+
+
+def test_a_predict_item_must_name_a_step_that_is_not_the_first(tmp_path):
+    root = fake_root(tmp_path / "root")
+    add_lesson(root, "m02/bad.md", with_predict(LESSON_02_2.read_text(), ("q", "nope"), ("r", "ask")))
+    with pytest.raises(BuildError) as info:
+        build_site(root, tmp_path / "out")
+    lines = str(info.value).splitlines()
+    assert "course/lessons/m02/bad.md: predict item 'q': no step 'nope'" in lines, lines
+    assert any(l.startswith("course/lessons/m02/bad.md: predict item 'r': 'ask' is the first step") for l in lines), lines
+    assert not (tmp_path / "out").exists()
+
+
+def test_a_predict_item_before_a_later_step_builds(tmp_path):
+    root = fake_root(tmp_path / "root")
+    add_lesson(root, "m02/ok.md", with_predict(LESSON_02_2.read_text(), ("q", "run-tool")))
+    build_site(root, tmp_path / "out")
+    bundle = json.loads((tmp_path / "out/data/lessons/02-2.json").read_text())
+    assert [(c["id"], c["kind"], c["before"]) for c in bundle["checks"]] == [("q", "predict", "run-tool")]
 
 
 def test_lint_problems_are_reported_with_their_path(tmp_path):

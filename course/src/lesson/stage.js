@@ -89,7 +89,9 @@ const ICONS = {
   replay: 'M3.5 8a4.5 4.5 0 1 0 1.4-3.3M3.2 2.2v3h3',
 };
 
-export function createStage(el, { run, store, slug, initialStep = 1, controls = true, onStep } = {}) {
+// route: false makes a stage that keeps no position: it never calls store.setLast and never
+// writes the hash. For a second stage on the page, such as a predict check's (Task 18).
+export function createStage(el, { run, store, slug, initialStep = 1, controls = true, route = true, onStep } = {}) {
   const reducedQuery = typeof matchMedia === 'function' ? matchMedia(REDUCED) : null;
   let current = null;        // the Run on screen
   let player = null;
@@ -251,8 +253,8 @@ export function createStage(el, { run, store, slug, initialStep = 1, controls = 
     shown = index;
     const n = index + 1;
     root.setAttribute('data-step', String(n));
-    if (store) store.setLast(slug, n);
-    if (typeof location !== 'undefined') {
+    if (route && store) store.setLast(slug, n);
+    if (route && typeof location !== 'undefined') {
       // Replace the history entry, so stepping adds none: Back leaves the lesson.
       const hash = '#' + formatHash({ view: 'lesson', slug, step: n });
       if (location.hash !== hash) location.replace(hash);

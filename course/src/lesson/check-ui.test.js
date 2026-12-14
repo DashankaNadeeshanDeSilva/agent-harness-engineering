@@ -1,0 +1,315 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createStore } from '../core/store.js';
+import { RENDERERS } from './stage.js';
+import { createChecks } from './check-ui.js';
+
+// ---- a small fake DOM: enough for the check forms and a stage with no controls ----
+
+class FakeNode {
+  remove() {
+    if (this.parent) this.parent.children.splice(this.parent.children.indexOf(this), 1);
+    this.parent = null;
+  }
+  get textContent() { return ''; }
+}
+class FakeText extends FakeNode {
+  constructor(text) { super(); this.text = text; }
+  get textContent() { return this.text; }
+}
+class FakeElement extends FakeNode {
+  constructor(tagName) {
+    super();
+    this.tagName = tagName.toUpperCase();
+    this.children = [];
+    this.attrs = new Map();
+    this.listeners = new Map();
+  }
+  get firstChild() { return this.children[0] || null; }
+  // As in the DOM: a child that is not a node, null included, is written as its string.
+  append(...nodes) {
+    for (const n of nodes) {
+      const node = n instanceof FakeNode ? n : new FakeText(String(n));
+      node.remove();
+      node.parent = this;
+      this.children.push(node);
+    }
+  }
+  insertBefore(node, ref) {
+    node.remove();
+    node.parent = this;
+    const at = ref ? this.children.indexOf(ref) : -1;
+    if (at < 0) this.children.push(node);
+    else this.children.splice(at, 0, node);
+    return node;
+  }
+  contains(node) {
+    for (let n = node; n; n = n.parent) if (n === this) return true;
+    return false;
+  }
+  get textContent() { return this.children.map((c) => c.textContent).join(''); }
+  set textContent(text) {
+    for (const c of [...this.children]) c.remove();
+    if (text !== '') this.append(String(text));
+  }
+  get hidden() { return this.attrs.has('hidden'); }
+  set hidden(on) { if (on) this.attrs.set('hidden', ''); else this.attrs.delete('hidden'); }
+  get value() { return this.attrs.get('value') ?? ''; }
+  setAttribute(k, v) { this.attrs.set(k, String(v)); }
+  getAttribute(k) { return this.attrs.has(k) ? this.attrs.get(k) : null; }
+  removeAttribute(k) { this.attrs.delete(k); }
+  hasAttribute(k) { return this.attrs.has(k); }
+  toggleAttribute(k, on) { if (on) this.attrs.set(k, ''); else this.attrs.delete(k); }
+  addEventListener(type, f) {
+    if (!this.listeners.has(type)) this.listeners.set(type, []);
+    this.listeners.get(type).push(f);
+  }
+  dispatch(type) {
+    const e = { type, target: this, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
+    for (const f of this.listeners.get(type) || []) f(e);
+    return e;
+  }
+  querySelector() { return null; }
+  querySelectorAll() { return []; }
+}
+
+function walk(node, out = []) {
+  if (node instanceof FakeElement) {
+    out.push(node);
+    for (const c of node.children) walk(c, out);
+  }
+  return out;
+}
+function all(root, pred) { return walk(root).filter(pred); }
+function one(root, pred) { return all(root, pred)[0] || null; }
+const byAttr = (name, value) => (el) => el.attrs.has(name) && (value === undefined || el.attrs.get(name) === value);
+
+// Installs the fake document and location for fn; returns {keydown, hashWrites}.
+function withFakePage(fn) {
+  const keydown = new Set();
+  const hashWrites = [];
+  const saved = { document: globalThis.document, Node: globalThis.Node };
+  const hadLocation = Object.hasOwn(globalThis, 'location');
+  const savedLocation = globalThis.location;
+  globalThis.Node = FakeNode;
+  globalThis.document = {
+    createElement: (t) => new FakeElement(t),
+    createElementNS: (ns, t) => new FakeElement(t),
+    createTextNode: (t) => new FakeText(t),
+    addEventListener: (type, f) => { if (type === 'keydown') keydown.add(f); },
+    removeEventListener: (type, f) => { if (type === 'keydown') keydown.delete(f); },
+    activeElement: null,
+  };
+  globalThis.location = { hash: '#lesson-s2', replace(h) { hashWrites.push(h); this.hash = h; } };
+  try {
+    return fn({ keydown, hashWrites });
+  } finally {
+    globalThis.document = saved.document;
+    globalThis.Node = saved.Node;
+    if (hadLocation) globalThis.location = savedLocation;
+    else delete globalThis.location;
+  }
+}
+
+// A real store over in-memory storage, with every write recorded.
+function recordingStore(initial) {
+  let text = initial ? JSON.stringify({ v: 1, passed: {}, checks: {}, last: null, prefs: {}, ...initial }) : null;
+  const store = createStore({ getItem: () => text, setItem: (k, v) => { text = v; } });
+  const calls = [];
+  for (const name of ['markCheck', 'markPassed', 'setLast']) {
+    const real = store[name];
+    store[name] = (...args) => { calls.push([name, ...args]); return real(...args); };
+  }
+  return { store, calls };
+}
+
+const WHO = {
+  id: 'who', kind: 'choose', prompt: 'Who runs the tool?', multiple: false,
+  options: [{ text: 'The model', correct: false, why: 'It only asks.' }, { text: 'The harness', correct: true, why: 'It runs tools.' }, { text: 'The user', correct: false, why: 'Not here.' }],
+};
+const BOTH = {
+  id: 'both', kind: 'choose', prompt: 'Which go in the window?', multiple: true,
+  options: [{ text: 'Tool result', correct: true, why: 'Appended.' }, { text: 'Disk', correct: false, why: 'No.' }, { text: 'Your message', correct: true, why: 'Appended too.' }],
+};
+
+// A compiled stage of three steps for the predict item, drawn by a renderer that draws nothing.
+function stageDef() {
+  const step = (n, events) => ({ id: 's' + n, name: 'Step ' + n, role: 'technique', caption: 'c' + n, events, labels: {}, values: {}, changed: null, code: {} });
+  return {
+    renderers: ['blank'], origin: 'hand-written', metrics: ['model_calls'], variants: [],
+    steps: [
+      step(1, [{ seq: 1, type: 'run.start', system_tokens: 1, tools_tokens: 0, capacity: 10, origin: 'hand-written' }, { seq: 2, type: 'user.message', text: 'hi', tokens: 1 }]),
+      step(2, [{ seq: 3, type: 'model.request', tokens_in: 2, cached_tokens: 0, messages: [], tools: [] }]),
+      step(3, [{ seq: 4, type: 'model.response', stop: 'end', text: 'ok', tool_calls: [], tokens_out: 1 }]),
+    ],
+  };
+}
+const PREDICT = {
+  id: 'next', kind: 'predict', before: 's3', prompt: 'What comes next?', multiple: false,
+  options: [{ text: 'A reply', correct: true, why: 'The model answers.' }, { text: 'Nothing', correct: false, why: 'Something does.' }],
+};
+
+function withBlankRenderer(fn) {
+  RENDERERS.blank = () => ({ apply() {}, destroy() {} });
+  try {
+    return fn();
+  } finally {
+    delete RENDERERS.blank;
+  }
+}
+
+function form(host, id) { return one(host, byAttr('data-check', id)); }
+function answer(host, id, indexes) {
+  const f = form(host, id);
+  for (const input of all(f, (el) => el.tagName === 'INPUT')) input.checked = indexes.includes(Number(input.value));
+  return f.dispatch('submit');
+}
+function feedbackText(host, id) { return one(form(host, id), byAttr('data-feedback')).textContent; }
+function doneShown(host) { return !one(host, byAttr('data-lesson-done')).hidden; }
+
+// ---- tests ----
+
+test('a wrong answer records nothing, sets data-result="wrong" and says why for chosen and missed options', () => {
+  withFakePage(() => {
+    const host = new FakeElement('div');
+    const { store, calls } = recordingStore();
+    let passed = 0;
+    createChecks(host, { items: [WHO], store, lessonId: 'L', onPassed: () => passed++ });
+    const e = answer(host, 'who', [0]);
+    assert.equal(e.defaultPrevented, true);
+    assert.equal(form(host, 'who').getAttribute('data-result'), 'wrong');
+    assert.deepEqual(calls, []);
+    assert.deepEqual(store.checksDone('L'), []);
+    assert.equal(passed, 0);
+    const text = feedbackText(host, 'who');
+    assert.match(text, /Not quite/);
+    assert.match(text, /You chose “The model”: not right\. It only asks\./);
+    assert.match(text, /You missed “The harness”: it is right\. It runs tools\./);
+    assert.equal(form(host, 'who').hasAttribute('data-done'), false);   // the answer stays open
+  });
+});
+
+test('feedback never shows the text "null" (Element.append writes a null child as text)', () => {
+  withFakePage(() => {
+    const host = new FakeElement('div');
+    createChecks(host, { items: [WHO, BOTH], store: recordingStore().store, lessonId: 'L' });
+    answer(host, 'who', [0]);
+    assert.doesNotMatch(feedbackText(host, 'who'), /null/);
+    answer(host, 'both', [0, 2]);
+    assert.doesNotMatch(feedbackText(host, 'both'), /null/);
+  });
+});
+
+test('a right answer calls markCheck and closes the item', () => {
+  withFakePage(() => {
+    const host = new FakeElement('div');
+    const { store, calls } = recordingStore();
+    createChecks(host, { items: [WHO, BOTH], store, lessonId: 'L' });
+    answer(host, 'who', [1]);
+    const f = form(host, 'who');
+    assert.equal(f.getAttribute('data-result'), 'right');
+    assert.equal(f.hasAttribute('data-done'), true);
+    assert.deepEqual(calls, [['markCheck', 'L', 'who']]);
+    assert.match(feedbackText(host, 'who'), /^Right\./);
+    assert.equal(doneShown(host), false);   // one of two
+  });
+});
+
+test('the first full pass calls markPassed with an ISO time, then onPassed, once, and shows Lesson done', () => {
+  withFakePage(() => {
+    const host = new FakeElement('div');
+    const { store, calls } = recordingStore();
+    const order = [];
+    createChecks(host, { items: [WHO, BOTH], store, lessonId: 'L', onPassed: () => order.push(['onPassed', store.isPassed('L')]) });
+    answer(host, 'both', [0, 1]);           // wrong first: nothing
+    answer(host, 'both', [0, 2]);
+    answer(host, 'who', [1]);
+    answer(host, 'who', [1]);               // a done item cannot be answered again
+    const passes = calls.filter((c) => c[0] === 'markPassed');
+    assert.equal(passes.length, 1);
+    assert.equal(passes[0][1], 'L');
+    assert.equal(new Date(passes[0][2]).toISOString(), passes[0][2]);
+    assert.deepEqual(order, [['onPassed', true]]);   // after markPassed
+    assert.equal(doneShown(host), true);
+    assert.match(one(host, byAttr('data-check-tally')).textContent, /2 of 2/);
+  });
+});
+
+test('after a reload, items already done render as done and the lesson as done, with no new store calls', () => {
+  withFakePage(() => {
+    const host = new FakeElement('div');
+    const { store, calls } = recordingStore({ passed: { L: '2026-12-14T10:00:00.000Z' }, checks: { L: { who: true, both: true } } });
+    let passed = 0;
+    createChecks(host, { items: [WHO, BOTH], store, lessonId: 'L', onPassed: () => passed++ });
+    for (const id of ['who', 'both']) {
+      const f = form(host, id);
+      assert.equal(f.getAttribute('data-result'), 'right', id);
+      assert.equal(f.hasAttribute('data-done'), true, id);
+      assert.match(feedbackText(host, id), /Answered right earlier/);
+    }
+    const checked = all(form(host, 'both'), (el) => el.tagName === 'INPUT' && el.checked).map((el) => el.value);
+    assert.deepEqual(checked, ['0', '2']);
+    assert.equal(doneShown(host), true);
+    assert.deepEqual(calls, []);
+    assert.equal(passed, 0);
+  });
+});
+
+test('a lesson whose items are all done but is not passed passes on mount, once', () => {
+  withFakePage(() => {
+    // The learner answered who and both; an item they never answered was then removed.
+    const { store, calls } = recordingStore({ checks: { L: { who: true, both: true } } });
+    let passed = 0;
+    const host = new FakeElement('div');
+    createChecks(host, { items: [WHO, BOTH], store, lessonId: 'L', onPassed: () => passed++ });
+    const passes = calls.filter((c) => c[0] === 'markPassed');
+    assert.equal(passes.length, 1);
+    assert.equal(new Date(passes[0][2]).toISOString(), passes[0][2]);
+    assert.equal(passed, 1);
+    assert.equal(store.isPassed('L'), true);
+    assert.equal(doneShown(host), true);
+    // A second page load finds it passed and does nothing more.
+    createChecks(new FakeElement('div'), { items: [WHO, BOTH], store, lessonId: 'L', onPassed: () => passed++ });
+    assert.equal(calls.filter((c) => c[0] === 'markPassed').length, 1);
+    assert.equal(passed, 1);
+  });
+});
+
+test('a lesson with no items never passes on mount', () => {
+  withFakePage(() => {
+    const { store, calls } = recordingStore({ checks: { L: { old: true } } });
+    let passed = 0;
+    createChecks(new FakeElement('div'), { items: [], store, lessonId: 'L', onPassed: () => passed++ });
+    assert.deepEqual(calls, []);
+    assert.equal(passed, 0);
+  });
+});
+
+test('the predict item\'s stage freezes and reveals with no setLast, no hash write and no document keys', () => {
+  withBlankRenderer(() => withFakePage(({ keydown, hashWrites }) => {
+    const host = new FakeElement('div');
+    const { store, calls } = recordingStore();
+    const checks = createChecks(host, { items: [PREDICT], stage: stageDef(), store, lessonId: 'L' });
+    const mini = one(host, byAttr('data-stage'));
+    assert.equal(mini.getAttribute('data-step'), '2');   // frozen on the step before s3
+    answer(host, 'next', [1]);
+    assert.equal(mini.getAttribute('data-step'), '2');   // a wrong answer reveals nothing
+    answer(host, 'next', [0]);
+    assert.equal(mini.getAttribute('data-step'), '3');
+    assert.equal(calls.some((c) => c[0] === 'setLast'), false);
+    assert.deepEqual(hashWrites, []);
+    assert.equal(globalThis.location.hash, '#lesson-s2');
+    assert.equal(keydown.size, 0);
+    checks.destroy();
+    assert.equal(host.children.length, 0);
+  }));
+});
+
+test('a predict item already done opens on the revealed step', () => {
+  withBlankRenderer(() => withFakePage(() => {
+    const host = new FakeElement('div');
+    const { store } = recordingStore({ checks: { L: { next: true } }, passed: { L: '2026-12-14T10:00:00.000Z' } });
+    createChecks(host, { items: [PREDICT], stage: stageDef(), store, lessonId: 'L' });
+    assert.equal(one(host, byAttr('data-stage')).getAttribute('data-step'), '3');
+  }));
+});
