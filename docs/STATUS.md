@@ -204,6 +204,10 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
   a public README. A sub-agent prepares it in a separate clone in the scratchpad (audit for
   secrets, personal data and artifact slugs; README, LICENSE, a repeatable PUBLISH procedure);
   it creates and pushes nothing, and does not touch this repository or the workers.
+- 2026-12-14: Publish copy prepared (scratchpad/publish: rehearsal clone, LICENSE, README,
+  PUBLISH.md); 196 commits, tree identical, only the noreply email. Owner to decide at the end:
+  redact artifact slugs and local paths (tree only or history too), keep or trim run ids.
+  **GitHub Pages: later, at the end** (owner), not part of the first publish.
 
 # Build status: first lesson
 
