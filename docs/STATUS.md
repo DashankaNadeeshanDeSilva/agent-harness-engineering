@@ -226,6 +226,13 @@ Branch: `strip-board` (from `first-lesson`, with `redesign-research` merged at 2
   verify-in-browser / add-renderer / write-lesson rewritten; checked by the coordinator from the
   diff, `make test` 98/241/329, docs check exit 0. Allowed edits: tokens.test.js (inverse test),
   test_site.py marker `--bg` to `--page`. Not done: skill pressure tests.
+- 2026-12-14: Task 17 Step 5 `/code-review high` (first-lesson...strip-board), adversarial brief:
+  one important finding: on wide screens, while the board is pinned beside "Under the hood" and
+  "Try it", Space plays the board instead of scrolling the page (the pinned board is always at
+  least 30 percent visible). This is the behaviour of owner decision 5 and of the approved
+  reference design, so it is **put to the owner** at the stop, not changed. The two carried
+  findings sent in one round: Task 12's worker (pinned offset measures `firstElementChild`) and
+  Task 13's worker (focus to body after a right answer).
 
 # Build status: first lesson
 
