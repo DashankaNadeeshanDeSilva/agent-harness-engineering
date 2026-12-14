@@ -21,13 +21,9 @@ export function homeModel(index, store, tier) {
   const filter = TIERS.includes(tier) ? tier : 'all';
   const progress = { corePassed: 0, coreTotal: 0, passed: 0, total: 0 };
 
-  const parts = ((index && index.parts) || []).map((part) => ({
-    n: part.n,
-    title: part.title,
-    modules: (part.modules || []).map((mod) => ({
-      id: mod.id,
-      title: mod.title,
-      lessons: (mod.lessons || []).map((lesson) => {
+  const parts = ((index && index.parts) || []).map((part) => {
+    const modules = (part.modules || []).map((mod) => {
+      const lessons = (mod.lessons || []).map((lesson) => {
         const passed = store.isPassed(lesson.id);
         const core = lesson.tier === 'core';
         progress.total += 1;
@@ -35,13 +31,27 @@ export function homeModel(index, store, tier) {
         if (core) progress.coreTotal += 1;
         if (core && passed) progress.corePassed += 1;
         return { ...lesson, passed, shown: filter === 'all' || lesson.tier === filter };
-      }),
-    })),
-  }));
+      });
+      return { id: mod.id, title: mod.title, shown: lessons.some((l) => l.shown), lessons };
+    });
+    return { n: part.n, title: part.title, shown: modules.some((m) => m.shown), modules };
+  });
 
   const last = store.last();
   const entry = last ? lessonBySlug(index, last.slug) : null;
   const resume = entry ? { slug: entry.slug, step: last.step, title: entry.title } : null;
 
   return { parts, progress, resume };
+}
+
+// What a route means for the lesson currently loaded. `current` is null or
+// {slug, status: 'loading'|'ready'|'failed'}. 'step' is a step change inside the lesson on
+// screen (the stage handles it); 'remember' keeps the latest step while the bundle loads;
+// a lesson that failed to load is opened again.
+export function lessonRouteAction(current, route) {
+  if (!route || route.view !== 'lesson') return 'home';
+  if (!current || current.slug !== route.slug) return 'open';
+  if (current.status === 'ready') return 'step';
+  if (current.status === 'loading') return 'remember';
+  return 'open';
 }

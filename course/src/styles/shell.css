@@ -203,6 +203,7 @@ pre { overflow-x: auto; }
 }
 .plabel b { font: 600 16px/1.1 var(--font-display); color: var(--face-ink); }
 .lamp {
+  position: relative;
   display: block;
   border: 1.5px solid var(--tier-core);
   background: var(--tier-core);
@@ -215,6 +216,14 @@ pre { overflow-x: auto; }
 .lamp[data-tier="specialist"] { border-color: var(--tier-specialist); background: transparent; }
 .lamp[data-state="written"] { outline: 2px solid var(--face-ink); outline-offset: 2px; }
 .lamp[data-state="passed"] { outline: 2px solid var(--face-ink); outline-offset: 2px; background: var(--face-ink); border-color: var(--face-ink); }
+/* Passed is not told by colour alone: a check mark sits in the lit lamp, on every tier. */
+.lamp[data-state="passed"]::after {
+  content: "";
+  position: absolute; left: 50%; top: 42%;
+  width: max(4px, calc(var(--lamp) * 0.3)); height: max(7px, calc(var(--lamp) * 0.6));
+  border: solid var(--face); border-width: 0 2px 2px 0;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
 .lamp[data-dim] { opacity: 0.16; }
 .key {
   display: flex; flex-wrap: wrap; gap: 6px 20px;
@@ -222,7 +231,7 @@ pre { overflow-x: auto; }
   font-size: 13px; color: var(--face-muted);
 }
 .key > span { display: inline-flex; align-items: center; gap: 8px; }
-.key .lamp { width: 18px; height: 10px; }
+.key .lamp { --lamp: 16px; width: 24px; height: var(--lamp); }
 
 .deck {
   display: flex; flex-wrap: wrap; align-items: center;
@@ -355,4 +364,17 @@ pre { overflow-x: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   .side, .shell[data-drawer] .side, .lamp { transition: none; }
+}
+
+/* The sidebar's note when a tier filter is on (lesson view). */
+.side-filter {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px;
+  margin: 0 12px 8px; padding: 10px 12px;
+  border: 1px solid var(--ink);
+  font-size: 14px;
+}
+.side-filter button {
+  min-height: 44px; padding: 0 12px;
+  background: var(--ink); color: var(--bg);
+  border: 0; font-size: 14px; font-weight: 600;
 }

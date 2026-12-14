@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createStore } from '../core/store.js';
-import { homeModel, lessonBySlug } from './model.js';
+import { homeModel, lessonBySlug, lessonRouteAction } from './model.js';
 
 // The real course index, written by `make build`.
 const INDEX = JSON.parse(readFileSync(new URL('../../dist/data/index.json', import.meta.url), 'utf8'));
@@ -61,4 +61,26 @@ test('lessonBySlug', () => {
   assert.equal(lessonBySlug(INDEX, 'from-one-call-to-a-loop').id, '02.2');
   for (const slug of ['nope', '', null, undefined, 'tokens-and-the-context-window'])
     assert.equal(lessonBySlug(INDEX, slug), null, String(slug));
+});
+
+test('parts and modules say whether anything in them is shown', () => {
+  const m = homeModel(INDEX, storeWith({}), 'specialist');
+  for (const p of m.parts) {
+    assert.equal(p.shown, p.modules.some((mod) => mod.shown), `part ${p.n}`);
+    for (const mod of p.modules) assert.equal(mod.shown, mod.lessons.some((l) => l.shown), `module ${mod.id}`);
+  }
+  assert.equal(m.parts[0].shown, false);   // Part 1 has no Specialist lesson
+  assert.equal(m.parts[3].shown, false);   // nor does Part 4
+  assert.ok(homeModel(INDEX, storeWith({}), 'all').parts.every((p) => p.shown));
+});
+
+test('lessonRouteAction', () => {
+  const lesson = (slug, step = null) => ({view: 'lesson', slug, step});
+  assert.equal(lessonRouteAction(null, {view: 'home'}), 'home');
+  assert.equal(lessonRouteAction({slug: 'a', status: 'ready'}, {view: 'home'}), 'home');
+  assert.equal(lessonRouteAction(null, lesson('a')), 'open');
+  assert.equal(lessonRouteAction({slug: 'b', status: 'ready'}, lesson('a', 3)), 'open');
+  assert.equal(lessonRouteAction({slug: 'a', status: 'ready'}, lesson('a', 3)), 'step');      // Task 14's stage handles it
+  assert.equal(lessonRouteAction({slug: 'a', status: 'loading'}, lesson('a', 3)), 'remember');
+  assert.equal(lessonRouteAction({slug: 'a', status: 'failed'}, lesson('a', 3)), 'open');     // retry
 });

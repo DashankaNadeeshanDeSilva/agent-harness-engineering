@@ -103,36 +103,91 @@ export function createShell(root, { index, store, onNavigate }) {
         h('span', { class: 'vh' }, ' Core lessons passed')));
   }
 
-  // ---- sidebar ----
+  // ---- sidebar: built once, then updated in place so its scroll position survives ----
+  const navHome = h('a', { class: 'side-home', href: '#home' }, 'Course map');
+  const filterNote = h('p', { class: 'side-filter', hidden: true });
+  const navParts = [];   // [{el, modules: [{el, rows: [{lesson, li, link, meta}]}]}]
+
   function navRow(l) {
     const meta = h('span', { class: 'meta' }, tierMark(l.tier),
-      l.available ? null : h('span', { class: 'nw' }, 'Not written yet'),
-      l.passed ? doneMark() : null);
+      l.available ? null : h('span', { class: 'nw' }, 'Not written yet'));
     const inner = [h('span', { class: 'lid' }, l.id), h('span', { class: 'lt' }, l.title), meta];
-    const current = l.available && l.slug === currentSlug;
-    return h('li', { 'data-nav-lesson': l.id, 'data-tier': l.tier, hidden: !l.shown && !current },
-      l.available
-        ? h('a', { href: `#${l.slug}`, 'aria-current': current ? 'page' : null }, inner)
-        : h('span', { class: 'off', 'aria-disabled': 'true' }, inner));
+    const link = l.available ? h('a', { href: `#${l.slug}` }, inner) : null;
+    const li = h('li', { 'data-nav-lesson': l.id, 'data-tier': l.tier },
+      link || h('span', { class: 'off', 'aria-disabled': 'true' }, inner));
+    return { lesson: l, li, link, meta };
   }
 
-  function drawNav(m) {
-    clear(nav).append(
-      h('a', { class: 'side-home', href: '#home', 'aria-current': view === 'home' ? 'page' : null }, 'Course map'),
-      ...m.parts.map((p) => h('section', { class: 'side-part' },
+  function buildNav(m) {
+    const parts = m.parts.map((p) => {
+      const modules = p.modules.map((mod) => {
+        const rows = mod.lessons.map(navRow);
+        const el = h('section', { class: 'side-mod' },
+          h('h3', null, h('span', { class: 'mid' }, mod.id), mod.title),
+          h('ol', null, rows.map((r) => r.li)));
+        return { el, rows };
+      });
+      const el = h('section', { class: 'side-part' },
         h('h2', null, h('span', { class: 'pn' }, `Part ${p.n}`), p.title),
-        p.modules.map((mod) => h('section', {
-          class: 'side-mod',
-          hidden: !mod.lessons.some((l) => l.shown || (l.available && l.slug === currentSlug)),
-        },
-        h('h3', null, h('span', { class: 'mid' }, mod.id), mod.title),
-        h('ol', null, mod.lessons.map(navRow)))))));
+        modules.map((mod) => mod.el));
+      return { el, modules };
+    });
+    navParts.push(...parts);
+    clear(nav).append(filterNote, navHome, ...parts.map((p) => p.el));
+  }
+
+  function updateNav(m) {
+    if (view === 'home') navHome.setAttribute('aria-current', 'page');
+    else navHome.removeAttribute('aria-current');
+    const t = tier();
+    const showNote = view === 'lesson' && t !== 'all';
+    filterNote.hidden = !showNote;
+    if (showNote) {
+      clear(filterNote).append(
+        h('span', null, `Showing ${TIER_LABEL[t]} lessons only.`),
+        h('button', { type: 'button', 'data-clear-filter': '', onclick: clearFilter }, 'Show all lessons'));
+    }
+    m.parts.forEach((p, i) => {
+      const part = navParts[i];
+      let partShown = false;
+      p.modules.forEach((mod, j) => {
+        const module = part.modules[j];
+        let modShown = false;
+        mod.lessons.forEach((l, k) => {
+          const row = module.rows[k];
+          const current = l.available && l.slug === currentSlug;
+          row.li.hidden = !l.shown && !current;
+          if (!row.li.hidden) modShown = true;
+          if (row.link) {
+            if (current) row.link.setAttribute('aria-current', 'page');
+            else row.link.removeAttribute('aria-current');
+          }
+          const done = row.meta.querySelector('.done');
+          if (l.passed && !done) row.meta.append(doneMark());
+          if (!l.passed && done) done.remove();
+        });
+        module.el.hidden = !modShown;
+        if (modShown) partShown = true;
+      });
+      part.el.hidden = !partShown;
+    });
+  }
+
+  function clearFilter() {
+    store.setPref('tier', 'all');
+    refreshProgress();
+    navHome.focus({ preventScroll: true });
   }
 
   // ---- home ----
   function lamp(l) {
     const state = l.passed ? 'passed' : l.available ? 'written' : 'unwritten';
     return h('span', { class: 'lamp', 'data-tier': l.tier, 'data-state': state, 'data-dim': l.shown ? null : 'true' });
+  }
+
+  // The key's lamps: the same marks as the panel, larger.
+  function keyLamp(tierId, state) {
+    return h('span', { class: 'lamp', 'data-tier': tierId, 'data-state': state });
   }
 
   function panel(m) {
@@ -150,9 +205,9 @@ export function createShell(root, { index, store, onNavigate }) {
           h('span', { class: 'mcol-id' }, mod.id)))),
         h('div', { class: 'plabel' }, h('b', null, `Part ${p.n}`), h('span', null, p.title))))),
       h('figcaption', { class: 'key' },
-        ['core', 'depth', 'specialist'].map((t) => h('span', null, h('span', { class: 'lamp', 'data-tier': t, 'data-state': 'unwritten' }), TIER_LABEL[t])),
-        h('span', null, h('span', { class: 'lamp', 'data-tier': 'core', 'data-state': 'written' }), 'Written'),
-        h('span', null, h('span', { class: 'lamp', 'data-tier': 'core', 'data-state': 'passed' }), 'Passed')));
+        ['core', 'depth', 'specialist'].map((t) => h('span', null, keyLamp(t, 'unwritten'), TIER_LABEL[t])),
+        h('span', null, keyLamp('core', 'written'), 'Written: ringed'),
+        h('span', null, keyLamp('core', 'passed'), 'Passed: lit, with a check')));
   }
 
   function filterBar(m) {
@@ -211,10 +266,10 @@ export function createShell(root, { index, store, onNavigate }) {
         panel(m),
         h('div', { class: 'deck' }, filterBar(m), readouts(m), resume),
         h('p', { class: 'note' }, `${fmtInt(written)} of ${fmtInt(index.counts.lessons)} lessons are written so far. The rest are listed so you can see where each one fits.`)),
-      m.parts.map((p) => h('section', { class: 'part', 'aria-label': `Part ${p.n}: ${p.title}` },
+      m.parts.map((p) => h('section', { class: 'part', 'aria-label': `Part ${p.n}: ${p.title}`, hidden: !p.shown },
         h('h2', null, h('span', { class: 'pn' }, `Part ${p.n}`), p.title),
         h('div', { class: 'mods' }, p.modules.map((mod) => h('section', {
-          class: 'mod', hidden: !mod.lessons.some((l) => l.shown),
+          class: 'mod', hidden: !mod.shown,
         },
         h('h3', null, h('span', { class: 'mid' }, mod.id), mod.title),
         h('ol', { class: 'rows' }, mod.lessons.map(mapRow)))))))));
@@ -243,6 +298,15 @@ export function createShell(root, { index, store, onNavigate }) {
     root.setAttribute('data-view', next);
   }
 
+  // Move focus to the new view's heading after a navigation, so a screen reader announces
+  // it and keyboard focus does not fall to the body. Not on the first render.
+  let rendered = false;
+  function focusHeading() {
+    const heading = main.querySelector('h1');
+    if (rendered && heading) heading.focus({ preventScroll: true });
+    rendered = true;
+  }
+
   // ---- public ----
   function showHome() {
     const first = view !== 'home';
@@ -251,22 +315,35 @@ export function createShell(root, { index, store, onNavigate }) {
     lessonBody = null;
     const m = model();
     drawGauge(m);
-    drawNav(m);
+    updateNav(m);
     drawHome(m);
-    if (first) window.scrollTo(0, 0);
+    if (first) {
+      window.scrollTo(0, 0);
+      focusHeading();
+    }
   }
 
+  // Called once when a lesson starts loading and again when its bundle arrives. The second
+  // call for the same lesson replaces only the body, so the heading and its focus stay.
   function showLesson(entry, renderInto) {
-    const first = view !== 'lesson' || currentSlug !== entry.slug;
+    const first = view !== 'lesson' || currentSlug !== entry.slug || !lessonBody;
     setView('lesson');
     currentSlug = entry.slug;
     const m = model();
     drawGauge(m);
-    drawNav(m);
-    lessonBody = h('div', { class: 'lbody' });
-    clear(main).append(h('article', { class: 'lesson', 'data-lesson-view': entry.id }, lessonHead(entry), lessonBody));
+    updateNav(m);
+    if (first) {
+      lessonBody = h('div', { class: 'lbody' });
+      clear(main).append(h('article', { class: 'lesson', 'data-lesson-view': entry.id }, lessonHead(entry), lessonBody));
+      if (typeof renderInto === 'function') renderInto(lessonBody);
+      window.scrollTo(0, 0);
+      focusHeading();
+      return;
+    }
+    const lost = lessonBody.contains(document.activeElement);
+    clear(lessonBody);
     if (typeof renderInto === 'function') renderInto(lessonBody);
-    if (first) window.scrollTo(0, 0);
+    if (lost) focusHeading();
   }
 
   function showError(message, onRetry) {
@@ -277,16 +354,20 @@ export function createShell(root, { index, store, onNavigate }) {
       h('div', null, h('p', { class: 'alert-t' }, message),
         h('p', null, 'Check the connection, then try again. The rest of the course still works from the list of lessons.'),
         onRetry ? retry : null));
+    const active = document.activeElement;
+    const ours = !active || active === document.body || main.contains(active);
     clear(lessonBody || main).append(box);
-    if (onRetry) retry.focus({ preventScroll: true });
+    if (onRetry && ours) retry.focus({ preventScroll: true });
   }
 
   function refreshProgress() {
     const m = model();
     drawGauge(m);
-    drawNav(m);
+    updateNav(m);
     if (view === 'home') drawHome(m);
   }
+
+  buildNav(homeModel(index, store, 'all'));
 
   return { showHome, showLesson, showError, refreshProgress };
 }

@@ -5,7 +5,7 @@ import { h, clear } from './core/dom.js';
 import { parseHash, formatHash } from './core/router.js';
 import { createStore } from './core/store.js';
 import { createShell } from './shell/shell.js';
-import { lessonBySlug } from './shell/model.js';
+import { lessonBySlug, lessonRouteAction } from './shell/model.js';
 
 const SECTIONS = [
   ['problem', 'The problem'],
@@ -67,7 +67,9 @@ function renderLesson(el, bundle) {
 
 function start(index) {
   const slugs = slugsOf(index);
-  let shown = null;   // 'home' or the slug of the lesson on screen
+  // The lesson on screen or loading: {slug, status: 'loading'|'ready'|'failed', step}, or
+  // null on the home view. `step` is the latest step the hash asked for.
+  let current = null;
   let ticket = 0;     // the latest load wins; older responses are dropped
   const shell = createShell(app, {
     index,
@@ -80,31 +82,40 @@ function start(index) {
   function open(slug, step) {
     const entry = lessonBySlug(index, slug);
     const mine = ++ticket;
-    shown = slug;
+    const load = { slug, status: 'loading', step };
+    current = load;
     shell.showLesson(entry, (el) => el.append(h('p', { class: 'loading', 'aria-busy': 'true' }, 'Loading the lesson…')));
     getJson(entry.bundle)
       .then((bundle) => {
         if (mine !== ticket) return;
-        store.setLast(slug, clampStep(step, bundle));
+        load.status = 'ready';
+        store.setLast(slug, clampStep(load.step, bundle));
         shell.showLesson(entry, (el) => renderLesson(el, bundle));
       })
       .catch(() => {
         if (mine !== ticket) return;
-        shell.showError('This lesson did not load.', () => open(slug, step));
+        load.status = 'failed';
+        shell.showError('This lesson did not load.', () => open(slug, load.step));
       });
   }
 
   function route() {
     const r = parseHash(location.hash, slugs);
-    if (r.view === 'home') {
-      ticket++;
-      shown = 'home';
-      shell.showHome();
-      return;
+    switch (lessonRouteAction(current, r)) {
+      case 'home':
+        ticket++;
+        current = null;
+        shell.showHome();
+        return;
+      case 'step':
+        // A step change inside the lesson on screen is the stage's job (Task 14).
+        return;
+      case 'remember':
+        current.step = r.step;
+        return;
+      default:
+        open(r.slug, r.step);
     }
-    // A step change inside the lesson on screen is the stage's job (Task 14).
-    if (r.slug === shown) return;
-    open(r.slug, r.step);
   }
 
   window.addEventListener('hashchange', route);
