@@ -8,7 +8,7 @@ test-harness:
 test-build:
 	cd course/build && uv run pytest -q
 
-test-js:
+test-js: build
 	node --test "course/src/**/*.test.js"
 
 build:

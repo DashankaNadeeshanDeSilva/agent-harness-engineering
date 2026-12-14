@@ -1,0 +1,23 @@
+/* Stub: only --bg and --ink. Task 13 replaces this file with the full visual system. */
+:root {
+  --bg: #ffffff;
+  --ink: #16181d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121418;
+    --ink: #eceef2;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #121418;
+  --ink: #eceef2;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+}
