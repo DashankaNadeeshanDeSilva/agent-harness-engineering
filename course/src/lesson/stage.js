@@ -292,9 +292,16 @@ export function createStage(el, { run, store, slug, initialStep = 1, controls = 
     root.remove();
   }
 
-  mount(run);
+  // A stage that fails to show its first step leaves nothing behind: no DOM, no timer and
+  // no document listener. The listener is added only once the first step is on screen.
+  try {
+    mount(run);
+    goto(initialStep);
+  } catch (err) {
+    destroy();
+    throw err;
+  }
   if (controls) document.addEventListener('keydown', onKey);
-  goto(initialStep);
 
   return {
     goto,

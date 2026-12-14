@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { RENDERERS, stepFromKey, keyCommand, shouldAnimate } from './stage.js';
+import { RENDERERS, stepFromKey, keyCommand, shouldAnimate, createStage } from './stage.js';
+import { compileRun } from '../core/run.js';
 import { createSequence } from '../renderers/sequence.js';
 
 test('stepFromKey', () => {
@@ -112,3 +113,96 @@ test('animate only a learner move forward by exactly one step, or a replay, neve
   assert.equal(shouldAnimate(2, 2, { replay: true, reduced: true }), false);
 });
 
+// ---- createStage under a minimal fake DOM: enough for the stage, its panels and controls ----
+
+class FakeNode {
+  remove() {
+    if (this.parent) this.parent.children.splice(this.parent.children.indexOf(this), 1);
+    this.parent = null;
+  }
+}
+class FakeText extends FakeNode {
+  constructor(text) { super(); this.text = text; }
+}
+class FakeElement extends FakeNode {
+  constructor(tagName) { super(); this.tagName = tagName.toUpperCase(); this.children = []; this.attrs = new Map(); }
+  get firstChild() { return this.children[0] || null; }
+  append(...nodes) {
+    for (const n of nodes) {
+      const node = n instanceof FakeNode ? n : new FakeText(String(n));
+      node.remove();
+      node.parent = this;
+      this.children.push(node);
+    }
+  }
+  setAttribute(k, v) { this.attrs.set(k, String(v)); }
+  getAttribute(k) { return this.attrs.has(k) ? this.attrs.get(k) : null; }
+  removeAttribute(k) { this.attrs.delete(k); }
+  hasAttribute(k) { return this.attrs.has(k); }
+  toggleAttribute(k, on) { if (on) this.attrs.set(k, ''); else this.attrs.delete(k); }
+  addEventListener() {}
+  querySelectorAll() { return []; }
+}
+
+// Installs the fake globals, runs fn with the set of document keydown listeners, restores.
+function withFakeDocument(fn) {
+  const keydown = new Set();
+  const saved = { document: globalThis.document, Node: globalThis.Node };
+  globalThis.Node = FakeNode;
+  globalThis.document = {
+    createElement: (t) => new FakeElement(t),
+    createElementNS: (ns, t) => new FakeElement(t),
+    addEventListener: (type, f) => { if (type === 'keydown') keydown.add(f); },
+    removeEventListener: (type, f) => { if (type === 'keydown') keydown.delete(f); },
+  };
+  try {
+    return fn(keydown);
+  } finally {
+    globalThis.document = saved.document;
+    globalThis.Node = saved.Node;
+  }
+}
+
+function tinyRun(renderer) {
+  const step = (n, events) => ({ id: 's' + n, name: 'Step ' + n, role: 'technique', caption: 'c', events, labels: {}, values: {}, changed: null, code: {} });
+  return compileRun({
+    renderers: [renderer], origin: 'hand-written', metrics: ['model_calls'], variants: [],
+    steps: [
+      step(1, [{ seq: 1, type: 'run.start', system_tokens: 1, tools_tokens: 0, capacity: 10, origin: 'hand-written' }, { seq: 2, type: 'user.message', text: 'hi', tokens: 1 }]),
+      step(2, [{ seq: 3, type: 'model.request', tokens_in: 2, cached_tokens: 0, messages: [], tools: [] }]),
+    ],
+  });
+}
+
+const STORE = { setLast() {}, pref: (k, fallback) => fallback, setPref() {} };
+
+test('createStage adds one keydown listener and destroy removes it', () => {
+  RENDERERS.fine = () => ({ apply() {}, destroy() {} });
+  try {
+    withFakeDocument((keydown) => {
+      const host = new FakeElement('div');
+      const stage = createStage(host, { run: tinyRun('fine'), store: STORE, slug: 'x' });
+      assert.equal(stage.step(), 1);
+      assert.equal(keydown.size, 1);
+      stage.destroy();
+      assert.equal(keydown.size, 0);
+      assert.equal(host.children.length, 0);
+    });
+  } finally {
+    delete RENDERERS.fine;
+  }
+});
+
+test('createStage that throws leaves no keydown listener and no DOM behind', () => {
+  RENDERERS.boom = () => ({ apply() { throw new Error('apply failed'); }, destroy() {} });
+  try {
+    withFakeDocument((keydown) => {
+      const host = new FakeElement('div');
+      assert.throws(() => createStage(host, { run: tinyRun('boom'), store: STORE, slug: 'x' }), /apply failed/);
+      assert.equal(keydown.size, 0);
+      assert.equal(host.children.length, 0);
+    });
+  } finally {
+    delete RENDERERS.boom;
+  }
+});
