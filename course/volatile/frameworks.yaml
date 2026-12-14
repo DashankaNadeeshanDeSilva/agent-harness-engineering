@@ -5,10 +5,11 @@ loop.adk:
   vendor: Google
   name: Agent Development Kit (ADK), Python
   text: >-
-    A Runner drives an LlmAgent through runner.run_async(..., run_config=...), calling the model and
-    running the function calls in each response until a final response or a transfer to another
-    agent. RunConfig(max_llm_calls=N) bounds it, 500 by default in the main-branch docs; past it the
-    run raises LlmCallsLimitExceededError, and 0 or less turns the limit off.
+    Callers pass a RunConfig to runner.run_async (or run, run_live or run_debug) for each
+    invocation. Its max_llm_calls caps model calls per invocation, which the page says protects
+    against runaway tool loops: 500 by default in the main-branch docs, or the ADK_MAX_LLM_CALLS
+    environment variable. Going past it raises LlmCallsLimitExceededError, 0 or less turns the limit
+    off, and sub-agents reached by transfer in the same run share the one budget.
   as_of: "2026-12-14"
   source: https://github.com/google/adk-python/blob/main/docs/guides/agents/run_config/index.md
 
@@ -16,10 +17,11 @@ loop.ai-sdk:
   vendor: Vercel
   name: AI SDK (TypeScript)
   text: >-
-    generateText, streamText and the ToolLoopAgent class run the loop as steps, each one model
-    generation plus the tools it asked for, until the model stops for a reason other than tool calls
-    or a stopWhen condition is met. In AI SDK 7, generateText and streamText stop after one step by
-    default and ToolLoopAgent after isStepCount(20).
+    The agent loop, run by the ToolLoopAgent class or by generateText and streamText, continues
+    until the model finishes for a reason other than tool calls, a tool it calls has no execute
+    function or needs approval, or a stopWhen condition is met; the result's stoppedBy says which.
+    ToolLoopAgent stops after 20 steps by default, isStepCount(20), as a safety measure against
+    runaway loops, and isLoopFinished() removes that limit.
   as_of: "2026-12-14"
   source: https://ai-sdk.dev/docs/agents/loop-control
 
@@ -38,11 +40,11 @@ loop.langgraph:
   vendor: LangChain
   name: LangGraph (Python)
   text: >-
-    The developer draws the loop as a graph: a model node, a tool node such as the prebuilt
-    ToolNode, and a conditional edge that goes to the tool node when the last message has tool calls
-    and to END when it has none. recursion_limit bounds it in super-steps, not model calls, and
-    raises GraphRecursionError; the default is 10,007 from version 1.1.4, and 10,000 from 1.0.6 to
-    1.1.3.
+    A graph's nodes do the work and its edges decide what runs next: a conditional edge's routing
+    function returns the next node's name, or END to stop that path. A run advances in super-steps,
+    and nodes that run in sequence use separate ones; recursion_limit, a top-level config key, caps
+    the super-steps in one run and raises GraphRecursionError past it. The default is 10,007 from
+    version 1.1.4, and 10,000 from 1.0.6 to 1.1.3.
   as_of: "2026-12-14"
   source: https://docs.langchain.com/oss/python/langgraph/graph-api
 
