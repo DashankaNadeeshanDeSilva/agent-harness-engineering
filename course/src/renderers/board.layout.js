@@ -76,16 +76,19 @@ export function blockText(ix, block) {
   }
 }
 
-// The leading blocks whose running total reaches `tokens`: what a request's bundle held.
+// What a request's bundle held: the leading blocks up to and including the first whose running
+// total reaches `tokens` (every block if the window holds less). `exact` is false when that total
+// is not `tokens`, as a recorded or authored trace may give; the board then says its slices are
+// not to scale.
 export function bundleOf(blocks, tokens) {
   let sum = 0;
-  const out = [];
+  const slices = [];
   for (const b of blocks) {
     if (sum >= tokens) break;
-    out.push(b);
+    slices.push(b);
     sum += b.tokens;
   }
-  return out;
+  return { slices, exact: sum === tokens };
 }
 
 // Everything the board shows for one step.
@@ -104,7 +107,7 @@ export function boardState(ix, snap) {
   const lastReq = requests.at(-1) || null;
   const lastResp = responses.at(-1) || null;
   const answered = lastReq && lastResp && seqOf(lastResp.eventId) > seqOf(lastReq.eventId);
-  const reading = lastReq && !answered ? { ...lastReq, slices: bundleOf(blocks, lastReq.tokens) } : null;
+  const reading = lastReq && !answered ? { ...lastReq, ...bundleOf(blocks, lastReq.tokens) } : null;
 
   const lastTool = msgs.filter(m => m.from === 'harness' && m.to === 'tool').at(-1) || null;
   let printer = null;
@@ -123,8 +126,10 @@ export function boardState(ix, snap) {
 
   const end = ix.runEnd && ix.runEnd.step <= step ? ix.runEnd.event : null;
   const runEnd = end ? { eventId: 'e' + end.seq, reason: end.reason, turns: end.turns } : null;
+  // STOP once the run has ended, or when the last reply asked for no tool call and the model is
+  // not reading a new request; otherwise the loop goes on.
   const lastAsked = lastResp !== null && lastResp.kind === 'tool-call';
-  const lamp = runEnd || (lastResp !== null && !lastAsked) ? 'stop' : 'loop';
+  const lamp = runEnd || (!reading && lastResp !== null && !lastAsked) ? 'stop' : 'loop';
 
   return {
     step,
@@ -163,9 +168,11 @@ export function plateMetrics(metricsDef) {
   return out;
 }
 
-// The newest `max` blocks in window order, and how many older ones are left out.
+// The newest `max` blocks in window order, and how many older ones are left out. A missing
+// `max` means no cap.
 export function rackView(blocks, max) {
-  const keep = Math.max(0, Math.min(blocks.length, max));
+  const cap = typeof max === 'number' && !Number.isNaN(max) ? max : blocks.length;
+  const keep = Math.max(0, Math.min(blocks.length, cap));
   return { shown: blocks.slice(blocks.length - keep), hidden: blocks.length - keep };
 }
 

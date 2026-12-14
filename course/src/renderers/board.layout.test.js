@@ -73,14 +73,24 @@ test('the rack strips are exactly the snapshot window blocks, in order', () => {
   }
 });
 
-test('the slot reads only between a request and its response, and its bundle holds exactly what was sent', () => {
+test('the slot reads while the latest request has no later response, and its bundle holds exactly what was sent', () => {
   for (const run of [MAIN, MISS]) {
     const ix = indexRun(run);
-    for (const snap of run.steps) {
-      const st = boardState(ix, snap), types = snap.events.map(e => e.type);
-      assert.equal(st.reading !== null, types.includes('model.request') && !types.includes('model.response'), snap.id);
-      if (st.reading) assert.equal(st.reading.slices.reduce((n, b) => n + b.tokens, 0), st.reading.tokens);
-    }
+    let reads = 0;
+    run.steps.forEach((snap, i) => {
+      const st = boardState(ix, snap);
+      const sofar = run.steps.slice(0, i + 1).flatMap(s => s.events);
+      const lastReq = sofar.filter(e => e.type === 'model.request').at(-1);
+      const open = !!lastReq && !sofar.some(e => e.type === 'model.response' && e.seq > lastReq.seq);
+      assert.equal(st.reading !== null, open, snap.id);
+      if (st.reading) {
+        reads += 1;
+        assert.equal(st.reading.eventId, 'e' + lastReq.seq);
+        assert.equal(st.reading.exact, true, snap.id);
+        assert.equal(st.reading.slices.reduce((n, b) => n + b.tokens, 0), st.reading.tokens);
+      }
+    });
+    assert.ok(reads > 0);
   }
 });
 
@@ -133,12 +143,64 @@ test('a run that ends on the turn limit shows STOP', () => {
   assert.equal(st.lamp, 'stop'); assert.equal(st.runEnd.reason, 'max_turns');
 });
 
-test('bundleOf takes the leading blocks up to the token count', () => {
-  const b = (id, tokens) => ({ id, tokens });
-  const blocks = [b('a', 10), b('b', 20), b('c', 5)];
-  assert.deepEqual(bundleOf(blocks, 30).map(x => x.id), ['a', 'b']);
-  assert.deepEqual(bundleOf(blocks, 35).map(x => x.id), ['a', 'b', 'c']);
-  assert.deepEqual(bundleOf(blocks, 0), []);
+const tb = (id, tokens) => ({ id, tokens });
+const ids = bundle => bundle.slices.map(x => x.id);
+
+test('bundleOf takes the leading blocks that add up to the token count, exactly', () => {
+  const blocks = [tb('a', 10), tb('b', 20), tb('c', 5)];
+  assert.deepEqual(ids(bundleOf(blocks, 30)), ['a', 'b']); assert.equal(bundleOf(blocks, 30).exact, true);
+  assert.deepEqual(ids(bundleOf(blocks, 35)), ['a', 'b', 'c']); assert.equal(bundleOf(blocks, 35).exact, true);
+  assert.deepEqual(bundleOf(blocks, 0), { slices: [], exact: true });
+});
+
+test('bundleOf marks a bundle that no leading run of blocks adds up to', () => {
+  const blocks = [tb('a', 50), tb('b', 20), tb('c', 10)];
+  // 75 falls inside c: the bundle runs up to and including the block that reaches it.
+  assert.deepEqual(ids(bundleOf(blocks, 75)), ['a', 'b', 'c']); assert.equal(bundleOf(blocks, 75).exact, false);
+  assert.deepEqual(ids(bundleOf(blocks, 60)), ['a', 'b']); assert.equal(bundleOf(blocks, 60).exact, false);
+  // More than the window holds: every block, and still not exact.
+  assert.deepEqual(ids(bundleOf(blocks, 95)), ['a', 'b', 'c']); assert.equal(bundleOf(blocks, 95).exact, false);
+  assert.deepEqual(bundleOf([], 5), { slices: [], exact: false });
+});
+
+// A run whose first reply stops on max_tokens with no tool call, and the harness asks again.
+function continuationStage(secondTokensIn) {
+  const req = (seq, tokens_in) => ({ seq, type: 'model.request', tokens_in, cached_tokens: 0, messages: [], tools: [] });
+  const step = (n, events) => ({ id: 's' + n, name: 'Step ' + n, role: 'technique', caption: '', events,
+    labels: {}, values: {}, changed: null, code: {} });
+  return { renderers: ['board'], origin: 'authored', metrics: ['model_calls', 'tool_calls', 'window_tokens'], variants: [],
+    steps: [
+      step(1, [{ seq: 1, type: 'run.start', system_tokens: 20, tools_tokens: 30, capacity: 1000, origin: 'authored' },
+        { seq: 2, type: 'user.message', text: 'hi', tokens: 10 }]),
+      step(2, [req(3, 60)]),
+      step(3, [{ seq: 4, type: 'model.response', stop: 'max_tokens', text: 'partial', tool_calls: [], tokens_out: 50 }]),
+      step(4, [req(5, secondTokensIn)]),
+    ] };
+}
+
+test('a continuation request after a reply with no tool call lights LOOP while the model reads', () => {
+  const run = compileRun(continuationStage(110));
+  const ix = indexRun(run);
+  assert.deepEqual(run.steps.map(s => boardState(ix, s).lamp), ['loop', 'loop', 'stop', 'loop']);
+  const st = boardState(ix, run.steps[3]);
+  assert.equal(st.reading.tokens, 110); assert.equal(st.reading.exact, true);
+  assert.equal(lampText(st), 'Loop lamp: LOOP is lit, the loop goes on.');
+});
+
+test('a reading request whose size matches no leading blocks is marked not exact', () => {
+  const run = compileRun(continuationStage(75));
+  const st = boardState(indexRun(run), run.steps[3]);
+  assert.equal(st.reading.tokens, 75); assert.equal(st.reading.exact, false);
+  // Running totals 20, 50, 60, 110: e4 is the first block to reach 75, so the bundle ends there.
+  assert.deepEqual(st.reading.slices.map(b => b.id), ['system', 'tools', 'e2', 'e4']);
+});
+
+test('run.end still forces STOP while a request is unanswered', () => {
+  const stage = continuationStage(110);
+  stage.steps.push({ ...stage.steps[3], id: 's5', name: 'Step 5', events: [{ seq: 6, type: 'run.end', reason: 'error', turns: 2 }] });
+  const run = compileRun(stage);
+  const st = boardState(indexRun(run), run.steps[4]);
+  assert.notEqual(st.reading, null); assert.equal(st.lamp, 'stop');
 });
 
 test('activeStations', () => {
@@ -162,6 +224,7 @@ test('rackView', () => {
   assert.deepEqual(rackView(blocks, blocks.length), { shown: blocks.slice(), hidden: 0 });
   assert.deepEqual(rackView(blocks, 0), { shown: [], hidden: blocks.length });
   assert.deepEqual(rackView([], 8), { shown: [], hidden: 0 });
+  assert.deepEqual(rackView(blocks, undefined), { shown: blocks.slice(), hidden: 0 });
 });
 
 test('eventDetail of the first request', () => {
