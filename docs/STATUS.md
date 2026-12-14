@@ -21,8 +21,8 @@ review and merge.
 | 12 Player, router, store, format | merged | ctx_e14fa58570c9 / t12-player-router-store | ed78877, 4ea2418 | make test-js red → 70 tests pass; 8 mutation breaks each caught; re-review all FIXED | choices where plan is silent listed in report |
 | 13 Visual system and shell | merged | ctx_44562e0c8e84 / t13-visual-shell | d964e74, 4920c09 | make test-js red → 103 pass; shell 49,904 of 200,000 B; browser check on 8713 light/dark, 1280/400: 130 entries, Core filter 64, routes never blank, failed-bundle Retry works, no overflow | impeccable full flow not run (needs PRODUCT.md, outside files); reduced motion not emulated |
 | 14 Stage and sequence renderer | merged | ctx_fac339f5fadc / t14-stage-sequence | 078241f, d93efba | 122 JS tests; reviewer drove the real stage headless: Step 7 loop and held ArrowRight leave exactly the current step, stale animations cancelled; worker's browser Steps 6-7 by DOM query | reduced motion and 400px not verified in a real browser; Space scope is an owner decision |
-| 15 Window renderer | running | ctx_ff68c9640703 / t15-window-renderer | | | |
-| 16 Ledger and inspector | running | ctx_72de18246aa5 / t16-ledger-inspector | | | |
+| 15 Window renderer | fixing | ctx_ff68c9640703 / t15-window-renderer | d571d93 | 134 JS tests; browser on 8715: both runs every step, chip = block sum, gauge ok, rapid input leaves step 6's blocks | reduced motion not verified in a real browser; 400px measured with CSS zoom |
+| 16 Ledger and inspector | in review | ctx_72de18246aa5 / t16-ledger-inspector | 0eb36f4 | 140 JS tests; browser on 8716: Step 5, rapid input, held ArrowRight by DOM query, no console errors | 400px via iframe; remembered-tab pref not done (one tab); copies sequence kind names |
 | 17 Lesson page, code view, what-if | running | ctx_acec3000267c / t17-lesson-page | | | |
 | 18 Checks and progress | waiting | | | | |
 | 19 Write lesson 02.2 | waiting | | | | |
@@ -165,3 +165,15 @@ review and merge.
   owner; plan rule kept.
 - 2026-12-14: Wave 8 started from first-lesson 049b453: T15, T16, T17 in parallel. T15 and T16
   both touch stage.js/stage.css; the second to finish rebases.
+- 2026-12-14: Answered T17: option A, may edit shell/shell.js limited to showLesson's head (minimal loading head; lesson.js renders the plan's full head), keeping T13's focus, error and sidebar behaviour. Noted: T14's stage.setRun keeps the current step rather than going to step 1 as the plan says; T17 calls goto(1) after setRun instead of editing stage.js.
+- 2026-12-14: **Merged bug found by T15's browser check, confirmed by coordinator:** in T14's
+  stage.css, `.seq-row { --k: var(--ink) }` (line 39) has the same specificity as the `.k-*` role
+  rules (lines 16-22) and comes later, so every sequence arrow is drawn in ink: the colour roles
+  are lost on the sequence (kind still carried by shape and text). Missed by both T14 reviews (no
+  browser). Fix goes back to the T14 worker after T15 merges (T15/T16 edit stage.css now).
+- 2026-12-14: T15 review: behaviour correct on every step of both runs and under rapid input.
+  **Coordinator decisions (flag to owner), resolving plan text vs Global Constraints:** (1) the
+  window note "The numbers are exact." (plan wording) becomes "Block heights have a minimum, so
+  they are not to scale. Token counts are estimates at four characters per token."; (2) a
+  computed label says the column is scaled to the run's largest window, not to the capacity,
+  because the column fills while the gauge reads ~0.15%. Nit: column grows beyond 18 blocks.
